@@ -1,6 +1,6 @@
 /* =========================================================
-   SHOPIFY HORIZON CLEAN STOREFRONT THEME (v2)
-   Pure white cards, 4-column grid, crisp typography
+   SHOPIFY HORIZON CLEAN STOREFRONT THEME (v3)
+   Matches Shopify Horizon Store Grid + Clean Product View
    ========================================================= */
 
 html body,
@@ -21,7 +21,7 @@ html body .site-header {
   box-shadow: none !important;
 }
 
-/* Clean Section Titles (no dark navy/gold pill clutter) */
+/* Clean Section Titles */
 html body:not(.dark-mode) .section-title,
 html body:not(.dark-mode) .section-header h2 {
   background: transparent !important;
@@ -32,14 +32,14 @@ html body:not(.dark-mode) .section-header h2 {
   font-weight: 800 !important;
 }
 
-/* 4-column Shopify Horizon Product Grid */
+/* 2-col Mobile / 4-col Desktop Shopify Horizon Grid */
 html body .products-grid,
 html body .product-grid,
 html body #dynamicProductsWrap,
 html body .school-catalog-grid {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 14px !important;
+  gap: 12px !important;
 }
 
 @media (min-width: 768px) {
@@ -62,13 +62,13 @@ html body .school-catalog-grid {
   }
 }
 
-/* Pure White Product Card (matches Shopify Horizon) */
+/* Pure White Minimal Product Card */
 html body:not(.dark-mode) .product-card,
 html body:not(.dark-mode) .school-catalog-product-card {
   background: #ffffff !important;
   background-image: none !important;
-  border: 1px solid #e5e7eb !important;
-  border-radius: 10px !important;
+  border: 1px solid #f1f5f9 !important;
+  border-radius: 8px !important;
   box-shadow: none !important;
   padding: 0 !important;
   overflow: hidden !important;
@@ -84,6 +84,14 @@ html body:not(.dark-mode) .school-catalog-product-card:hover {
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06) !important;
 }
 
+/* Hide extra card clutter so grid matches Shopify Horizon cleanly */
+html body:not(.dark-mode) .product-card .wishlist-icon,
+html body:not(.dark-mode) .product-card .product-desc,
+html body:not(.dark-mode) .school-catalog-product-card .product-desc,
+html body:not(.dark-mode) .product-card .product-badge {
+  display: none !important;
+}
+
 /* Square 1:1 Crisp White Image */
 html body:not(.dark-mode) .product-card .product-img,
 html body:not(.dark-mode) .school-catalog-product-card .product-img,
@@ -94,42 +102,29 @@ html body:not(.dark-mode) .product-card img.product-img {
   max-height: 260px !important;
   object-fit: contain !important;
   background: #ffffff !important;
-  padding: 10px !important;
-  border-bottom: 1px solid #f3f4f6 !important;
+  padding: 8px !important;
+  border-bottom: 1px solid #f8fafc !important;
 }
 
 html body:not(.dark-mode) .product-card .product-info,
 html body:not(.dark-mode) .school-catalog-product-card .product-info {
-  padding: 12px 14px 14px !important;
+  padding: 10px 12px 12px !important;
   background: #ffffff !important;
   display: flex !important;
   flex-direction: column !important;
   flex: 1 !important;
 }
 
-/* Clean Title (Shopify style) */
+/* Clean Title (Shopify Horizon style) */
 html body:not(.dark-mode) .product-card .product-title,
 html body:not(.dark-mode) .school-catalog-product-card .product-title {
-  font-size: 13.5px !important;
-  font-weight: 600 !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
   color: #111827 !important;
   line-height: 1.38 !important;
-  margin: 4px 0 6px 0 !important;
+  margin: 2px 0 6px 0 !important;
   display: -webkit-box !important;
   -webkit-line-clamp: 3 !important;
-  -webkit-box-orient: vertical !important;
-  overflow: hidden !important;
-}
-
-/* Compact 2-line Description Preview */
-html body:not(.dark-mode) .product-card .product-desc,
-html body:not(.dark-mode) .school-catalog-product-card .product-desc {
-  font-size: 12px !important;
-  color: #6b7280 !important;
-  line-height: 1.4 !important;
-  margin: 0 0 10px 0 !important;
-  display: -webkit-box !important;
-  -webkit-line-clamp: 2 !important;
   -webkit-box-orient: vertical !important;
   overflow: hidden !important;
 }
@@ -137,16 +132,16 @@ html body:not(.dark-mode) .school-catalog-product-card .product-desc {
 /* Clean Price Row */
 html body:not(.dark-mode) .product-card .product-price,
 html body:not(.dark-mode) .school-catalog-product-card .product-price {
-  font-size: 15px !important;
+  font-size: 14px !important;
   font-weight: 700 !important;
   color: #111827 !important;
 }
 
-/* Clean Pill Action Buttons */
+/* Compact Action Row */
 html body:not(.dark-mode) .product-card .product-footer,
 html body:not(.dark-mode) .school-catalog-product-card .product-footer {
   margin-top: auto !important;
-  padding-top: 8px !important;
+  padding-top: 6px !important;
   gap: 8px !important;
   flex-wrap: wrap !important;
 }
@@ -165,7 +160,7 @@ html body:not(.dark-mode) .school-catalog-product-card .buy-btn {
   color: #ffffff !important;
   border: none !important;
   border-radius: 999px !important;
-  font-size: 12.5px !important;
+  font-size: 12px !important;
   font-weight: 600 !important;
   padding: 8px 12px !important;
   white-space: nowrap !important;
@@ -187,4 +182,59 @@ html body:not(.dark-mode) .school-catalog-product-card .btn-icon {
   border: 1px solid #e5e7eb !important;
   background: #ffffff !important;
   color: #111827 !important;
+}
+
+/* =========================================================
+   CLEAN SHOPIFY-STYLE PRODUCT DETAILS VIEW (#bookDetailsModal)
+   Compact, zero clutter, matches Shopify Horizon product page
+   ========================================================= */
+#bookDetailsModal .book-details-card {
+  background: #ffffff !important;
+  border-radius: 14px !important;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.14) !important;
+  max-width: 920px !important;
+}
+
+#bookDetailsModal .product-page-offer-chips,
+#bookDetailsModal .modal-delivery-checker,
+#bookDetailsModal #modalBookAuthor,
+#bookDetailsModal .modal-counter-badge {
+  display: none !important;
+}
+
+#bookDetailsModal .modal-main-img-box {
+  background: #ffffff !important;
+  border: none !important;
+  border-radius: 10px !important;
+}
+
+#bookDetailsModal #modalBookTitle {
+  font-size: 22px !important;
+  font-weight: 800 !important;
+  color: #111827 !important;
+  line-height: 1.25 !important;
+  margin-bottom: 8px !important;
+}
+
+#bookDetailsModal .product-price-panel {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid #e5e7eb !important;
+  border-radius: 0 !important;
+  padding: 4px 0 12px 0 !important;
+  margin-bottom: 14px !important;
+}
+
+#bookDetailsModal #modalBookPrice {
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  color: #111827 !important;
+}
+
+#bookDetailsModal .buy-btn,
+#bookDetailsModal button[onclick*="openCheckout"] {
+  background: #111827 !important;
+  color: #ffffff !important;
+  border-radius: 999px !important;
+  font-weight: 600 !important;
 }
