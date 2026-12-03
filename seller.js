@@ -3087,17 +3087,9 @@ function printBulkA4LabelsWindow() {
     pagesHtml += `
       <div class="a4-print-page">
         <div class="a4-print-grid">
-          <!-- Horizontal Scissor Cut Line -->
-          <div class="a4-print-cut-h"></div>
-          <!-- Vertical Scissor Cut Line -->
-          <div class="a4-print-cut-v"></div>
-
           ${pageOrders.map(ord => renderShippingLabelCardHtml(ord, true)).join('')}
           ${Array.from({ length: 4 - pageOrders.length }).map(() => `
-            <div class="a4-print-empty-slot">
-              <span style="font-size: 16px; margin-bottom: 4px;">✂</span>
-              <span>BLANK LABEL QUADRANT</span>
-            </div>
+            <div class="a4-print-empty-slot"></div>
           `).join('')}
         </div>
       </div>
@@ -3198,8 +3190,8 @@ function printBulkA4LabelsWindow() {
         .a4-print-empty-slot {
           width: 96mm;
           height: 138mm;
-          border: 1.5px dashed #aaa;
-          border-radius: 4px;
+          border: none;
+          background: transparent;
           display: flex;
           flex-direction: column;
           align-items: center;

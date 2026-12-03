@@ -25,7 +25,11 @@ async function fetchWithRetry(url, options = {}, retries = 2, delayMs = 1500) {
 }
 
 const PERMANENTLY_HIDDEN_CATALOG_NAMES = new Set([
-  'jk study hub'
+  'jk study hub',
+  'special 12th medical all in one session starter combo bundle',
+  'special 12th all in one session starter combo bundle',
+  'special 12th all in one session starter combo',
+  'special 11th all in one session starter combo'
 ]);
 
 const PERMANENTLY_HIDDEN_CATALOG_IDS = new Set([
@@ -56,18 +60,11 @@ const PERMANENTLY_HIDDEN_CATALOG_IDS = new Set([
       localStorage.removeItem('jk_custom_mrps');
       localStorage.setItem('jk_fix_dup_prices_20261127', 'true');
     }
-    if (localStorage.getItem('jk_pattan_cod_fee_9_20261127') !== 'true') {
+    if (localStorage.getItem('jk_zero_cod_fee_20261204') !== 'true') {
       try {
-        const rawRates = localStorage.getItem('jk_district_rates');
-        if (rawRates) {
-          const parsedRates = JSON.parse(rawRates);
-          if (parsedRates && parsedRates.Baramulla) {
-            parsedRates.Baramulla.codFee = 9;
-            localStorage.setItem('jk_district_rates', JSON.stringify(parsedRates));
-          }
-        }
+        localStorage.removeItem('jk_district_rates');
       } catch (err) {}
-      localStorage.setItem('jk_pattan_cod_fee_9_20261127', 'true');
+      localStorage.setItem('jk_zero_cod_fee_20261204', 'true');
     }
   } catch (e) {}
 })();
@@ -1035,18 +1032,31 @@ function applyLivePriceAndMrpOverrides(incomingPrices, incomingMrps, preferIncom
 }
 
 async function syncPricesFromJsonFile() {
+  if (window._jkFirestorePricesLoaded) return;
   try {
     const res = await fetch('prices.json?t=' + Date.now());
     if (res.ok) {
       const data = await res.json();
       if (data && (data.prices || data.mrps)) {
-        applyLivePriceAndMrpOverrides(data.prices || {}, data.mrps || {});
+        applyLivePriceAndMrpOverrides(data.prices || {}, data.mrps || {}, false);
       }
     }
   } catch(e) {
     // Offline or file system mode fallback
   }
 }
+
+const JK_CATALOG_SYNC_VERSION = '2026-12-04-shopify-sync';
+(function resetStaleLocalPriceCacheOnce() {
+  try {
+    if (localStorage.getItem('jk_catalog_sync_version') !== JK_CATALOG_SYNC_VERSION) {
+      localStorage.removeItem('jk_custom_prices');
+      localStorage.removeItem('jk_custom_mrps');
+      localStorage.removeItem('jk_published_catalog_v1');
+      localStorage.setItem('jk_catalog_sync_version', JK_CATALOG_SYNC_VERSION);
+    }
+  } catch(e) {}
+})();
 
 function applyCustomPricesToStorefront() {
   try {
@@ -1063,7 +1073,7 @@ function applyCustomPricesToStorefront() {
 // District & PIN Code Delivery and COD Rates (All 20 J&K Districts)
 const DEFAULT_JK_DISTRICT_RATES = {
   // Kashmir Division (10 Districts)
-  "Baramulla": { name: "Baramulla (Pattan/Sopore/Baramulla)", division: "Kashmir", deliveryFee: 0, codFee: 9, isFree: true, pins: "193101, 193103, 193108, 193109, 193121, 193122, 193123, 193129, 193141, 193161, 193201, 193202, 193301, 193303, 193401, 193402, 193403, 193404" },
+  "Baramulla": { name: "Baramulla (Pattan/Sopore/Baramulla)", division: "Kashmir", deliveryFee: 70, codFee: 0, isFree: false, pins: "193101, 193103, 193108, 193109, 193121, 193122, 193123, 193129, 193141, 193161, 193201, 193202, 193301, 193303, 193401, 193402, 193403, 193404" },
   "Srinagar": { name: "Srinagar", division: "Kashmir", deliveryFee: 40, codFee: 0, isFree: false, pins: "190001, 190002, 190003, 190004, 190005, 190006, 190007, 190008, 190009, 190010, 190011, 190012, 190014, 190015, 190017, 190018, 190019, 190020, 190021, 190023, 190024, 190025" },
   "Budgam": { name: "Budgam", division: "Kashmir", deliveryFee: 40, codFee: 0, isFree: false, pins: "191111, 191112, 191113, 191114, 191115, 191116, 191121, 193401, 193411, 190015, 190007, 190021" },
   "Ganderbal": { name: "Ganderbal", division: "Kashmir", deliveryFee: 45, codFee: 0, isFree: false, pins: "191201, 191202, 191131, 191203, 191204" },
@@ -5216,32 +5226,32 @@ function getCheckoutDeliveryInfo() {
     }
   }
 
-  // 3. Fallback to default Baramulla if Pattan / local
-  if (!matchedDistrict) {
-    if (pin === '193121' || city.toLowerCase().includes('baramulla') || addr.toLowerCase().includes('pattan')) {
-      matchedDistrict = rates["Baramulla"] || { name: "Baramulla (Pattan Hub)", deliveryFee: 0, codFee: 0, isFree: true };
-    }
+  // 3. Exact Pattan Hub (193121) Free Delivery rule (₹0 delivery, ₹0 COD fee)
+  const cleanPin = String(pin || '').replace(/[^0-9]/g, '');
+  if (cleanPin === '193121') {
+    matchedDistrict = { name: "Pattan Hub (193121)", division: "Kashmir", deliveryFee: 0, codFee: 0, isFree: true };
   }
 
-  // 4. Fallback default
+  // 4. Fallback default (₹70 Standard J&K Delivery, ₹0 COD fee)
   if (!matchedDistrict) {
     matchedDistrict = {
       name: "J&K Standard Express",
-      deliveryFee: 50,
+      division: "Kashmir",
+      deliveryFee: 70,
       codFee: 0,
       isFree: false
     };
   }
 
-  // Free delivery applies to verified Kashmir and Jammu PINs once the order reaches the offer threshold,
-  // or when the seller explicitly enabled Free Delivery or a custom delivery charge on the product.
+  // Free delivery applies to PIN 193121, verified Kashmir/Jammu orders >= threshold (₹2,999+),
+  // or when the seller explicitly enabled Free Delivery on the product (e.g., Starter Combos).
   const productDeliveryOverride = (typeof getOrderProductDeliveryOverride === 'function') ? getOrderProductDeliveryOverride() : { hasOverride: false };
   const isJkDistrict = matchedDistrict && ['Kashmir', 'Jammu'].includes(matchedDistrict.division);
   const orderPriceNum = Number(currentCheckoutPrice) || 0;
   const qualifiesForJkFreeShipping = Boolean(isJkDistrict && orderPriceNum >= JK_FREE_DELIVERY_THRESHOLD);
 
-  const isFree = Boolean(matchedDistrict.isFree) || qualifiesForJkFreeShipping || (productDeliveryOverride.hasOverride && productDeliveryOverride.isFree);
-  let deliveryFee = isFree ? 0 : (Number(matchedDistrict.deliveryFee) || 0);
+  const isFree = (cleanPin === '193121') || qualifiesForJkFreeShipping || (productDeliveryOverride.hasOverride && productDeliveryOverride.isFree);
+  let deliveryFee = isFree ? 0 : 70;
   if (!isFree && productDeliveryOverride.hasOverride && !productDeliveryOverride.isFree && productDeliveryOverride.fee > 0) {
     deliveryFee = productDeliveryOverride.fee;
   }
@@ -10780,7 +10790,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "category": "stationery",
     "price": 249,
     "mrp": 349,
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "desc": "Premium A4 sheets, best for printing notes and documents",
     "photos": [
       "images/products/spectra-paper-a4-1.jpg",
@@ -10795,7 +10805,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "category": "stationery",
     "price": 39,
     "mrp": 59,
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "desc": "Doms colour pencils For Good drawing Unbreakable,premium, original.",
     "photos": [
       "images/products/doms-colour-pencils-1.jpg"
@@ -10809,7 +10819,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "category": "stationery",
     "price": 26,
     "mrp": 39,
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "desc": "DOMS highly demanded Small Pencil colours, Original high Quality Colour.",
     "photos": [
       "images/products/doms-small-colour-pencils-1.jpg"
@@ -10823,7 +10833,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "category": "stationery",
     "price": 185,
     "mrp": 200,
-    "badge": "\u2728 Featured",
+    "badge": "✨ Featured",
     "desc": "CLASSMATE Geometry Box, Mathematical Tools scales And formula sheet in it.",
     "photos": [
       "images/products/classmate-geometry-box-1.jpg"
@@ -10837,7 +10847,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "category": "stationery",
     "price": 59,
     "mrp": 70,
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "desc": "Water colours Doms, For water drawing painting and diagrams...",
     "photos": [
       "images/products/water-colours-doms-1.jpg"
@@ -10851,7 +10861,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "category": "stationery",
     "price": 110,
     "mrp": 149,
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "desc": "Newly launched,good quality Glue For sticking the notes diagrams and photographs",
     "photos": [
       "images/products/doms-glue-stick-10-pcs-1.jpg"
@@ -10865,7 +10875,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "category": "stationery",
     "price": 112,
     "mrp": 149,
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "desc": "SMOOTH INXON PENS Bundle JUST ARRIVED GOOD QUALITY NOTES WRITTING AND BEAT FOR BOARD EXAMS",
     "photos": [
       "images/products/nixon-doms-pen-bundle-1.jpg"
@@ -10879,7 +10889,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "category": "stationery",
     "price": 79,
     "mrp": 99,
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "desc": "DOMS PENCILS PACK, Dark and neat handwriting pencils for students",
     "photos": [
       "images/products/pencils-1.jpg"
@@ -10893,7 +10903,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "category": "stationery",
     "price": 899,
     "mrp": 1499,
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "desc": "PREMIUM BACKPACK FOR SCHOOL AND LAPTOP",
     "photos": [
       "images/products/wesley-milestone-backpack.jpg"
@@ -10907,8 +10917,8 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "category": "stationery",
     "price": 379,
     "mrp": 599,
-    "badge": "\u26a1 Fast Dispatch",
-    "desc": "Customisable Name LED Temperature Display Insulated Water Bottle (500ml, Matte Black). Personalised with permanent laser engraving \u2014 ideal for students, office use, coaching, and gifting!",
+    "badge": "⚡ Fast Dispatch",
+    "desc": "Customisable Name LED Temperature Display Insulated Water Bottle (500ml, Matte Black). Personalised with permanent laser engraving — ideal for students, office use, coaching, and gifting!",
     "photos": [
       "images/products/customisable-led-water-bottle.jpg"
     ],
@@ -10922,7 +10932,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 929,
     "mrp": 990,
     "classLevel": "",
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "desc": "SET OF 6 SPIRAL COPIES 300+ PAGES",
     "photos": [
       "images/products/spiral-copies-set-of-6.jpg"
@@ -10937,7 +10947,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 1199,
     "mrp": 1599,
     "classLevel": "10",
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "desc": "PREMIUM SPIRAL BUNDLE FOR CLASS 10TH NOTES MAKING",
     "photos": [
       "images/products/spiral-bundle-class-10th.jpg"
@@ -10952,8 +10962,8 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 1150,
     "mrp": 1999,
     "classLevel": "10",
-    "badge": "\ud83d\udd25 Bestseller",
-    "desc": "Complete JKBOSE Class 10th Textbook Set \u2013 2027 Edition",
+    "badge": "🔥 Bestseller",
+    "desc": "Complete JKBOSE Class 10th Textbook Set – 2027 Edition",
     "photos": [
       "images/products/class-10th-book-set.jpg"
     ],
@@ -10967,7 +10977,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 750,
     "mrp": 1499,
     "classLevel": "11",
-    "badge": "\u26a1 Fast Dispatch",
+    "badge": "⚡ Fast Dispatch",
     "desc": "JKBOSE class 11th medical stream book set",
     "photos": [
       "images/products/class-11th-med-book-set.jpg"
@@ -10982,7 +10992,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 750,
     "mrp": 1499,
     "classLevel": "12",
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "desc": "JKBOSE class 12th medical stream book set",
     "photos": [
       "images/products/class-12th-med-book-set.jpg"
@@ -10997,7 +11007,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 1000,
     "mrp": 1999,
     "classLevel": "11",
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "desc": "JKBOSE CLASS 11th NON-MEDICAL BOOK SET",
     "photos": [
       "images/products/class-11th-non-med-book-set.jpg"
@@ -11012,7 +11022,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 1000,
     "mrp": 1999,
     "classLevel": "12",
-    "badge": "\u2728 Featured",
+    "badge": "✨ Featured",
     "desc": "JKBOSE CLASS 12TH NON-MEDICAL BOOK SET",
     "photos": [
       "images/products/class-12th-non-med-book-set.jpg"
@@ -11027,7 +11037,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 1019,
     "mrp": 1499,
     "classLevel": "9",
-    "badge": "\ud83d\udcda Board Exam 2026",
+    "badge": "📚 Board Exam 2026",
     "desc": "JKBOSE CLASS 9TH COMPLETE BOOK SET 2027",
     "photos": [
       "images/products/class-9th-book-set.jpg"
@@ -11042,7 +11052,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 1199,
     "mrp": 1999,
     "classLevel": "11",
-    "badge": "\u2728 Featured",
+    "badge": "✨ Featured",
     "desc": "JKBOSE CLASS 11TH HUMANITIES BOOK SET",
     "photos": [
       "images/products/class-11th-humanities-book-set.jpg"
@@ -11057,7 +11067,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 1199,
     "mrp": 1999,
     "classLevel": "12",
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "desc": "JKBOSE CLASS 12TH HUMANITIES STREAM COMPLETE BOOK SET",
     "photos": [
       "images/products/class-12th-humanities-book-set.jpg"
@@ -11072,7 +11082,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 349,
     "mrp": 400,
     "classLevel": "10",
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "desc": "FOUNDATION COURSE CLASS 10TH",
     "photos": [
       "images/products/foundation-course-physics-10th.jpg"
@@ -11087,7 +11097,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 499,
     "mrp": 600,
     "classLevel": "10",
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "desc": "CLASS 1OTH-BIO FOUNDATION COURSE",
     "photos": [
       "images/products/foundation-course-bio-10th.jpg"
@@ -11102,7 +11112,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 499,
     "mrp": 550,
     "classLevel": "10",
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "desc": "CHEMISTRY MTG BOOK FOUNDATION COURSE CLASS 10TH",
     "photos": [
       "images/products/foundation-course-chem-10th.jpg"
@@ -11117,7 +11127,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 1299,
     "mrp": 1599,
     "classLevel": "11",
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "desc": "BUNDLE OF SPIRAL COPIES FOR NOTES",
     "photos": [
       "images/products/class-11th-med-note-copies.jpg",
@@ -11128,13 +11138,13 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
   },
   {
     "id": "PRD-1795541254949",
-    "name": "CLASS 12TH-MED SPIRAL BUNDLE",
-    "title": "CLASS 12TH-MED SPIRAL BUNDLE",
+    "name": "CLASS 12TH-MED SPIRAL BUNDLE (500-pages)",
+    "title": "CLASS 12TH-MED SPIRAL BUNDLE (500-pages)",
     "category": "school-copies",
-    "price": 1399,
-    "mrp": 1699,
+    "price": 1099,
+    "mrp": 1750,
     "classLevel": "12",
-    "badge": "\u26a1 Fast Dispatch",
+    "badge": "⚡ Fast Dispatch",
     "desc": "BUNDLE OF SPIRAL FOR NOTES SET OF 7 CLASS 12TH",
     "photos": [
       "images/products/class-12th-med-spiral-bundle.jpg",
@@ -11148,9 +11158,9 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "name": "MODERN-PERIODIC TABLE",
     "title": "MODERN-PERIODIC TABLE",
     "category": "stationery",
-    "price": 15,
+    "price": 19,
     "mrp": 19,
-    "badge": "\u2728 Featured",
+    "badge": "✨ Featured",
     "desc": "MODERN PERIODIC TABLE",
     "photos": [
       "images/products/modern-periodic-table.jpg"
@@ -11164,7 +11174,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "category": "stationery",
     "price": 80,
     "mrp": 129,
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "desc": "CALCULATOR BASIC FOR STUDENTS",
     "photos": [
       "images/products/basic-calculator.jpg"
@@ -11178,7 +11188,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "category": "stationery",
     "price": 64,
     "mrp": 64,
-    "badge": "\u26a1 Fast Dispatch",
+    "badge": "⚡ Fast Dispatch",
     "desc": "SET OF 4 FILE-COVER",
     "photos": [
       "images/products/transparent-file-cover-4.jpg"
@@ -11192,7 +11202,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "category": "stationery",
     "price": 149,
     "mrp": 199,
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "desc": "1 PACK OF FOUR COLOURED STICKY NOTES",
     "photos": [
       "images/products/sticky-notes-pack.jpg",
@@ -11207,7 +11217,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "category": "stationery",
     "price": 249,
     "mrp": 349,
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "desc": "Get quick, reliable bonding for all your DIY crafts, school projects, and everyday household repairs with this compact 20W Hot Melt Glue Gun.",
     "photos": [
       "images/products/glue-gun-20w.jpg",
@@ -11222,7 +11232,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "category": "stationery",
     "price": 139,
     "mrp": 199,
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "desc": "CRYSTAL CLEAR EXAM CLIPBOARD",
     "photos": [
       "images/products/exam-clipboard-transparent.jpg",
@@ -11238,7 +11248,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 50,
     "mrp": 60,
     "paymentMode": "both",
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "stock": 20,
     "desc": "PACK OF DUST FREE ERASERS",
     "photos": [
@@ -11256,7 +11266,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 249,
     "mrp": 329,
     "paymentMode": "both",
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "stock": 20,
     "desc": "CRYSTAL CLEAR TRANSPARENT BOOK COVER",
     "photos": [
@@ -11274,7 +11284,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 125,
     "mrp": 149,
     "paymentMode": "both",
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "stock": 20,
     "desc": "PACK OF 5 SMOOTH WRITOMETER BALL PENS",
     "photos": [
@@ -11293,7 +11303,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 649,
     "mrp": 799,
     "paymentMode": "both",
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "stock": 20,
     "desc": "PHOTO ALBUM PACK OF 50",
     "photos": [
@@ -11311,7 +11321,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 299,
     "mrp": 349,
     "paymentMode": "both",
-    "badge": "\ud83d\udcda Board Exam 2026",
+    "badge": "📚 Board Exam 2026",
     "stock": 20,
     "desc": "Kangaro Hp-45 Heavy Duty Plier Stapler With Metal Body",
     "photos": [
@@ -11331,7 +11341,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 99,
     "mrp": 129,
     "paymentMode": "both",
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "stock": 20,
     "desc": "Standard Stapler with Quick Loading Mechanism | Sturdy &",
     "photos": [
@@ -11350,7 +11360,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 799,
     "mrp": 899,
     "paymentMode": "both",
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "stock": 20,
     "desc": "BUNDLE OF 12-LONG SINGLE LINE COPIES",
     "photos": [
@@ -11368,7 +11378,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 49,
     "mrp": 99,
     "paymentMode": "both",
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "stock": 20,
     "desc": "EASY TO STICK&HOLD DOUBLE SIDED TAPE",
     "photos": [
@@ -11385,7 +11395,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 129,
     "mrp": 149,
     "paymentMode": "both",
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "stock": 20,
     "desc": "SMOOTH MARKER AND DUSTER FOR WHITE BOARD",
     "photos": [
@@ -11402,7 +11412,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 1399,
     "mrp": 1599,
     "paymentMode": "both",
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "stock": 20,
     "desc": "JKBOSE 8TH CLASS COMPLETE BOOK SET",
     "photos": [
@@ -11424,7 +11434,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 299,
     "mrp": 350,
     "paymentMode": "both",
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "stock": 20,
     "desc": "HIGH CLASS GSM FOUR LINE COPIES SET OF 6",
     "photos": [
@@ -11444,7 +11454,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 1299,
     "mrp": 1599,
     "paymentMode": "both",
-    "badge": "\ud83d\udcda Board Exam 2026",
+    "badge": "📚 Board Exam 2026",
     "stock": 40,
     "desc": "SPIRAL BUNDLE OF NOTE BOOKS FOR CLASS 11TH HUMANITIES",
     "photos": [
@@ -11464,7 +11474,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 20,
     "mrp": 29,
     "paymentMode": "both",
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "stock": 20,
     "desc": "NOORANI QAYIDA BOOK",
     "photos": [
@@ -11483,7 +11493,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 299,
     "mrp": 399,
     "paymentMode": "both",
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "stock": 20,
     "desc": "JKSSB NOTES FOR CLASS IV EXAM",
     "photos": [
@@ -11502,7 +11512,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 49,
     "mrp": 69,
     "paymentMode": "both",
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "stock": 20,
     "desc": "16 karyons pack of one",
     "photos": [
@@ -11520,7 +11530,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 29,
     "mrp": 1,
     "paymentMode": "both",
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "stock": 20,
     "desc": "WATER COLOUR PENS SET OF 12 SHADES",
     "photos": [
@@ -11537,7 +11547,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 249,
     "mrp": 299,
     "paymentMode": "both",
-    "badge": "\u26a1 Fast Dispatch",
+    "badge": "⚡ Fast Dispatch",
     "stock": 20,
     "desc": "CUSTOMISE BIRTHDAY PHOTO-FRAME",
     "photos": [
@@ -11556,7 +11566,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 165,
     "mrp": 175,
     "paymentMode": "both",
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "stock": 20,
     "desc": "7 BUNDLE OF TRY-GRIP BRUSHES",
     "photos": [
@@ -11576,7 +11586,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 99,
     "mrp": 100,
     "paymentMode": "both",
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "stock": 20,
     "desc": "XtraOrdinary Pens for an extraordinary you!",
     "photos": [
@@ -11595,7 +11605,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 99,
     "mrp": 100,
     "paymentMode": "both",
-    "badge": "\u2728 Featured",
+    "badge": "✨ Featured",
     "stock": 20,
     "desc": "3 JUMBOO CARTRIDGES,FREE INK CONVERTER , STYLISH METAL CLIP..",
     "photos": [
@@ -11614,7 +11624,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 56,
     "mrp": 60,
     "paymentMode": "both",
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "stock": 20,
     "desc": "SMOOTH APSARA STENO PENCILS",
     "photos": [
@@ -11633,7 +11643,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 97,
     "mrp": 100,
     "paymentMode": "both",
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "stock": 20,
     "desc": "10 ROLLER PENS WITH INK SYSTEM",
     "photos": [
@@ -11652,7 +11662,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 145,
     "mrp": 180,
     "paymentMode": "both",
-    "badge": "\u26a1 Fast Dispatch",
+    "badge": "⚡ Fast Dispatch",
     "stock": 20,
     "desc": "6 COLOURS:- PEACH,YELLOW,MINT,LAVENDER,AQUA & PINK",
     "photos": [
@@ -11671,7 +11681,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 80,
     "mrp": 85,
     "paymentMode": "both",
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "stock": 20,
     "desc": "DOUGH 10 SHADES DOMS",
     "photos": [
@@ -11690,7 +11700,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 369,
     "mrp": 400,
     "paymentMode": "both",
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "stock": 20,
     "desc": "MATHAMETICAL DRAWING INSTRUMENTS INCLUDING PEN PENCIL",
     "photos": [
@@ -11710,7 +11720,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 349,
     "mrp": 399,
     "paymentMode": "both",
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "stock": 20,
     "desc": "ACCOUNTS BOOK/ ATTENDANCE REGISTER BOOK",
     "photos": [
@@ -11728,7 +11738,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 199,
     "mrp": 219,
     "paymentMode": "both",
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "stock": 20,
     "desc": "ODDY GEOMETRY, METHAMETIICAL TOOL",
     "photos": [
@@ -11746,7 +11756,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 243,
     "mrp": 250,
     "paymentMode": "both",
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "stock": 20,
     "desc": "ART OF CREATIVITY CALLIGRAPHY BRUSHES",
     "photos": [
@@ -11764,7 +11774,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 1399,
     "mrp": 1450,
     "paymentMode": "both",
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "stock": 20,
     "desc": "I&II 2nd-EDITION TEXTBOOK FOR NURSING FOUNDATION",
     "photos": [
@@ -11784,7 +11794,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 380,
     "mrp": 400,
     "paymentMode": "both",
-    "badge": "\ud83d\udd25 Bestseller",
+    "badge": "🔥 Bestseller",
     "stock": 20,
     "desc": "COMPLETE PHY,CH,BIO RAFERANCE FOR JKBOSE CLASS 10TH",
     "photos": [
@@ -11806,7 +11816,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 45,
     "mrp": 48,
     "paymentMode": "both",
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "stock": 20,
     "desc": "CLASSMATE SMOOTH COLOURED SCRAP BOOK",
     "photos": [
@@ -11825,7 +11835,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 39,
     "mrp": 22,
     "paymentMode": "both",
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "stock": 20,
     "desc": "BEST WISHES PAPER SET OF 2 (RANDOM COLOUR)",
     "photos": [
@@ -11844,7 +11854,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 149,
     "mrp": 199,
     "paymentMode": "both",
-    "badge": "\u2728 Fresh Stock",
+    "badge": "✨ Fresh Stock",
     "stock": 20,
     "desc": "1 CALCULATOR FOR MATHS PINK IN COLOUR",
     "photos": [
@@ -11863,7 +11873,7 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "price": 299,
     "mrp": 499,
     "paymentMode": "both",
-    "badge": "\u2728 Custom Gift",
+    "badge": "✨ Custom Gift",
     "stock": 25,
     "desc": "Customisable Scrapbook Collage Photo Frame (A4 / 8x12 Inch, Black Frame) - Turn your favourite memories into a personalised aesthetic keepsake.",
     "photos": [
@@ -11875,110 +11885,109 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
   },
   {
     "id": "PRD-1795715155408",
-    "name": "SPECIAL 11TH ALL-IN-ONE SESSION STARTER COMBO",
-    "title": "SPECIAL 11TH ALL-IN-ONE SESSION STARTER COMBO",
+    "name": "MEDICAL-11TH ALL-IN-ONE SESSION STARTER COMBO KIT + FREE DIGITAL LIGHTNING CALLIGRAPHY FRAME",
+    "title": "MEDICAL-11TH ALL-IN-ONE SESSION STARTER COMBO KIT + FREE DIGITAL LIGHTNING CALLIGRAPHY FRAME",
     "category": "school-books",
-    "price": 2999,
+    "price": 2419,
     "mrp": 3299,
     "paymentMode": "both",
     "deliveryMode": "free",
     "freeDelivery": true,
     "deliveryCharge": 0,
-    "badge": "\u2728 Combo Kit",
+    "badge": "✨ Combo Kit",
     "stock": 20,
     "classLevel": "11",
     "board": "JKBOSE",
-    "desc": "ESPECIAL-COMBO KIT FOR NEWLY 11TH STUDENTS (FREE DELIVERY ACROSS KASHMIR)",
+    "desc": "This combo pack contains:-\nClass 11th book (MEDICAL-BOOK-SET), Spiral-Copies(pack of 5), Diary, Stack of sticky notes, pens (4), Pencil, sharpener, eraser, Highlighter-Pack, Geometry, Long-Scale,",
     "photos": [
-      "images/products/special-11th-all-in-one-combo-2999.webp"
+      "https://cdn.shopify.com/s/files/1/1083/7527/7649/files/special-11th-all-in-one-combo-2999.webp?v=1795805652"
     ],
-    "image": "images/products/special-11th-all-in-one-combo-2999.webp"
+    "image": "https://cdn.shopify.com/s/files/1/1083/7527/7649/files/special-11th-all-in-one-combo-2999.webp?v=1795805652"
   },
   {
     "id": "PRD-1795717172378",
-    "name": "SPECIAL 11TH-ALL-IN-ONE SESSION STARTER COMBO",
-    "title": "SPECIAL 11TH-ALL-IN-ONE SESSION STARTER COMBO",
+    "name": "SPECIAL 11TH (HUMANITIES) ALL-IN-ONE SESSION STARTER COMBO (BUNDLE) + Free Digital Calligraphy Customised Frame",
+    "title": "SPECIAL 11TH (HUMANITIES) ALL-IN-ONE SESSION STARTER COMBO (BUNDLE) + Free Digital Calligraphy Customised Frame",
     "category": "school-books",
-    "price": 2619,
-    "mrp": 2799,
+    "price": 2199,
+    "mrp": 2499,
     "paymentMode": "both",
     "deliveryMode": "free",
     "freeDelivery": true,
     "deliveryCharge": 0,
-    "badge": "\u2728 Arts Combo",
+    "badge": "✨ Arts Combo",
     "stock": 20,
     "classLevel": "11",
     "board": "JKBOSE",
-    "desc": "CLASS 11TH ARTS STREAM CLASSES START KIT",
+    "desc": "This combo pack contains:-\nClass 12th book set, Spiral-Copies(pack of 5), Diary, Stack of sticky notes, pens (4), Pencil, sharpener, eraser, Highlighter-Pack...",
     "photos": [
-      "images/products/special-11th-arts-all-in-one-combo-2619.webp"
+      "https://cdn.shopify.com/s/files/1/1083/7527/7649/files/Gemini_Generated_Image_m3jaupm3jaupm3ja.png?v=1796202204"
     ],
-    "image": "images/products/special-11th-arts-all-in-one-combo-2619.webp"
+    "image": "https://cdn.shopify.com/s/files/1/1083/7527/7649/files/Gemini_Generated_Image_m3jaupm3jaupm3ja.png?v=1796202204"
   },
   {
     "id": "PRD-1795717801573",
-    "name": "SPECIAL 12TH ALL-IN-ONE SESSION STARTER COMBO",
-    "title": "SPECIAL 12TH ALL-IN-ONE SESSION STARTER COMBO",
+    "name": "SPECIAL 12TH (HUMANITIES) ALL-IN-ONE SESSION STARTER COMBO (BUNDLE) + Free Digital Calligraphy Customised Frame",
+    "title": "SPECIAL 12TH (HUMANITIES) ALL-IN-ONE SESSION STARTER COMBO (BUNDLE) + Free Digital Calligraphy Customised Frame",
     "category": "school-books",
-    "price": 2839,
-    "mrp": 2987,
+    "price": 2429,
+    "mrp": 2699,
     "paymentMode": "both",
     "deliveryMode": "free",
     "freeDelivery": true,
     "deliveryCharge": 0,
-    "badge": "\u2728 Combo Kit",
+    "badge": "✨ Combo Kit",
     "stock": 20,
     "classLevel": "12",
     "board": "JKBOSE",
-    "desc": "COMBO KIT FOR 12TH SESSION STARTER",
+    "desc": "This combo pack contains:-\nClass 12th book set, Spiral-Copies(pack of 5), Diary, Stack of sticky notes, pens (4), Pencil, sharpener, eraser, Highlighter-Pack...",
     "photos": [
-      "images/products/special-12th-all-in-one-combo-2839.webp"
+      "https://cdn.shopify.com/s/files/1/1083/7527/7649/files/Gemini_Generated_Image_5j85kn5j85kn5j85_1.png?v=1796203576"
     ],
-    "image": "images/products/special-12th-all-in-one-combo-2839.webp"
+    "image": "https://cdn.shopify.com/s/files/1/1083/7527/7649/files/Gemini_Generated_Image_5j85kn5j85kn5j85_1.png?v=1796203576"
   },
   {
     "id": "PRD-1795719643222",
-    "name": "SPECIAL 12TH ALL-IN-ONE SESSION STARTER COMBO (BUNDLE)",
-    "title": "SPECIAL 12TH ALL-IN-ONE SESSION STARTER COMBO (BUNDLE)",
+    "name": "MEDICAL 12TH ALL-IN-ONE SESSION STARTER COMBO (BUNDLE) + Free Digital Calligraphy Customised Frame",
+    "title": "MEDICAL 12TH ALL-IN-ONE SESSION STARTER COMBO (BUNDLE) + Free Digital Calligraphy Customised Frame",
     "category": "school-books",
-    "price": 3039,
-    "mrp": 3378,
+    "price": 2415,
+    "mrp": 3299,
     "paymentMode": "both",
     "deliveryMode": "free",
     "freeDelivery": true,
     "deliveryCharge": 0,
-    "badge": "\u2728 Full Bundle",
+    "badge": "✨ Full Bundle",
     "stock": 20,
     "classLevel": "12",
     "board": "JKBOSE",
-    "desc": "ALL SET OF BUNDLE 12TH SESSION STARTER BUNDLE",
+    "desc": "This combo pack contains:-\nClass 12th book (MEDICAL-BOOK-SET), Spiral-Copies(pack of 5), Diary, Stack of sticky notes, pens (4), Pencil, sharpener, eraser, Highlighter-Pack, Geometry, Long-Scale,",
     "photos": [
-      "images/products/special-12th-all-in-one-combo-3039.webp"
+      "https://cdn.shopify.com/s/files/1/1083/7527/7649/files/Gemini_Generated_Image_43xcwh43xcwh43xc.png?v=1796205407"
     ],
-    "image": "images/products/special-12th-all-in-one-combo-3039.webp"
+    "image": "https://cdn.shopify.com/s/files/1/1083/7527/7649/files/Gemini_Generated_Image_43xcwh43xcwh43xc.png?v=1796205407"
   },
   {
     "id": "PRD-1795722354041",
     "name": "SPECIAL 10TH ALL-IN-ONE SESSION STARTER COMBO",
     "title": "SPECIAL 10TH ALL-IN-ONE SESSION STARTER COMBO",
     "category": "school-books",
-    "price": 3239,
+    "price": 2799,
     "mrp": 3499,
     "paymentMode": "both",
     "deliveryMode": "free",
     "freeDelivery": true,
     "deliveryCharge": 0,
-    "badge": "\u2728 Combo Kit",
+    "badge": "✨ Combo Kit",
     "stock": 20,
     "classLevel": "10",
     "board": "JKBOSE",
     "desc": "ALL SET OF SESSION STARTER FOR CLASS 10TH",
     "photos": [
-      "images/products/special-10th-all-in-one-combo-3239.webp"
+      "https://cdn.shopify.com/s/files/1/1083/7527/7649/files/special-10th-all-in-one-combo-3239.webp?v=1795805655"
     ],
-    "image": "images/products/special-10th-all-in-one-combo-3239.webp"
+    "image": "https://cdn.shopify.com/s/files/1/1083/7527/7649/files/special-10th-all-in-one-combo-3239.webp?v=1795805655"
   }
-
 ].map(product => ({ paymentMode: 'both', ...product }));
 
 const CANONICAL_PRODUCT_IDS = new Set(DEFAULT_PUBLISHED_PRODUCTS.map(p => String(p.id)));
@@ -12052,7 +12061,7 @@ function mergeProductPreservingCanonical(existing, incoming) {
     if (hasExplicitPaymentUpdate && existing.paymentMode !== incoming.paymentMode) {
       next = { ...next, paymentMode: incoming.paymentMode, paymentModeUpdatedAt: incoming.paymentModeUpdatedAt || Date.now() };
     }
-    if (incoming && Number(incoming.updatedAt || 0) > 1795735000000) {
+    if (incoming && Number(incoming.updatedAt || 0) > 1796320000000) {
       const updatedTitle = (incoming.title || incoming.name || '').trim();
       const updatedDesc = (incoming.desc || incoming.description || '').trim();
       const updatedPrice = Number(incoming.price);
@@ -12817,7 +12826,7 @@ function initRealtimeCatalogSync() {
             const normName = normalizeCatalogIdentity(item.name);
             const updatedAt = Number(item.updatedAt || 0);
             // Never let historical stale price_overrides overwrite baked canonical product prices
-            if (CANONICAL_PRODUCT_NAMES.has(normName) && updatedAt <= 1795725000000) {
+            if (CANONICAL_PRODUCT_NAMES.has(normName) && updatedAt <= 1796320000000) {
               return;
             }
             if (item.price !== undefined && item.price !== null) {
@@ -12829,6 +12838,7 @@ function initRealtimeCatalogSync() {
           }
         });
         if (Object.keys(priceMap).length > 0) {
+          window._jkFirestorePricesLoaded = true;
           applyLivePriceAndMrpOverrides(priceMap, mrpMap, true);
         }
       }, err => {
