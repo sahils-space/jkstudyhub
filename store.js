@@ -8005,19 +8005,71 @@ if (document.readyState === 'loading') {
 }
 
 // --- PWA INSTALLATION CONTROLLER ---
+const JK_PWA_INSTALLED_KEY = 'jk_pwa_installed_v1';
+
+function isPwaAlreadyInstalled() {
+  try {
+    if (window.navigator.standalone === true) return true;
+    if (window.matchMedia && (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: fullscreen)').matches ||
+      window.matchMedia('(display-mode: minimal-ui)').matches
+    )) return true;
+    if (localStorage.getItem(JK_PWA_INSTALLED_KEY) === '1') return true;
+  } catch (e) {}
+  return false;
+}
+
+function syncInstallAppButtonsVisibility() {
+  const installed = isPwaAlreadyInstalled();
+  document.querySelectorAll('.jk-welcome-install-btn').forEach(b => {
+    b.style.display = installed ? 'none' : 'inline-flex';
+  });
+  if (installed) {
+    document.querySelectorAll('.install-app-btn').forEach(b => {
+      b.style.display = 'none';
+    });
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', syncInstallAppButtonsVisibility, { once: true });
+} else {
+  syncInstallAppButtonsVisibility();
+}
+
+if (navigator.getInstalledRelatedApps) {
+  navigator.getInstalledRelatedApps().then((apps) => {
+    if (Array.isArray(apps) && apps.length > 0) {
+      try { localStorage.setItem(JK_PWA_INSTALLED_KEY, '1'); } catch (e) {}
+      syncInstallAppButtonsVisibility();
+    }
+  }).catch(() => {});
+}
+
 let deferredPWA = null;
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredPWA = e;
-  document.querySelectorAll('.install-app-btn').forEach(b => b.style.display = 'inline-flex');
+  try { localStorage.removeItem(JK_PWA_INSTALLED_KEY); } catch (err) {}
+  document.querySelectorAll('.install-app-btn, .jk-welcome-install-btn').forEach(b => b.style.display = 'inline-flex');
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredPWA = null;
+  try { localStorage.setItem(JK_PWA_INSTALLED_KEY, '1'); } catch (e) {}
+  syncInstallAppButtonsVisibility();
 });
 
 window.installApp = function() {
   if (deferredPWA) {
     deferredPWA.prompt();
-    deferredPWA.userChoice.then(() => {
+    deferredPWA.userChoice.then((choice) => {
       deferredPWA = null;
-      document.querySelectorAll('.install-app-btn').forEach(b => b.style.display = 'none');
+      if (choice && choice.outcome === 'accepted') {
+        try { localStorage.setItem(JK_PWA_INSTALLED_KEY, '1'); } catch (e) {}
+        syncInstallAppButtonsVisibility();
+      }
     });
   } else {
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;

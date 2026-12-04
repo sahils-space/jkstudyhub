@@ -13,6 +13,9 @@
   function showJkWelcome() {
     const overlay = getOverlay();
     if (!overlay) return;
+    if (typeof syncInstallAppButtonsVisibility === 'function') {
+      syncInstallAppButtonsVisibility();
+    }
     overlay.classList.remove('exiting');
     overlay.classList.add('active');
     overlay.setAttribute('aria-hidden', 'false');
