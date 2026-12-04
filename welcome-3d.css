@@ -104,11 +104,11 @@
 /* 2-Column Responsive Split Container */
 .jk-welcome-shell {
   width: 100%;
-  max-width: 1060px;
+  max-width: 1120px;
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
   align-items: center;
-  gap: 48px;
+  gap: 56px;
 }
 
 /* Text Column */
@@ -121,17 +121,17 @@
 
 .jk-welcome-kicker {
   font-family: 'Outfit', 'Plus Jakarta Sans', -apple-system, sans-serif;
-  font-size: clamp(32px, 4.6vw, 54px);
-  font-weight: 900;
+  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  font-weight: 800;
   color: #1A1A1A;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   line-height: 1.08;
-  margin: 0 0 14px;
+  margin: 0 0 16px;
 }
 
 .jk-welcome-title {
   font-family: 'Outfit', 'Plus Jakarta Sans', -apple-system, sans-serif;
-  font-size: clamp(20px, 2.5vw, 28px);
+  font-size: clamp(1.25rem, 2.2vw, 1.75rem);
   font-weight: 700;
   color: #008060;
   letter-spacing: -0.015em;
@@ -140,7 +140,7 @@
 }
 
 .jk-welcome-sub {
-  font-size: clamp(15px, 1.8vw, 18px);
+  font-size: clamp(1rem, 1.5vw, 1.15rem);
   color: #4B5563;
   font-weight: 500;
   line-height: 1.5;
@@ -248,8 +248,8 @@
   }
 
   .jk-welcome-kicker {
-    font-size: 28px;
-    margin-bottom: 8px;
+    font-size: clamp(2rem, 8.2vw, 2.5rem);
+    margin-bottom: 10px;
   }
 
   .jk-welcome-title {
