@@ -152,10 +152,10 @@
       } catch(e) {}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=202612041223">
+  <link rel="stylesheet" href="style.css?v=202612041232">
   <!-- Extra theme CSS moved to head for no layout thrash -->
-  <link rel="stylesheet" href="premium-theme.css?v=202612041223">
-  <link rel="stylesheet" href="brand-theme.css?v=202612041223">
+  <link rel="stylesheet" href="premium-theme.css?v=202612041232">
+  <link rel="stylesheet" href="brand-theme.css?v=202612041232">
   <!-- Font Awesome: load non-blocking, swap in after page paints -->
   <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
@@ -4811,8 +4811,8 @@
       font-weight: 800 !important;
     }
   </style>
-  <link rel="stylesheet" href="shopify-horizon.css?v=202612041223">
-  <link rel="stylesheet" href="checkout-redesign.css?v=202612041223">
+  <link rel="stylesheet" href="shopify-horizon.css?v=202612041232">
+  <link rel="stylesheet" href="checkout-redesign.css?v=202612041232">
 </head>
 <body>
 
@@ -7309,15 +7309,10 @@
                       <label class="form-label" for="orderPin">Pincode *</label>
                       <button type="button" onclick="openDistrictPincodeSelectorModal()" style="background:none; border:none; color:#2874f0; font-size:12px; font-weight:700; cursor:pointer; padding:0 0 6px;">Find PIN by Village</button>
                     </div>
-                    <input type="text" id="orderPin" list="orderPinDatalist" class="form-input" placeholder="6-digit pincode" maxlength="6" value="193121" oninput="clearCheckoutFieldError('orderPin'); handleKashmirPincodeLookup(this.value); updateCheckoutInvoiceTotals();">
+                    <input type="text" id="orderPin" list="orderPinDatalist" class="form-input" placeholder="6-digit pincode" maxlength="6" value="193121" oninput="clearCheckoutFieldError('orderPin'); handleKashmirPincodeLookup(this.value); if(typeof validateDistrictPincodeMatch==='function') validateDistrictPincodeMatch(false); updateCheckoutInvoiceTotals();" onblur="if(typeof validateDistrictPincodeMatch==='function') validateDistrictPincodeMatch(true);">
                     <datalist id="orderPinDatalist"></datalist>
                     <div id="errOrderPin" class="jk-ck-field-error">Enter a valid 6-digit Pincode.</div>
                   </div>
-                </div>
-
-                <div id="pinVerifiedBadge" style="display:none; margin-bottom:12px; font-size:12.5px; padding:8px 12px; border-radius:8px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; line-height:1.4;"></div>
-                <div id="codAvailabilityNote" style="font-size: 12.5px; color: #4b5563; margin-bottom: 14px; line-height: 1.4;">
-                  <i class="fa-solid fa-circle-info" style="color: #16a34a;"></i> <strong>Cash on Delivery:</strong> Available for <strong>Pattan (193121)</strong>. Other zones use Prepaid Online.
                 </div>
 
                 <div class="form-group" style="margin-bottom:0;">
@@ -7667,9 +7662,9 @@
     </div>
   </div>
 
-  <script defer src="analytics.js?v=202612041223"></script>
-  <script defer src="ads-media.js?v=202612041223"></script>
-  <script src="store.js?v=202612041223"></script>
+  <script defer src="analytics.js?v=202612041232"></script>
+  <script defer src="ads-media.js?v=202612041232"></script>
+  <script src="store.js?v=202612041232"></script>
 
   <!-- Legal Footer for Payment Gateway -->
   <footer style="background: #0f172a; padding: 20px 0; text-align: center; font-size: 13px; color: #94a3b8; margin-top: 40px;">

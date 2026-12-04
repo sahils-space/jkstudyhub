@@ -430,48 +430,93 @@ Object.keys(JK_DISTRICT_PIN_AREAS).forEach(dist => {
 function handleKashmirPincodeLookup(pinVal) {
   const pin = String(pinVal || '').trim();
   const badgeEl = document.getElementById('pinVerifiedBadge');
-  const citySelect = document.getElementById('orderCity');
+  if (badgeEl) badgeEl.style.display = 'none';
+  if (pin.length !== 6) return;
+}
 
-  if (pin.length !== 6) {
-    if (badgeEl) badgeEl.style.display = 'none';
-    return;
+function getCleanCheckoutTownLabel(rawCity, pin) {
+  const cleanPin = String(pin || '').replace(/[^0-9]/g, '');
+  if (cleanPin === '193121') return 'Pattan';
+  if (cleanPin === '193201' || cleanPin === '193202') return 'Sopore';
+  return String(rawCity || 'Pattan').split('(')[0].trim() || 'Pattan';
+}
+
+function isValidPincodeForDistrict(districtVal, pin) {
+  const cleanPin = String(pin || '').replace(/[^0-9]/g, '');
+  if (!/^\d{6}$/.test(cleanPin)) return false;
+
+  const raw = String(districtVal || '').split('(')[0].trim().toLowerCase();
+  if (!raw || raw.includes('other')) {
+    return cleanPin.startsWith('18') || cleanPin.startsWith('19');
   }
 
-  const isCodPin = (pin === '193121');
-  const codBadgeText = isCodPin 
-    ? ' • <span style="color:#15803d; font-weight:800;"><i class="fa-solid fa-hand-holding-dollar"></i> Cash on Delivery Available</span>' 
-    : ' • <span style="color:#1d4ed8; font-weight:700;"><i class="fa-solid fa-credit-card"></i> Prepaid Online</span>';
+  // Exact Pattan & Sopore zones
+  if (raw === 'pattan') return cleanPin === '193121';
+  if (raw === 'sopore') return cleanPin === '193201' || cleanPin === '193202';
 
-  const match = KASHMIR_PINCODES[pin];
-  if (match) {
-    if (citySelect) {
-      for (let i = 0; i < citySelect.options.length; i++) {
-        if (citySelect.options[i].value === match.district || citySelect.options[i].text.toLowerCase().includes(match.district.toLowerCase())) {
-          citySelect.selectedIndex = i;
-          break;
-        }
+  // Baramulla district includes Baramulla, Pattan (193121), and Sopore (193201/193202)
+  if (raw === 'baramulla') {
+    const baramullaPins = new Set([
+      '193101', '193103', '193108', '193109', '193121', '193122', '193123',
+      '193129', '193141', '193161', '193201', '193202', '193301', '193303',
+      '193401', '193402', '193403', '193404'
+    ]);
+    return baramullaPins.has(cleanPin);
+  }
+
+  // Srinagar range 190001-190025
+  if (raw === 'srinagar') {
+    const n = parseInt(cleanPin, 10);
+    if (n >= 190001 && n <= 190025) return true;
+  }
+
+  const rates = (typeof DEFAULT_JK_DISTRICT_RATES !== 'undefined') ? DEFAULT_JK_DISTRICT_RATES : {};
+  for (const key in rates) {
+    if (key.toLowerCase() === raw || (rates[key].name || '').toLowerCase().includes(raw)) {
+      const list = String(rates[key].pins || '').split(',').map(p => p.trim()).filter(Boolean);
+      if (list.includes(cleanPin)) return true;
+    }
+  }
+
+  if (typeof JK_DISTRICT_PIN_AREAS !== 'undefined') {
+    for (const key in JK_DISTRICT_PIN_AREAS) {
+      if (key.toLowerCase() === raw) {
+        if (JK_DISTRICT_PIN_AREAS[key].some(item => item.pin === cleanPin)) return true;
       }
     }
-    if (badgeEl) {
-      badgeEl.innerHTML = `📍 <strong>${match.town}</strong> (${match.district}) • <span style="color:#15803d; font-weight:700;">🟢 Fast Dispatch</span>${codBadgeText}`;
-      badgeEl.style.display = 'block';
-    }
-  } else if (pin.startsWith('19')) {
-    if (badgeEl) {
-      badgeEl.innerHTML = `📍 <strong>Kashmir Division (${pin})</strong> • <span style="color:#15803d; font-weight:700;">🟢 Express Dispatch</span>${codBadgeText}`;
-      badgeEl.style.display = 'block';
-    }
-  } else if (pin.startsWith('18')) {
-    if (badgeEl) {
-      badgeEl.innerHTML = `📍 <strong>Jammu Division (${pin})</strong> • <span style="color:#15803d; font-weight:700;">🟢 J&K Courier</span>${codBadgeText}`;
-      badgeEl.style.display = 'block';
-    }
-  } else {
-    if (badgeEl) {
-      badgeEl.innerHTML = `📍 <strong>PIN: ${pin}</strong> • National Courier${codBadgeText}`;
-      badgeEl.style.display = 'block';
-    }
   }
+
+  return false;
+}
+
+function validateDistrictPincodeMatch(showOnIncomplete) {
+  const citySelect = document.getElementById('orderCity');
+  const pinInput = document.getElementById('orderPin');
+  const errEl = document.getElementById('errOrderPin');
+  if (!pinInput) return true;
+
+  const districtVal = citySelect ? citySelect.value : 'Pattan';
+  const cleanDistLabel = String(districtVal || 'selected district').split('(')[0].trim();
+  const cleanPin = pinInput.value.trim().replace(/[^0-9]/g, '');
+
+  if (cleanPin.length < 6) {
+    if (showOnIncomplete) {
+      if (errEl) errEl.textContent = `Please enter a valid 6-digit pincode for ${cleanDistLabel}`;
+      setCheckoutFieldError('orderPin', 'errOrderPin', true);
+      return false;
+    }
+    setCheckoutFieldError('orderPin', 'errOrderPin', false);
+    return false;
+  }
+
+  if (!isValidPincodeForDistrict(districtVal, cleanPin)) {
+    if (errEl) errEl.textContent = `Please enter a valid pincode for ${cleanDistLabel}`;
+    setCheckoutFieldError('orderPin', 'errOrderPin', true);
+    return false;
+  }
+
+  setCheckoutFieldError('orderPin', 'errOrderPin', false);
+  return true;
 }
 
 // ============================================================================
@@ -740,8 +785,8 @@ function handleCheckoutDistrictChange(selectedDistrictVal) {
     if (defaultPins[distName] && (!curPin || ['193121', '193201', '193101'].includes(curPin))) {
       pinInput.value = defaultPins[distName];
     }
-    if (typeof handleKashmirPincodeLookup === 'function') {
-      handleKashmirPincodeLookup(pinInput.value);
+    if (typeof validateDistrictPincodeMatch === 'function') {
+      validateDistrictPincodeMatch(false);
     }
   }
 
@@ -6584,13 +6629,12 @@ function validateCheckoutInputs() {
     const addrInput = document.getElementById('orderAddress');
     const pinInput = document.getElementById('orderPin');
     const cleanPinVal = pinInput ? pinInput.value.trim().replace(/[^0-9]/g, '') : '';
-    if (cleanPinVal.length !== 6) {
-      setCheckoutFieldError('orderPin', 'errOrderPin', true);
+    if (pinInput) pinInput.value = cleanPinVal;
+    if (typeof validateDistrictPincodeMatch === 'function' ? !validateDistrictPincodeMatch(true) : cleanPinVal.length !== 6) {
       goToCheckoutStep(1);
       if (pinInput) pinInput.focus();
       return false;
     }
-    if (pinInput) pinInput.value = cleanPinVal;
     if (!addrInput || !addrInput.value.trim()) {
       setCheckoutFieldError('orderAddress', 'errOrderAddress', true);
       goToCheckoutStep(1);
@@ -6665,8 +6709,8 @@ function goToCheckoutStep(step) {
     const n = (document.getElementById('orderName')?.value || '').trim();
     const p = (document.getElementById('orderPhone')?.value || '').trim();
     const a = (document.getElementById('orderAddress')?.value || '').trim();
-    const c = (document.getElementById('orderCity')?.value || '').split('(')[0].trim();
     const pin = (document.getElementById('orderPin')?.value || '').trim();
+    const c = getCleanCheckoutTownLabel(document.getElementById('orderCity')?.value, pin);
     const hasCity = c && a.toLowerCase().includes(c.toLowerCase());
     const addrText = hasCity ? a : `${a}${c ? ', ' + c : ''}`;
     sum1.innerHTML = `<strong>${safeEscape(n)}</strong> &bull; +91 ${safeEscape(p)}<br><span style="color:#6b7280;">${safeEscape(addrText)}${pin ? ' - <strong>' + safeEscape(pin) + '</strong>' : ''}</span>`;
@@ -7045,7 +7089,7 @@ function processOrder(txnId, customStatus) {
   if (isPhysical) {
     const pin = document.getElementById('orderPin') ? document.getElementById('orderPin').value.trim() : '193121';
     const rawCity = document.getElementById('orderCity') ? document.getElementById('orderCity').value : 'Pattan';
-    const cleanCity = rawCity.split('(')[0].trim();
+    const cleanCity = getCleanCheckoutTownLabel(rawCity, pin);
     const street = document.getElementById('orderAddress') ? document.getElementById('orderAddress').value.trim() : '';
     const hasCity = cleanCity && street.toLowerCase().includes(cleanCity.toLowerCase());
     finalAddress = hasCity ? `${street} - PIN: ${pin}` : `${street}, ${cleanCity} - PIN: ${pin}`;
