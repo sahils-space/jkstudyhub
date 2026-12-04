@@ -1,0 +1,304 @@
+/* =========================================================
+   JK STUDY HUB — 3D CARTOON WELCOME OVERLAY
+   Lightweight 60fps 3D Claymorphism + Shopify Clean Palette
+   ========================================================= */
+
+.jk-welcome-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99990;
+  background: radial-gradient(circle at 50% 35%, #FFFFFF 0%, #F6F6F7 68%, #EBF5F1 100%);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px;
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.jk-welcome-overlay.active {
+  display: flex;
+}
+
+.jk-welcome-overlay.exiting {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+
+.jk-welcome-skip {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  background: #FFFFFF;
+  color: #616161;
+  border: 1px solid #E5E7EB;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.jk-welcome-skip:hover {
+  color: #1A1A1A;
+  border-color: #CBD5E1;
+}
+
+.jk-welcome-card {
+  width: 100%;
+  max-width: 540px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* 3D Perspective Stage */
+.jk-3d-stage {
+  width: 300px;
+  height: 250px;
+  perspective: 1000px;
+  margin-bottom: 14px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 480px) {
+  .jk-3d-stage {
+    width: 260px;
+    height: 220px;
+  }
+}
+
+.jk-3d-world {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.12s ease-out;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Soft Ground Shadow */
+.jk-3d-shadow {
+  position: absolute;
+  bottom: 14px;
+  width: 136px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 128, 96, 0.22) 0%, rgba(15, 23, 42, 0.08) 55%, transparent 75%);
+  animation: jkShadowPulse 3.4s ease-in-out infinite;
+}
+
+/* Central 3D Clay Cartoon Mascot */
+.jk-mascot-wrap {
+  position: relative;
+  z-index: 3;
+  transform: translateZ(36px);
+  animation: jkFloatHero 3.4s ease-in-out infinite;
+  filter: drop-shadow(0 18px 24px rgba(15, 23, 42, 0.14));
+}
+
+.jk-mascot-svg {
+  width: 170px;
+  height: 170px;
+  display: block;
+}
+
+.jk-owl-wing-wave {
+  transform-origin: 132px 108px;
+  animation: jkWingWave 1.8s ease-in-out infinite;
+}
+
+.jk-owl-eye-blink {
+  transform-origin: center;
+  animation: jkEyeBlink 4.2s infinite;
+}
+
+/* Floating 3D Study Items */
+.jk-float-item {
+  position: absolute;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 16px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.09), inset 0 -3px 0 rgba(0, 0, 0, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  pointer-events: none;
+}
+
+.jk-item-book {
+  top: 16px;
+  left: 10px;
+  width: 58px;
+  height: 58px;
+  background: linear-gradient(145deg, #ECFDF5, #D1FAE5);
+  transform: translateZ(56px) rotate(-10deg);
+  animation: jkFloatItemA 4s ease-in-out infinite;
+}
+
+.jk-item-spiral {
+  bottom: 34px;
+  left: 6px;
+  width: 54px;
+  height: 54px;
+  background: linear-gradient(145deg, #FEF3C7, #FDE68A);
+  transform: translateZ(44px) rotate(8deg);
+  animation: jkFloatItemB 4.4s ease-in-out infinite;
+}
+
+.jk-item-cap {
+  top: 12px;
+  right: 12px;
+  width: 60px;
+  height: 60px;
+  background: linear-gradient(145deg, #EFF6FF, #DBEAFE);
+  transform: translateZ(60px) rotate(10deg);
+  animation: jkFloatItemB 3.8s ease-in-out infinite;
+}
+
+.jk-item-pencil {
+  bottom: 30px;
+  right: 10px;
+  width: 52px;
+  height: 52px;
+  background: linear-gradient(145deg, #FCE7F3, #FBCFE8);
+  transform: translateZ(48px) rotate(-12deg);
+  animation: jkFloatItemA 4.2s ease-in-out infinite;
+}
+
+/* Welcome Typography & CTAs */
+.jk-welcome-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #E3F1DF;
+  color: #005E46;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+
+.jk-welcome-title {
+  font-size: clamp(26px, 4.5vw, 36px);
+  font-weight: 800;
+  color: #1A1A1A;
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+  margin: 0 0 10px 0;
+}
+
+.jk-welcome-sub {
+  font-size: clamp(14px, 2.2vw, 16px);
+  color: #616161;
+  font-weight: 500;
+  line-height: 1.5;
+  margin: 0 0 24px 0;
+  max-width: 440px;
+}
+
+.jk-welcome-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.jk-welcome-btn-primary {
+  background: #008060;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 10px;
+  padding: 13px 26px;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 128, 96, 0.25);
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+
+.jk-welcome-btn-primary:hover {
+  background: #006E52;
+  transform: translateY(-1px);
+}
+
+.jk-welcome-btn-secondary {
+  background: #FFFFFF;
+  color: #1A1A1A;
+  border: 1px solid #E5E7EB;
+  border-radius: 10px;
+  padding: 12px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.jk-welcome-btn-secondary:hover {
+  background: #F9FAFB;
+  border-color: #CBD5E1;
+}
+
+@keyframes jkFloatHero {
+  0%, 100% { transform: translateZ(36px) translateY(0px); }
+  50% { transform: translateZ(36px) translateY(-12px); }
+}
+
+@keyframes jkShadowPulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(0.86); opacity: 0.55; }
+}
+
+@keyframes jkWingWave {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-18deg); }
+  50% { transform: rotate(8deg); }
+  75% { transform: rotate(-14deg); }
+}
+
+@keyframes jkEyeBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.1); }
+}
+
+@keyframes jkFloatItemA {
+  0%, 100% { transform: translateZ(52px) translateY(0px) rotate(-10deg); }
+  50% { transform: translateZ(52px) translateY(-9px) rotate(-6deg); }
+}
+
+@keyframes jkFloatItemB {
+  0%, 100% { transform: translateZ(52px) translateY(0px) rotate(9deg); }
+  50% { transform: translateZ(52px) translateY(-10px) rotate(13deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jk-mascot-wrap,
+  .jk-3d-shadow,
+  .jk-owl-wing-wave,
+  .jk-owl-eye-blink,
+  .jk-float-item {
+    animation: none !important;
+  }
+  .jk-welcome-overlay {
+    transition: none !important;
+  }
+}

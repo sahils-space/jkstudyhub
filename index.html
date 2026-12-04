@@ -152,10 +152,10 @@
       } catch(e) {}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=202612041135">
+  <link rel="stylesheet" href="style.css?v=202612041149">
   <!-- Extra theme CSS moved to head for no layout thrash -->
-  <link rel="stylesheet" href="premium-theme.css?v=202612041135">
-  <link rel="stylesheet" href="brand-theme.css?v=202612041135">
+  <link rel="stylesheet" href="premium-theme.css?v=202612041149">
+  <link rel="stylesheet" href="brand-theme.css?v=202612041149">
   <!-- Font Awesome: load non-blocking, swap in after page paints -->
   <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
@@ -4811,9 +4811,125 @@
       font-weight: 800 !important;
     }
   </style>
-  <link rel="stylesheet" href="shopify-horizon.css?v=202612041135">
+  <link rel="stylesheet" href="shopify-horizon.css?v=202612041149">
+  <link rel="stylesheet" href="welcome-3d.css?v=202612041149">
 </head>
 <body>
+  <!-- 3D Cartoon Welcome Experience (First Visit per Session) -->
+  <div id="jkWelcomeOverlay" class="jk-welcome-overlay" role="dialog" aria-modal="true" aria-labelledby="jkWelcomeTitle" aria-hidden="true">
+    <button type="button" class="jk-welcome-skip" onclick="dismissJkWelcome()">Skip &rarr;</button>
+    <div class="jk-welcome-card">
+      <div class="jk-3d-stage">
+        <div class="jk-3d-world" id="jk3dWorld">
+          <div class="jk-3d-shadow"></div>
+
+          <!-- Floating 3D Textbook -->
+          <div class="jk-float-item jk-item-book" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
+              <path d="M5 8C5 6.9 5.9 6 7 6H16.5C17.6 6 18 6.8 18 8V29C18 28 16.8 27 15.5 27H7C5.9 27 5 26.1 5 25V8Z" fill="#008060"/>
+              <path d="M31 8C31 6.9 30.1 6 29 6H19.5C18.4 6 18 6.8 18 8V29C18 28 19.2 27 20.5 27H29C30.1 27 31 26.1 31 25V8Z" fill="#10B981"/>
+              <path d="M9 11H14M9 15H14M22 11H27M22 15H27" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <!-- Floating 3D Graduation Cap -->
+          <div class="jk-float-item jk-item-cap" aria-hidden="true">
+            <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+              <path d="M18 6L3 13.5L18 21L33 13.5L18 6Z" fill="#1D4ED8"/>
+              <path d="M9 17.5V25C9 27.5 13 29.5 18 29.5C23 29.5 27 27.5 27 25V17.5L18 22L9 17.5Z" fill="#1E40AF"/>
+              <path d="M30 15V24" stroke="#F59E0B" stroke-width="2.2" stroke-linecap="round"/>
+              <circle cx="30" cy="25" r="2" fill="#F59E0B"/>
+            </svg>
+          </div>
+
+          <!-- Floating 3D Spiral Notebook -->
+          <div class="jk-float-item jk-item-spiral" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
+              <rect x="9" y="5" width="20" height="26" rx="4" fill="#F59E0B"/>
+              <rect x="12" y="9" width="14" height="5" rx="2" fill="#FFFBEB"/>
+              <circle cx="9" cy="10" r="2" fill="#1A1A1A"/>
+              <circle cx="9" cy="18" r="2" fill="#1A1A1A"/>
+              <circle cx="9" cy="26" r="2" fill="#1A1A1A"/>
+            </svg>
+          </div>
+
+          <!-- Floating 3D Pencil -->
+          <div class="jk-float-item jk-item-pencil" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
+              <path d="M24 6L30 12L14 28L7 29L8 22L24 6Z" fill="#EC4899"/>
+              <path d="M22 8L28 14" stroke="#FBCFE8" stroke-width="2"/>
+              <path d="M8 22L14 28L7 29L8 22Z" fill="#FDE68A"/>
+            </svg>
+          </div>
+
+          <!-- Central 3D Clay Cartoon Scholar Owl -->
+          <div class="jk-mascot-wrap">
+            <svg class="jk-mascot-svg" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="JK Study Hub Owl Mascot">
+              <defs>
+                <radialGradient id="owlBodyGrad" cx="40%" cy="30%" r="70%">
+                  <stop offset="0%" stop-color="#10B981"/>
+                  <stop offset="100%" stop-color="#006E52"/>
+                </radialGradient>
+                <radialGradient id="owlBellyGrad" cx="50%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#FFFFFF"/>
+                  <stop offset="100%" stop-color="#E3F1DF"/>
+                </radialGradient>
+              </defs>
+              <!-- Graduation Cap on Owl -->
+              <path d="M90 14L42 32L90 50L138 32L90 14Z" fill="#1A1A1A"/>
+              <path d="M62 40V54C62 60 74 65 90 65C106 65 118 60 118 54V40L90 51L62 40Z" fill="#334155"/>
+              <path d="M130 35V56" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="130" cy="58" r="3.5" fill="#F59E0B"/>
+              <!-- Left Wing -->
+              <ellipse cx="44" cy="112" rx="16" ry="28" transform="rotate(14 44 112)" fill="#005E46"/>
+              <!-- Right Waving Wing -->
+              <g class="jk-owl-wing-wave">
+                <ellipse cx="140" cy="96" rx="15" ry="27" transform="rotate(-38 140 96)" fill="#005E46"/>
+              </g>
+              <!-- Main 3D Clay Body -->
+              <rect x="44" y="48" width="92" height="104" rx="46" fill="url(#owlBodyGrad)"/>
+              <!-- Soft Highlight -->
+              <ellipse cx="72" cy="70" rx="18" ry="10" transform="rotate(-20 72 70)" fill="rgba(255,255,255,0.2)"/>
+              <!-- Belly -->
+              <ellipse cx="90" cy="118" rx="30" ry="28" fill="url(#owlBellyGrad)"/>
+              <!-- Book Held by Owl -->
+              <rect x="64" y="122" width="52" height="30" rx="6" fill="#F59E0B"/>
+              <rect x="68" y="126" width="21" height="22" rx="3" fill="#FFFBEB"/>
+              <rect x="91" y="126" width="21" height="22" rx="3" fill="#FFFFFF"/>
+              <!-- Eyes -->
+              <circle cx="72" cy="80" r="16" fill="#FFFFFF"/>
+              <circle cx="108" cy="80" r="16" fill="#FFFFFF"/>
+              <g class="jk-owl-eye-blink">
+                <circle cx="73" cy="80" r="8.5" fill="#1A1A1A"/>
+                <circle cx="107" cy="80" r="8.5" fill="#1A1A1A"/>
+                <circle cx="76" cy="77" r="3" fill="#FFFFFF"/>
+                <circle cx="110" cy="77" r="3" fill="#FFFFFF"/>
+              </g>
+              <!-- Beak -->
+              <path d="M84 88H96L90 98L84 88Z" fill="#F59E0B"/>
+              <!-- Cute Feet -->
+              <ellipse cx="73" cy="154" rx="11" ry="6" fill="#F59E0B"/>
+              <ellipse cx="107" cy="154" rx="11" ry="6" fill="#F59E0B"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <span class="jk-welcome-pill">✨ Jammu &amp; Kashmir's Student Store</span>
+      <h1 id="jkWelcomeTitle" class="jk-welcome-title">Welcome to JK Study Hub</h1>
+      <p class="jk-welcome-sub">Books, Notes &amp; School Supplies — Delivered Across Kashmir</p>
+
+      <div class="jk-welcome-actions">
+        <button type="button" class="jk-welcome-btn-primary" onclick="dismissJkWelcome()">
+          Explore Store &rarr;
+        </button>
+        <a href="hub.html" class="jk-welcome-btn-secondary" onclick="dismissJkWelcome()">
+          Free Study Hub
+        </a>
+      </div>
+    </div>
+  </div>
+
 
 
   <!-- 1. Zapvi Top Announcement Bar (Deep Sapphire & Amber Accent) -->
@@ -7570,9 +7686,10 @@
     </div>
   </div>
 
-  <script defer src="analytics.js?v=202612041135"></script>
-  <script defer src="ads-media.js?v=202612041135"></script>
-  <script src="store.js?v=202612041135"></script>
+  <script defer src="analytics.js?v=202612041149"></script>
+  <script defer src="ads-media.js?v=202612041149"></script>
+  <script src="store.js?v=202612041149"></script>
+  <script src="welcome-3d.js?v=202612041149"></script>
 
   <!-- Legal Footer for Payment Gateway -->
   <footer style="background: #0f172a; padding: 20px 0; text-align: center; font-size: 13px; color: #94a3b8; margin-top: 40px;">
@@ -7583,6 +7700,7 @@
       <a href="vision.html" style="color: #cbd5e1; text-decoration: none;">Vision</a>
       <a href="index.html#contact" style="color: #cbd5e1; text-decoration: none;">Contact Us</a>
       <a href="https://whatsapp.com/channel/0029Vb984Pa3bbV6CCm3HV1O" target="_blank" rel="noopener" style="color: #22c55e; text-decoration: none; font-weight: 700;"><i class="fa-brands fa-whatsapp"></i> WhatsApp Channel</a>
+      <a href="javascript:void(0)" onclick="if(window.replayJkWelcome) replayJkWelcome();" style="color: #cbd5e1; text-decoration: none;">Replay Welcome</a>
     </div>
     <p>&copy; 2026 JK Study Hub. All rights reserved.</p>
   </footer>
