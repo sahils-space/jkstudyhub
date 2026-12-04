@@ -7080,23 +7080,29 @@ async function processOrder(txnId, customStatus) {
   }
 
   // Only apply order side effects after Firestore confirms the write.
-  // Send non-blocking owner email/webhook notification via Apps Script (Firestore remains single source of truth).
+  // Send non-blocking owner email notification via Apps Script (Firestore remains single source of truth).
   try {
     if (typeof SMS_OTP_SCRIPT_URL !== 'undefined' && SMS_OTP_SCRIPT_URL) {
-      const notifyData = new FormData();
-      notifyData.append('name', orderRecord.customerName || orderRecord.name || 'Customer');
-      notifyData.append('phone', orderRecord.phone || '');
-      if (orderRecord.email) notifyData.append('email', orderRecord.email);
-      notifyData.append('address', orderRecord.fullAddress || orderRecord.address || '');
-      notifyData.append('product', orderRecord.product || 'Study Hub Order');
-      notifyData.append('order_id', orderRecord.orderId);
-      notifyData.append('txn_id', orderRecord.txnId || 'Cash on Delivery');
-      notifyData.append('payment_method', isCod ? 'Cash on Delivery' : 'Prepaid Online');
-      notifyData.append('delivery_otp', orderRecord.deliveryOtp || '');
-      notifyData.append('amount', String(orderRecord.totalAmount || orderRecord.amount || 0));
-      notifyData.append('status', orderRecord.status || 'PENDING');
-      fetch(SMS_OTP_SCRIPT_URL, { method: 'POST', body: notifyData, mode: 'no-cors' })
-        .catch(err => console.warn('Owner order notification notice:', err));
+      const notifyParams = new URLSearchParams();
+      notifyParams.append('name', orderRecord.customerName || orderRecord.name || 'Customer');
+      notifyParams.append('phone', orderRecord.phone || '');
+      if (orderRecord.email) notifyParams.append('email', orderRecord.email);
+      notifyParams.append('address', orderRecord.fullAddress || orderRecord.address || '');
+      notifyParams.append('product', orderRecord.product || 'Study Hub Order');
+      notifyParams.append('order_id', orderRecord.orderId);
+      notifyParams.append('txn_id', orderRecord.txnId || 'Cash on Delivery');
+      notifyParams.append('payment_method', isCod ? 'Cash on Delivery' : 'Prepaid Online');
+      notifyParams.append('delivery_otp', orderRecord.deliveryOtp || '');
+      notifyParams.append('amount', String(orderRecord.totalAmount || orderRecord.amount || 0));
+      notifyParams.append('status', orderRecord.status || 'PENDING');
+      fetch(SMS_OTP_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: notifyParams.toString(),
+        mode: 'no-cors',
+        keepalive: true
+      }).catch(err => console.warn('Owner order notification notice:', err));
+      console.log('[Order Notification] Dispatched owner email alert for', orderRecord.orderId);
     }
   } catch (notifyErr) {
     console.warn('Owner order notification error:', notifyErr);

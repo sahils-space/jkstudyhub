@@ -6591,23 +6591,66 @@ function initSellerRealtimeCatalog() {
   }
 }
 
-function playNewOrderAlertChime() {
+function unlockSellerAudioCtx() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    if (!AudioCtx) return null;
+    if (!window._jkOrderAudioCtx) {
+      window._jkOrderAudioCtx = new AudioCtx();
+    }
+    if (window._jkOrderAudioCtx.state === 'suspended') {
+      window._jkOrderAudioCtx.resume().catch(() => {});
+    }
+    return window._jkOrderAudioCtx;
+  } catch (e) {
+    return null;
+  }
+}
+
+document.addEventListener('click', function unlockAudioOnFirstTap() {
+  unlockSellerAudioCtx();
+}, { once: true });
+
+function enableSellerOrderAlerts() {
+  unlockSellerAudioCtx();
+  playNewOrderAlertChime();
+  const btn = document.getElementById('btnSellerOrderAlerts');
+  if ('Notification' in window && Notification.permission !== 'granted') {
+    Notification.requestPermission().then(perm => {
+      if (btn && perm === 'granted') {
+        btn.innerHTML = '<i class="fa-solid fa-bell"></i> Alerts On';
+        btn.style.color = '#15803D';
+        btn.style.borderColor = '#BBF7D0';
+        btn.style.background = '#F0FDF4';
+      }
+    }).catch(() => {});
+  } else if (btn) {
+    btn.innerHTML = '<i class="fa-solid fa-bell"></i> Alerts On';
+    btn.style.color = '#15803D';
+    btn.style.borderColor = '#BBF7D0';
+    btn.style.background = '#F0FDF4';
+  }
+  if (typeof showSellerToast === 'function') {
+    showSellerToast('🔔 Sound & Desktop Order Alerts are active!');
+  }
+}
+
+function playNewOrderAlertChime() {
+  try {
+    const ctx = unlockSellerAudioCtx();
+    if (!ctx) return;
     const now = ctx.currentTime;
-    [660, 880].forEach((freq, idx) => {
+    [660, 880, 1046].forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.14);
-      gain.gain.setValueAtTime(0.18, now + idx * 0.14);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.25);
+      osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+      gain.gain.setValueAtTime(0.2, now + idx * 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.25);
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(now + idx * 0.14);
-      osc.stop(now + idx * 0.14 + 0.25);
+      osc.start(now + idx * 0.12);
+      osc.stop(now + idx * 0.12 + 0.25);
     });
   } catch (e) {}
 }
