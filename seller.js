@@ -122,20 +122,12 @@ let currentChartMode = 'orders';
 let activePrintingOrderId = null;
 
 // =========================================================
-// GLOBAL FRESH START PURGE (RUNS ONCE ON EVERY CLIENT/DEVICE)
+// GLOBAL FRESH START FLAG (PRESERVES EXISTING LOCAL ORDERS)
 // =========================================================
 (function runSellerGlobalFreshPurge() {
   const PURGE_FLAG = 'jk_fresh_start_purge_20261012_v6';
   try {
     if (!localStorage.getItem(PURGE_FLAG)) {
-      localStorage.setItem('jk_orders', '[]');
-      localStorage.removeItem('jk_orders_db');
-      localStorage.setItem('jk_order_status_overrides', '{}');
-      localStorage.setItem('jk_locked_orders', '{}');
-      localStorage.removeItem('jk_last_checkout_details');
-      localStorage.setItem('jk_purged_order_ids', '[]');
-      localStorage.setItem('jk_orders_reset_timestamp', String(Date.now()));
-      if (typeof JKAnalytics !== 'undefined') JKAnalytics.reset();
       localStorage.setItem(PURGE_FLAG, 'true');
     }
   } catch(e) {}
@@ -423,22 +415,10 @@ function unlockSellerPanel() {
   if (lockScreen) lockScreen.style.display = 'none';
   if (appShell) appShell.style.display = 'flex';
 
-  // Automatic one-time fresh start cleanup for user
+  // Automatic one-time catalog ghost-product cleanup (never wipe customer orders)
   if (localStorage.getItem('jk_fresh_start_2026_applied') !== 'true') {
     try {
-      // 1. Purge all legacy test order IDs across all storage keys
-      const raw1 = JSON.parse(localStorage.getItem('jk_orders') || '[]');
-      const raw2 = JSON.parse(localStorage.getItem('jk_orders_db') || '[]');
-      const allPast = [...raw1, ...raw2].map(o => String(o.orderId || '').trim().toUpperCase()).filter(Boolean);
-      const prevPurged = JSON.parse(localStorage.getItem('jk_purged_order_ids') || '[]');
-      localStorage.setItem('jk_purged_order_ids', JSON.stringify(Array.from(new Set([...prevPurged, ...allPast]))));
-      localStorage.setItem('jk_orders_reset_timestamp', String(Date.now()));
-      localStorage.setItem('jk_orders', '[]');
-      localStorage.removeItem('jk_orders_db');
-      localStorage.setItem('jk_order_status_overrides', '{}');
-      localStorage.setItem('jk_locked_orders', '{}');
-
-      // 2. Blacklist and purge any corrupt ghost product (e.g. "JK Study Hub", "surprise", etc.)
+      // Blacklist and purge any corrupt ghost product (e.g. "JK Study Hub", "surprise", etc.)
       const delList = JSON.parse(localStorage.getItem('jk_deleted_catalog_ids') || '[]');
       ['jk study hub', 'surprise', 'prd-surprise', 'jk study hub rai'].forEach(kw => {
         if (!delList.includes(kw)) delList.push(kw);
@@ -701,14 +681,30 @@ function pushStatusUpdateToGoogleSheet(orderId, newStatus) {
   } catch(e) {}
 }
 
+function isOrderDeliveredStatus(rawStatus) {
+  const clean = String(rawStatus || '').toLowerCase().replace(/cash\s+on\s+delivery/g, '');
+  return clean.includes('deliver') || clean.includes('complete');
+}
+
+function hasDeliveredKeyword(rawStatus) {
+  return String(rawStatus || '').toLowerCase().replace(/cash\s+on\s+delivery/g, '').includes('deliver');
+}
+
 // Helper: extract numeric epoch timestamp from order
 function getOrderEpoch(o) {
   if (!o) return 0;
-  if (o.timestamp && !isNaN(Number(o.timestamp))) return Number(o.timestamp);
+  if (o.timestamp) {
+    if (!isNaN(Number(o.timestamp))) return Number(o.timestamp);
+    const tsParsed = Date.parse(String(o.timestamp));
+    if (!isNaN(tsParsed)) return tsParsed;
+  }
   if (o.date) {
-    const t = Date.parse(o.date);
+    const cleanDate = String(o.date).replace(/\s+at\s+/i, ' ');
+    const t = Date.parse(cleanDate);
     if (!isNaN(t)) return t;
   }
+  const odMatch = String(o.orderId || '').match(/^OD(\d{13})/);
+  if (odMatch) return Number(odMatch[1]);
   return 0;
 }
 
@@ -925,7 +921,13 @@ function syncSellerWithGoogleSheets(showToastAlert = false) {
           }
 
           if (idx >= 0) {
-            localOrders[idx] = { ...localOrders[idx], ...remote };
+            localOrders[idx] = {
+              ...localOrders[idx],
+              ...remote,
+              timestamp: remote.timestamp || localOrders[idx].timestamp,
+              address: remote.address || localOrders[idx].address,
+              product: remote.product || localOrders[idx].product
+            };
           } else {
             localOrders.push(remote);
           }
@@ -1070,7 +1072,7 @@ function renderSellerOrdersTable() {
     const s = String(o.status || 'Confirmed').toLowerCase();
     if (s.includes('cancel')) cancelledCount++;
     else if (s.includes('hold')) onHoldCount++;
-    else if (s.includes('deliver') || s.includes('complete')) {
+    else if (isOrderDeliveredStatus(o.status)) {
       // ONLY Harris Bhatt (Haris Bhat) is kept in the delivered count
       if (isHarisBhatOrder(o)) deliveredCount++;
     }
@@ -1111,14 +1113,14 @@ function renderSellerOrdersTable() {
     if (currentFulfillmentTab === 'all') {
       tabMatch = true;
     } else if (currentFulfillmentTab === 'pending') {
-      tabMatch = (s.includes('confirm') || s.includes('process') || s.includes('pending') || !o.status) && !s.includes('deliver') && !s.includes('ship') && !s.includes('ready') && !s.includes('cancel') && !s.includes('hold');
+      tabMatch = (s.includes('confirm') || s.includes('process') || s.includes('pending') || !o.status) && !hasDeliveredKeyword(o.status) && !s.includes('ship') && !s.includes('ready') && !s.includes('cancel') && !s.includes('hold');
     } else if (currentFulfillmentTab === 'ready_to_ship') {
       tabMatch = (s.includes('ready') || s.includes('dispatch') || s.includes('packed'));
     } else if (currentFulfillmentTab === 'shipped') {
-      tabMatch = (s.includes('ship') || s.includes('way') || s.includes('out')) && !s.includes('deliver');
+      tabMatch = (s.includes('ship') || s.includes('way') || s.includes('out')) && !hasDeliveredKeyword(o.status);
     } else if (currentFulfillmentTab === 'delivered') {
       // ONLY Harris Bhatt (Haris Bhat) order remains in the delivered section
-      tabMatch = (s.includes('deliver') || s.includes('complete')) && isHarisBhatOrder(o);
+      tabMatch = isOrderDeliveredStatus(o.status) && isHarisBhatOrder(o);
     } else if (currentFulfillmentTab === 'cancelled') {
       tabMatch = s.includes('cancel');
     } else if (currentFulfillmentTab === 'on_hold') {
@@ -1179,7 +1181,7 @@ function renderSellerOrdersTable() {
 
     let badgeClass = 'pending';
     if (statusLower.includes('ready') || statusLower.includes('dispatch')) badgeClass = 'ready';
-    else if (statusLower.includes('deliver')) badgeClass = 'delivered';
+    else if (hasDeliveredKeyword(o.status)) badgeClass = 'delivered';
     else if (statusLower.includes('ship') || statusLower.includes('way')) badgeClass = 'shipped';
     else if (statusLower.includes('cancel')) badgeClass = 'cancelled';
 
@@ -2818,8 +2820,7 @@ function seedHarisBhatDeliveredOrder() {
 
     // Remove any OTHER delivered order from jk_orders so ONLY Harris Bhatt remains in the delivered section
     orders = orders.filter(o => {
-      const s = String(o.status || '').toLowerCase();
-      const isDelivered = s.includes('deliver') || s.includes('complete');
+      const isDelivered = isOrderDeliveredStatus(o.status);
       if (isDelivered && !isHaris(o)) {
         return false;
       }

@@ -1907,22 +1907,11 @@ function clearAllStoreOrders(silent = false) {
   }
 }
 
-// Automatically purge old test orders across all devices & users (Fresh Start)
+// Fresh start flag (preserves existing local & remote orders)
 (function runStoreGlobalFreshPurge() {
   const PURGE_FLAG = 'jk_fresh_start_purge_20261012_v6';
   try {
     if (!localStorage.getItem(PURGE_FLAG)) {
-      localStorage.setItem('jk_orders', '[]');
-      localStorage.removeItem('jk_orders_db');
-      localStorage.setItem('jk_order_status_overrides', '{}');
-      localStorage.setItem('jk_locked_orders', '{}');
-      localStorage.removeItem('jk_last_checkout_details');
-      localStorage.removeItem('jk_customer_profile');
-      localStorage.removeItem('jk_cart');
-      localStorage.removeItem('cart');
-      localStorage.setItem('jk_purged_order_ids', '[]');
-      localStorage.setItem('jk_orders_reset_timestamp', String(Date.now()));
-      if (typeof JKAnalytics !== 'undefined') JKAnalytics.reset();
       localStorage.setItem(PURGE_FLAG, 'true');
     }
   } catch(e) {}
@@ -7298,6 +7287,9 @@ function processOrder(txnId, customStatus) {
   } catch(e) {}
 
   fetch(SCRIPT_URL, { method: 'POST', body: formData, mode: 'no-cors' })
+    .catch((err) => {
+      console.error('Order Google Sheets sync failed:', err);
+    })
     .then(() => {
       if (isCartCheckoutSession) {
         localStorage.removeItem('jk_cart');
