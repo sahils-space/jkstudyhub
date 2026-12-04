@@ -6591,11 +6591,64 @@ function initSellerRealtimeCatalog() {
   }
 }
 
+function playNewOrderAlertChime() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    [660, 880].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+      gain.gain.setValueAtTime(0.18, now + idx * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.25);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.14);
+      osc.stop(now + idx * 0.14 + 0.25);
+    });
+  } catch (e) {}
+}
+
+function notifySellerOfNewOrders(newOrders) {
+  if (!Array.isArray(newOrders) || newOrders.length === 0) return;
+  playNewOrderAlertChime();
+  const latest = newOrders[0];
+  const msg = newOrders.length === 1
+    ? `New Order #${latest.orderId} from ${latest.customerName || latest.name} (₹${latest.totalAmount ?? latest.amount ?? 0})`
+    : `${newOrders.length} new orders received! Latest: #${latest.orderId}`;
+  if (typeof showSellerToast === 'function') {
+    showSellerToast(`🔔 ${msg}`);
+  } else if (typeof showToast === 'function') {
+    showToast(`🔔 ${msg}`);
+  }
+  try {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification('JK Study Hub — New Order!', { body: msg, icon: 'images/favicon.png' });
+    }
+  } catch (e) {}
+}
+
 // Real-time listener for Orders & Delivery Rates from Firebase Firestore (Single Source of Truth)
 function initSellerRealtimeOrders() {
   if (typeof firebase === 'undefined' || !firebase.firestore || !firebase.apps || !firebase.apps.length) return;
   if (window._jkSellerOrdersListenerStarted) return;
   window._jkSellerOrdersListenerStarted = true;
+  if (!window._jkKnownSellerOrderIds) {
+    window._jkKnownSellerOrderIds = new Set(getSellerOrders().map(o => String(o.orderId || '').trim().toUpperCase()));
+  }
+  let initialSnapshotDone = false;
+
+  try {
+    if ('Notification' in window && Notification.permission === 'default') {
+      document.addEventListener('click', function reqSellerNotifOnce() {
+        Notification.requestPermission().catch(() => {});
+        document.removeEventListener('click', reqSellerNotifOnce);
+      }, { once: true });
+    }
+  } catch (e) {}
 
   ensureSellerFirebaseOwnerAuth()
     .then(() => {
@@ -6606,6 +6659,7 @@ function initSellerRealtimeOrders() {
         const overrides = getSellerStatusOverrides();
 
         const cloudOrders = [];
+        const newlyArrived = [];
         snapshot.forEach(doc => {
           const raw = doc.data();
           if (!raw) return;
@@ -6617,7 +6671,16 @@ function initSellerRealtimeOrders() {
           const ov = overrides[up];
           if (ov && ov.status) o.status = ov.status;
           cloudOrders.push(o);
+          if (initialSnapshotDone && !window._jkKnownSellerOrderIds.has(up)) {
+            newlyArrived.push(o);
+          }
+          window._jkKnownSellerOrderIds.add(up);
         });
+        initialSnapshotDone = true;
+
+        if (newlyArrived.length > 0) {
+          notifySellerOfNewOrders(newlyArrived);
+        }
 
         // Merge cloud orders with any local-only orders not yet in Firestore
         const localOrders = getSellerOrders();

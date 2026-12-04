@@ -7080,6 +7080,27 @@ async function processOrder(txnId, customStatus) {
   }
 
   // Only apply order side effects after Firestore confirms the write.
+  // Send non-blocking owner email/webhook notification via Apps Script (Firestore remains single source of truth).
+  try {
+    if (typeof SMS_OTP_SCRIPT_URL !== 'undefined' && SMS_OTP_SCRIPT_URL) {
+      const notifyData = new FormData();
+      notifyData.append('name', orderRecord.customerName || orderRecord.name || 'Customer');
+      notifyData.append('phone', orderRecord.phone || '');
+      if (orderRecord.email) notifyData.append('email', orderRecord.email);
+      notifyData.append('address', orderRecord.fullAddress || orderRecord.address || '');
+      notifyData.append('product', orderRecord.product || 'Study Hub Order');
+      notifyData.append('order_id', orderRecord.orderId);
+      notifyData.append('txn_id', orderRecord.txnId || 'Cash on Delivery');
+      notifyData.append('payment_method', isCod ? 'Cash on Delivery' : 'Prepaid Online');
+      notifyData.append('delivery_otp', orderRecord.deliveryOtp || '');
+      notifyData.append('amount', String(orderRecord.totalAmount || orderRecord.amount || 0));
+      notifyData.append('status', orderRecord.status || 'PENDING');
+      fetch(SMS_OTP_SCRIPT_URL, { method: 'POST', body: notifyData, mode: 'no-cors' })
+        .catch(err => console.warn('Owner order notification notice:', err));
+    }
+  } catch (notifyErr) {
+    console.warn('Owner order notification error:', notifyErr);
+  }
   try {
     const rawStock = localStorage.getItem('jk_stock_overrides');
     if (rawStock) {
