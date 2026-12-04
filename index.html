@@ -152,10 +152,10 @@
       } catch(e) {}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=202612041239">
+  <link rel="stylesheet" href="style.css?v=202612041415">
   <!-- Extra theme CSS moved to head for no layout thrash -->
-  <link rel="stylesheet" href="premium-theme.css?v=202612041239">
-  <link rel="stylesheet" href="brand-theme.css?v=202612041239">
+  <link rel="stylesheet" href="premium-theme.css?v=202612041415">
+  <link rel="stylesheet" href="brand-theme.css?v=202612041415">
   <!-- Font Awesome: load non-blocking, swap in after page paints -->
   <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
@@ -4811,9 +4811,9 @@
       font-weight: 800 !important;
     }
   </style>
-  <link rel="stylesheet" href="shopify-horizon.css?v=202612041239">
-  <link rel="stylesheet" href="welcome-3d.css?v=202612041239">
-  <link rel="stylesheet" href="checkout-redesign.css?v=202612041239">
+  <link rel="stylesheet" href="shopify-horizon.css?v=202612041415">
+  <link rel="stylesheet" href="welcome-3d.css?v=202612041415">
+  <link rel="stylesheet" href="checkout-redesign.css?v=202612041415">
 </head>
 <body>
   <!-- 3D Cartoon Welcome Experience (First Visit per Session) -->
@@ -4822,95 +4822,198 @@
     <div class="jk-welcome-card">
       <div class="jk-3d-stage">
         <div class="jk-3d-world" id="jk3dWorld">
-          <div class="jk-3d-shadow"></div>
-
-          <!-- Floating 3D Textbook -->
-          <div class="jk-float-item jk-item-book" aria-hidden="true">
-            <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
-              <path d="M5 8C5 6.9 5.9 6 7 6H16.5C17.6 6 18 6.8 18 8V29C18 28 16.8 27 15.5 27H7C5.9 27 5 26.1 5 25V8Z" fill="#008060"/>
-              <path d="M31 8C31 6.9 30.1 6 29 6H19.5C18.4 6 18 6.8 18 8V29C18 28 19.2 27 20.5 27H29C30.1 27 31 26.1 31 25V8Z" fill="#10B981"/>
-              <path d="M9 11H14M9 15H14M22 11H27M22 15H27" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+          <!-- 3D Forest Backdrop & Scrolling Path -->
+          <div class="jk-chase-forest" aria-hidden="true">
+            <svg class="jk-tree jk-tree-1" width="54" height="92" viewBox="0 0 54 92" fill="none">
+              <rect x="23" y="64" width="8" height="26" rx="3" fill="#7C5338"/>
+              <path d="M27 6L6 42H48L27 6Z" fill="#0F766E"/>
+              <path d="M27 24L4 66H50L27 24Z" fill="#059669"/>
             </svg>
+            <svg class="jk-tree jk-tree-2" width="48" height="84" viewBox="0 0 54 92" fill="none">
+              <rect x="23" y="64" width="8" height="26" rx="3" fill="#7C5338"/>
+              <path d="M27 8L7 44H47L27 8Z" fill="#047857"/>
+              <path d="M27 26L5 66H49L27 26Z" fill="#10B981"/>
+            </svg>
+            <svg class="jk-tree jk-tree-3" width="56" height="96" viewBox="0 0 54 92" fill="none">
+              <rect x="23" y="64" width="8" height="26" rx="3" fill="#7C5338"/>
+              <path d="M27 6L6 42H48L27 6Z" fill="#0F766E"/>
+              <path d="M27 24L4 66H50L27 24Z" fill="#059669"/>
+            </svg>
+            <svg class="jk-tree jk-tree-4" width="46" height="80" viewBox="0 0 54 92" fill="none">
+              <rect x="23" y="64" width="8" height="26" rx="3" fill="#7C5338"/>
+              <path d="M27 8L7 44H47L27 8Z" fill="#047857"/>
+              <path d="M27 26L5 66H49L27 26Z" fill="#10B981"/>
+            </svg>
+            <div class="jk-chase-path">
+              <div class="jk-path-dashes"></div>
+            </div>
           </div>
 
-          <!-- Floating 3D Graduation Cap -->
-          <div class="jk-float-item jk-item-cap" aria-hidden="true">
-            <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
-              <path d="M18 6L3 13.5L18 21L33 13.5L18 6Z" fill="#1D4ED8"/>
-              <path d="M9 17.5V25C9 27.5 13 29.5 18 29.5C23 29.5 27 27.5 27 25V17.5L18 22L9 17.5Z" fill="#1E40AF"/>
-              <path d="M30 15V24" stroke="#F59E0B" stroke-width="2.2" stroke-linecap="round"/>
-              <circle cx="30" cy="25" r="2" fill="#F59E0B"/>
-            </svg>
-          </div>
+          <!-- Dust Puffs -->
+          <div class="jk-dust jk-dust-1" aria-hidden="true"></div>
+          <div class="jk-dust jk-dust-2" aria-hidden="true"></div>
+          <div class="jk-dust jk-dust-3" aria-hidden="true"></div>
 
-          <!-- Floating 3D Spiral Notebook -->
-          <div class="jk-float-item jk-item-spiral" aria-hidden="true">
-            <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
-              <rect x="9" y="5" width="20" height="26" rx="4" fill="#F59E0B"/>
-              <rect x="12" y="9" width="14" height="5" rx="2" fill="#FFFBEB"/>
-              <circle cx="9" cy="10" r="2" fill="#1A1A1A"/>
-              <circle cx="9" cy="18" r="2" fill="#1A1A1A"/>
-              <circle cx="9" cy="26" r="2" fill="#1A1A1A"/>
-            </svg>
-          </div>
-
-          <!-- Floating 3D Pencil -->
-          <div class="jk-float-item jk-item-pencil" aria-hidden="true">
-            <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
-              <path d="M24 6L30 12L14 28L7 29L8 22L24 6Z" fill="#EC4899"/>
-              <path d="M22 8L28 14" stroke="#FBCFE8" stroke-width="2"/>
-              <path d="M8 22L14 28L7 29L8 22Z" fill="#FDE68A"/>
-            </svg>
-          </div>
-
-          <!-- Central 3D Clay Cartoon Scholar Owl -->
-          <div class="jk-mascot-wrap">
-            <svg class="jk-mascot-svg" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="JK Study Hub Owl Mascot">
+          <!-- LAKHA (Chasing Behind) -->
+          <div class="jk-char-lakha" aria-label="Lakha chasing behind">
+            <span class="jk-char-tag jk-char-tag-lakha">Lakha!</span>
+            <svg class="jk-char-svg" viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg">
               <defs>
-                <radialGradient id="owlBodyGrad" cx="40%" cy="30%" r="70%">
-                  <stop offset="0%" stop-color="#10B981"/>
-                  <stop offset="100%" stop-color="#006E52"/>
+                <radialGradient id="lakhaFaceGrad" cx="40%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#FDE2C8"/>
+                  <stop offset="100%" stop-color="#E7B38B"/>
                 </radialGradient>
-                <radialGradient id="owlBellyGrad" cx="50%" cy="35%" r="65%">
-                  <stop offset="0%" stop-color="#FFFFFF"/>
-                  <stop offset="100%" stop-color="#E3F1DF"/>
+                <linearGradient id="lakhaVestGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#EF4444"/>
+                  <stop offset="100%" stop-color="#B91C1C"/>
+                </linearGradient>
+              </defs>
+              <!-- Sweat Drops -->
+              <circle class="jk-sweat-drop" cx="22" cy="30" r="3.5" fill="#38BDF8"/>
+              <circle class="jk-sweat-drop" cx="15" cy="40" r="2.5" fill="#7DD3FC"/>
+              <!-- Legs -->
+              <g class="jk-leg-l">
+                <rect x="44" y="96" width="12" height="24" rx="6" fill="#1E3A8A"/>
+                <rect x="40" y="116" width="18" height="9" rx="4.5" fill="#451A03"/>
+              </g>
+              <g class="jk-leg-r">
+                <rect x="64" y="96" width="12" height="24" rx="6" fill="#1E40AF"/>
+                <rect x="64" y="116" width="18" height="9" rx="4.5" fill="#451A03"/>
+              </g>
+              <!-- Torso (Red Lumberjack Shirt) -->
+              <rect x="38" y="56" width="44" height="46" rx="16" fill="url(#lakhaVestGrad)"/>
+              <rect x="40" y="72" width="40" height="5" fill="#991B1B" opacity="0.5"/>
+              <rect x="57" y="56" width="6" height="46" fill="#991B1B" opacity="0.4"/>
+              <!-- Frantic Pumping Arms -->
+              <g class="jk-arm-swing">
+                <rect x="78" y="60" width="22" height="11" rx="5.5" transform="rotate(-24 78 60)" fill="#DC2626"/>
+                <circle cx="97" cy="54" r="6" fill="#F2C09B"/>
+              </g>
+              <rect x="24" y="64" width="20" height="11" rx="5.5" transform="rotate(20 24 64)" fill="#DC2626"/>
+              <circle cx="24" cy="70" r="6" fill="#F2C09B"/>
+              <!-- Head -->
+              <circle cx="60" cy="38" r="22" fill="url(#lakhaFaceGrad)"/>
+              <!-- Lumberjack Cap -->
+              <path d="M38 30C38 17 48 11 60 11C72 11 82 17 82 30H38Z" fill="#B91C1C"/>
+              <path d="M56 26H88C90 26 91 31 87 32H56V26Z" fill="#7F1D1D"/>
+              <!-- Comical Wide Eyes & Bushy Mustache -->
+              <circle cx="54" cy="36" r="4.5" fill="#FFFFFF"/>
+              <circle cx="68" cy="36" r="4.5" fill="#FFFFFF"/>
+              <circle cx="55.5" cy="36" r="2.2" fill="#1A1A1A"/>
+              <circle cx="69.5" cy="36" r="2.2" fill="#1A1A1A"/>
+              <path d="M47 45C52 41 58 43 61 46C64 43 70 41 75 45C71 49 65 49 61 47C57 49 51 49 47 45Z" fill="#1F2937"/>
+              <ellipse cx="61" cy="51" rx="5" ry="3.5" fill="#7F1D1D"/>
+            </svg>
+          </div>
+
+          <!-- BABLU (Taller, Lighter-Brown Bear Holding Books) -->
+          <div class="jk-char-bablu" aria-label="Bablu holding books">
+            <span class="jk-char-tag">Bablu</span>
+            <svg class="jk-char-svg" viewBox="0 0 130 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="babluFur" cx="40%" cy="30%" r="70%">
+                  <stop offset="0%" stop-color="#D99B66"/>
+                  <stop offset="100%" stop-color="#A16236"/>
+                </radialGradient>
+                <radialGradient id="babluSnout" cx="50%" cy="40%" r="65%">
+                  <stop offset="0%" stop-color="#FDE8D7"/>
+                  <stop offset="100%" stop-color="#F3C6A5"/>
                 </radialGradient>
               </defs>
-              <!-- Graduation Cap on Owl -->
-              <path d="M90 14L42 32L90 50L138 32L90 14Z" fill="#1A1A1A"/>
-              <path d="M62 40V54C62 60 74 65 90 65C106 65 118 60 118 54V40L90 51L62 40Z" fill="#334155"/>
-              <path d="M130 35V56" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/>
-              <circle cx="130" cy="58" r="3.5" fill="#F59E0B"/>
-              <!-- Left Wing -->
-              <ellipse cx="44" cy="112" rx="16" ry="28" transform="rotate(14 44 112)" fill="#005E46"/>
-              <!-- Right Waving Wing -->
-              <g class="jk-owl-wing-wave">
-                <ellipse cx="140" cy="96" rx="15" ry="27" transform="rotate(-38 140 96)" fill="#005E46"/>
+              <!-- Backpack Strap Hint -->
+              <rect x="34" y="64" width="12" height="36" rx="6" fill="#008060"/>
+              <!-- Running Legs -->
+              <g class="jk-leg-l">
+                <rect x="44" y="106" width="15" height="26" rx="7.5" fill="#92542D"/>
+                <ellipse cx="52" cy="133" rx="10" ry="5.5" fill="#783F1D"/>
               </g>
-              <!-- Main 3D Clay Body -->
-              <rect x="44" y="48" width="92" height="104" rx="46" fill="url(#owlBodyGrad)"/>
-              <!-- Soft Highlight -->
-              <ellipse cx="72" cy="70" rx="18" ry="10" transform="rotate(-20 72 70)" fill="rgba(255,255,255,0.2)"/>
-              <!-- Belly -->
-              <ellipse cx="90" cy="118" rx="30" ry="28" fill="url(#owlBellyGrad)"/>
-              <!-- Book Held by Owl -->
-              <rect x="64" y="122" width="52" height="30" rx="6" fill="#F59E0B"/>
-              <rect x="68" y="126" width="21" height="22" rx="3" fill="#FFFBEB"/>
-              <rect x="91" y="126" width="21" height="22" rx="3" fill="#FFFFFF"/>
-              <!-- Eyes -->
-              <circle cx="72" cy="80" r="16" fill="#FFFFFF"/>
-              <circle cx="108" cy="80" r="16" fill="#FFFFFF"/>
-              <g class="jk-owl-eye-blink">
-                <circle cx="73" cy="80" r="8.5" fill="#1A1A1A"/>
-                <circle cx="107" cy="80" r="8.5" fill="#1A1A1A"/>
-                <circle cx="76" cy="77" r="3" fill="#FFFFFF"/>
-                <circle cx="110" cy="77" r="3" fill="#FFFFFF"/>
+              <g class="jk-leg-r">
+                <rect x="69" y="106" width="15" height="26" rx="7.5" fill="#A16236"/>
+                <ellipse cx="77" cy="133" rx="10" ry="5.5" fill="#783F1D"/>
               </g>
-              <!-- Beak -->
-              <path d="M84 88H96L90 98L84 88Z" fill="#F59E0B"/>
-              <!-- Cute Feet -->
-              <ellipse cx="73" cy="154" rx="11" ry="6" fill="#F59E0B"/>
-              <ellipse cx="107" cy="154" rx="11" ry="6" fill="#F59E0B"/>
+              <!-- Ears -->
+              <circle cx="42" cy="24" r="10" fill="#A16236"/>
+              <circle cx="42" cy="24" r="5.5" fill="#F3C6A5"/>
+              <circle cx="86" cy="24" r="10" fill="#A16236"/>
+              <circle cx="86" cy="24" r="5.5" fill="#F3C6A5"/>
+              <!-- Body -->
+              <rect x="36" y="54" width="56" height="60" rx="28" fill="url(#babluFur)"/>
+              <ellipse cx="64" cy="88" rx="19" ry="20" fill="#FDE8D7" opacity="0.85"/>
+              <!-- Head -->
+              <circle cx="64" cy="40" r="24" fill="url(#babluFur)"/>
+              <ellipse cx="65" cy="46" rx="13" ry="10" fill="url(#babluSnout)"/>
+              <ellipse cx="65" cy="42" rx="5" ry="3.5" fill="#3B2314"/>
+              <path d="M59 49C62 53 68 53 71 49" stroke="#3B2314" stroke-width="2.2" stroke-linecap="round"/>
+              <!-- Happy Eyes -->
+              <circle cx="54" cy="34" r="4" fill="#1A1A1A"/>
+              <circle cx="74" cy="34" r="4" fill="#1A1A1A"/>
+              <circle cx="55.5" cy="32.5" r="1.5" fill="#FFFFFF"/>
+              <circle cx="75.5" cy="32.5" r="1.5" fill="#FFFFFF"/>
+              <!-- Stack of Colorful Textbooks & Pencil Held by Bablu -->
+              <rect x="44" y="72" width="44" height="11" rx="3" fill="#2563EB"/>
+              <rect x="46" y="74" width="38" height="3" rx="1.5" fill="#DBEAFE"/>
+              <rect x="42" y="83" width="48" height="11" rx="3" fill="#008060"/>
+              <rect x="44" y="85" width="42" height="3" rx="1.5" fill="#D1FAE5"/>
+              <rect x="45" y="94" width="42" height="10" rx="3" fill="#F59E0B"/>
+              <!-- Pencil Tucked in Books -->
+              <path d="M84 64L96 70L80 96L72 91L84 64Z" fill="#EC4899"/>
+              <!-- Bear Paws Hugging Books -->
+              <ellipse cx="42" cy="86" rx="8" ry="7" fill="#A16236"/>
+              <ellipse cx="88" cy="86" rx="8" ry="7" fill="#A16236"/>
+            </svg>
+          </div>
+
+          <!-- DABLU (Rounder, Darker-Brown Bear Holding Spiral Notebook & Books) -->
+          <div class="jk-char-dablu" aria-label="Dablu holding study material">
+            <span class="jk-char-tag">Dablu</span>
+            <svg class="jk-char-svg" viewBox="0 0 124 138" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="dabluFur" cx="40%" cy="30%" r="70%">
+                  <stop offset="0%" stop-color="#8B5A3C"/>
+                  <stop offset="100%" stop-color="#5C3620"/>
+                </radialGradient>
+                <radialGradient id="dabluSnout" cx="50%" cy="40%" r="65%">
+                  <stop offset="0%" stop-color="#F6D7C1"/>
+                  <stop offset="100%" stop-color="#E2AE8B"/>
+                </radialGradient>
+              </defs>
+              <!-- Running Legs -->
+              <g class="jk-leg-r">
+                <rect x="40" y="98" width="15" height="23" rx="7.5" fill="#4A2A18"/>
+                <ellipse cx="48" cy="122" rx="10" ry="5.5" fill="#3B2010"/>
+              </g>
+              <g class="jk-leg-l">
+                <rect x="68" y="98" width="15" height="23" rx="7.5" fill="#5C3620"/>
+                <ellipse cx="76" cy="122" rx="10" ry="5.5" fill="#3B2010"/>
+              </g>
+              <!-- Ears -->
+              <circle cx="38" cy="26" r="10" fill="#5C3620"/>
+              <circle cx="38" cy="26" r="5" fill="#E2AE8B"/>
+              <circle cx="84" cy="26" r="10" fill="#5C3620"/>
+              <circle cx="84" cy="26" r="5" fill="#E2AE8B"/>
+              <!-- Rounder Body -->
+              <rect x="28" y="52" width="66" height="54" rx="27" fill="url(#dabluFur)"/>
+              <ellipse cx="61" cy="84" rx="22" ry="18" fill="#F6D7C1" opacity="0.78"/>
+              <!-- Head -->
+              <circle cx="61" cy="40" r="24" fill="url(#dabluFur)"/>
+              <ellipse cx="62" cy="46" rx="13" ry="10" fill="url(#dabluSnout)"/>
+              <ellipse cx="62" cy="42" rx="5" ry="3.5" fill="#2A170B"/>
+              <path d="M56 49C59 53 65 53 68 49" stroke="#2A170B" stroke-width="2.2" stroke-linecap="round"/>
+              <!-- Cheerful Eyes -->
+              <circle cx="51" cy="35" r="4" fill="#1A1A1A"/>
+              <circle cx="72" cy="35" r="4" fill="#1A1A1A"/>
+              <circle cx="52.5" cy="33.5" r="1.5" fill="#FFFFFF"/>
+              <circle cx="73.5" cy="33.5" r="1.5" fill="#FFFFFF"/>
+              <!-- Spiral Notebook & Study Guide Held by Dablu -->
+              <rect x="41" y="68" width="42" height="30" rx="5" fill="#F59E0B"/>
+              <rect x="46" y="72" width="32" height="9" rx="2" fill="#FFFBEB"/>
+              <rect x="46" y="84" width="24" height="4" rx="2" fill="#FEF3C7"/>
+              <circle cx="41" cy="74" r="2.2" fill="#1A1A1A"/>
+              <circle cx="41" cy="82" r="2.2" fill="#1A1A1A"/>
+              <circle cx="41" cy="90" r="2.2" fill="#1A1A1A"/>
+              <!-- Bear Paws -->
+              <ellipse cx="38" cy="83" rx="8" ry="7" fill="#5C3620"/>
+              <ellipse cx="86" cy="83" rx="8" ry="7" fill="#5C3620"/>
             </svg>
           </div>
         </div>
@@ -7699,10 +7802,10 @@
     </div>
   </div>
 
-  <script defer src="analytics.js?v=202612041239"></script>
-  <script defer src="ads-media.js?v=202612041239"></script>
-  <script src="store.js?v=202612041239"></script>
-  <script src="welcome-3d.js?v=202612041239"></script>
+  <script defer src="analytics.js?v=202612041415"></script>
+  <script defer src="ads-media.js?v=202612041415"></script>
+  <script src="store.js?v=202612041415"></script>
+  <script src="welcome-3d.js?v=202612041415"></script>
 
   <!-- Legal Footer for Payment Gateway -->
   <footer style="background: #0f172a; padding: 20px 0; text-align: center; font-size: 13px; color: #94a3b8; margin-top: 40px;">

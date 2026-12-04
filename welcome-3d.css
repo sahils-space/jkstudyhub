@@ -1,18 +1,18 @@
 /* =========================================================
-   JK STUDY HUB — 3D CARTOON WELCOME OVERLAY
-   Lightweight 60fps 3D Claymorphism + Shopify Clean Palette
+   JK STUDY HUB — 3D CARTOON CHASE WELCOME OVERLAY
+   Bablu & Dablu (with books) + Lakha chasing in 3D forest
    ========================================================= */
 
 .jk-welcome-overlay {
   position: fixed;
   inset: 0;
   z-index: 99990;
-  background: radial-gradient(circle at 50% 35%, #FFFFFF 0%, #F6F6F7 68%, #EBF5F1 100%);
+  background: radial-gradient(circle at 50% 30%, #FFFFFF 0%, #F6F6F7 62%, #E3F1DF 100%);
   display: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 24px 20px;
+  padding: 20px 16px;
   overflow: hidden;
   opacity: 1;
   transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
@@ -32,6 +32,7 @@
   position: absolute;
   top: 18px;
   right: 20px;
+  z-index: 10;
   background: #FFFFFF;
   color: #616161;
   border: 1px solid #E5E7EB;
@@ -52,18 +53,19 @@
 
 .jk-welcome-card {
   width: 100%;
-  max-width: 540px;
+  max-width: 600px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
-/* 3D Perspective Stage */
+/* 3D Perspective Chase Stage */
 .jk-3d-stage {
-  width: 300px;
-  height: 250px;
-  perspective: 1000px;
+  width: 440px;
+  max-width: 100%;
+  height: 255px;
+  perspective: 1100px;
   margin-bottom: 14px;
   position: relative;
   display: flex;
@@ -73,8 +75,8 @@
 
 @media (max-width: 480px) {
   .jk-3d-stage {
-    width: 260px;
-    height: 220px;
+    width: 340px;
+    height: 215px;
   }
 }
 
@@ -84,131 +86,201 @@
   position: relative;
   transform-style: preserve-3d;
   transition: transform 0.12s ease-out;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #E8F5EE 0%, #D3EFE0 56%, #BCE3CC 100%);
+  border: 1px solid rgba(0, 128, 96, 0.16);
+  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.1), inset 0 2px 0 rgba(255, 255, 255, 0.75);
+  overflow: hidden;
 }
 
-/* Soft Ground Shadow */
-.jk-3d-shadow {
+/* 3D Forest Trees & Scrolling Path */
+.jk-chase-forest {
   position: absolute;
-  bottom: 14px;
-  width: 136px;
-  height: 20px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(0, 128, 96, 0.22) 0%, rgba(15, 23, 42, 0.08) 55%, transparent 75%);
-  animation: jkShadowPulse 3.4s ease-in-out infinite;
-}
-
-/* Central 3D Clay Cartoon Mascot */
-.jk-mascot-wrap {
-  position: relative;
-  z-index: 3;
-  transform: translateZ(36px);
-  animation: jkFloatHero 3.4s ease-in-out infinite;
-  filter: drop-shadow(0 18px 24px rgba(15, 23, 42, 0.14));
-}
-
-.jk-mascot-svg {
-  width: 170px;
-  height: 170px;
-  display: block;
-}
-
-.jk-owl-wing-wave {
-  transform-origin: 132px 108px;
-  animation: jkWingWave 1.8s ease-in-out infinite;
-}
-
-.jk-owl-eye-blink {
-  transform-origin: center;
-  animation: jkEyeBlink 4.2s infinite;
-}
-
-/* Floating 3D Study Items */
-.jk-float-item {
-  position: absolute;
-  background: #FFFFFF;
-  border: 1px solid #E5E7EB;
-  border-radius: 16px;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.09), inset 0 -3px 0 rgba(0, 0, 0, 0.05);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px;
+  inset: 0;
+  transform: translateZ(-20px);
   pointer-events: none;
 }
 
-.jk-item-book {
-  top: 16px;
-  left: 10px;
-  width: 58px;
-  height: 58px;
-  background: linear-gradient(145deg, #ECFDF5, #D1FAE5);
-  transform: translateZ(56px) rotate(-10deg);
-  animation: jkFloatItemA 4s ease-in-out infinite;
+.jk-tree {
+  position: absolute;
+  bottom: 58px;
+  animation: jkTreePass 3.6s linear infinite;
 }
 
-.jk-item-spiral {
-  bottom: 34px;
-  left: 6px;
-  width: 54px;
-  height: 54px;
-  background: linear-gradient(145deg, #FEF3C7, #FDE68A);
-  transform: translateZ(44px) rotate(8deg);
-  animation: jkFloatItemB 4.4s ease-in-out infinite;
+.jk-tree-1 { left: 8%; animation-delay: -0.2s; opacity: 0.85; }
+.jk-tree-2 { left: 36%; animation-delay: -1.4s; opacity: 0.7; transform: scale(0.84); }
+.jk-tree-3 { left: 68%; animation-delay: -2.4s; opacity: 0.9; }
+.jk-tree-4 { left: 88%; animation-delay: -0.9s; opacity: 0.75; transform: scale(0.8); }
+
+.jk-chase-path {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -8px;
+  height: 76px;
+  background: linear-gradient(180deg, #A3D9B8 0%, #84C79E 35%, #5FA87C 100%);
+  border-top: 3px solid rgba(255, 255, 255, 0.55);
+  transform: rotateX(42deg);
+  transform-origin: bottom center;
 }
 
-.jk-item-cap {
-  top: 12px;
-  right: 12px;
-  width: 60px;
-  height: 60px;
-  background: linear-gradient(145deg, #EFF6FF, #DBEAFE);
-  transform: translateZ(60px) rotate(10deg);
-  animation: jkFloatItemB 3.8s ease-in-out infinite;
+.jk-path-dashes {
+  position: absolute;
+  top: 26px;
+  left: 0;
+  width: 200%;
+  height: 6px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.5) 0 26px, transparent 26px 56px);
+  animation: jkPathScroll 0.85s linear infinite;
 }
 
-.jk-item-pencil {
-  bottom: 30px;
-  right: 10px;
-  width: 52px;
-  height: 52px;
-  background: linear-gradient(145deg, #FCE7F3, #FBCFE8);
-  transform: translateZ(48px) rotate(-12deg);
-  animation: jkFloatItemA 4.2s ease-in-out infinite;
+/* Characters Layer */
+.jk-char-lakha {
+  position: absolute;
+  left: 14%;
+  bottom: 48px;
+  z-index: 2;
+  transform: translateZ(14px);
+  animation: jkRunLakha 0.42s ease-in-out infinite alternate;
+  filter: drop-shadow(0 10px 14px rgba(15, 23, 42, 0.18));
 }
 
-/* Welcome Typography & CTAs */
+.jk-char-bablu {
+  position: absolute;
+  left: 44%;
+  bottom: 38px;
+  z-index: 4;
+  transform: translateZ(42px);
+  animation: jkRunBablu 0.46s ease-in-out infinite alternate;
+  filter: drop-shadow(0 14px 18px rgba(15, 23, 42, 0.2));
+}
+
+.jk-char-dablu {
+  position: absolute;
+  left: 65%;
+  bottom: 32px;
+  z-index: 5;
+  transform: translateZ(58px);
+  animation: jkRunDablu 0.44s ease-in-out infinite alternate-reverse;
+  filter: drop-shadow(0 16px 20px rgba(15, 23, 42, 0.22));
+}
+
+.jk-char-svg {
+  display: block;
+  width: 112px;
+  height: 132px;
+}
+
+.jk-char-bablu .jk-char-svg {
+  width: 122px;
+  height: 142px;
+}
+
+.jk-char-dablu .jk-char-svg {
+  width: 114px;
+  height: 128px;
+}
+
+@media (max-width: 480px) {
+  .jk-char-lakha { left: 8%; bottom: 40px; }
+  .jk-char-bablu { left: 39%; bottom: 32px; }
+  .jk-char-dablu { left: 62%; bottom: 26px; }
+  .jk-char-svg { width: 92px; height: 108px; }
+  .jk-char-bablu .jk-char-svg { width: 100px; height: 116px; }
+  .jk-char-dablu .jk-char-svg { width: 94px; height: 106px; }
+}
+
+/* Leg & Arm Run Cycle Animations */
+.jk-leg-l {
+  transform-box: fill-box;
+  transform-origin: 50% 10%;
+  animation: jkLegSwingA 0.36s ease-in-out infinite alternate;
+}
+
+.jk-leg-r {
+  transform-box: fill-box;
+  transform-origin: 50% 10%;
+  animation: jkLegSwingB 0.36s ease-in-out infinite alternate;
+}
+
+.jk-arm-swing {
+  transform-box: fill-box;
+  transform-origin: 50% 15%;
+  animation: jkLegSwingB 0.36s ease-in-out infinite alternate;
+}
+
+.jk-sweat-drop {
+  animation: jkSweatFly 0.8s ease-out infinite;
+}
+
+/* Animated Dust Puffs Behind Feet */
+.jk-dust {
+  position: absolute;
+  bottom: 26px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.78);
+  z-index: 3;
+  pointer-events: none;
+  animation: jkDustPuff 0.7s ease-out infinite;
+}
+
+.jk-dust-1 { left: 10%; width: 18px; height: 12px; animation-delay: 0s; }
+.jk-dust-2 { left: 41%; width: 20px; height: 13px; animation-delay: -0.25s; }
+.jk-dust-3 { left: 63%; width: 18px; height: 12px; animation-delay: -0.45s; }
+
+/* Character Name Badges */
+.jk-char-tag {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.92);
+  color: #1A1A1A;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.jk-char-tag-lakha {
+  background: #FEF2F2;
+  color: #B91C1C;
+  border-color: #FECACA;
+}
+
+/* Welcome Typography & Shopify-style CTAs */
 .jk-welcome-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   background: #E3F1DF;
-  color: #005E46;
-  font-size: 11.5px;
+  color: #008060;
+  font-size: 12px;
   font-weight: 700;
-  padding: 5px 12px;
+  padding: 4px 12px;
   border-radius: 999px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .jk-welcome-title {
-  font-size: clamp(26px, 4.5vw, 36px);
+  font-family: 'Outfit', 'Plus Jakarta Sans', -apple-system, sans-serif;
+  font-size: clamp(26px, 4.4vw, 38px);
   font-weight: 800;
   color: #1A1A1A;
-  letter-spacing: -0.5px;
+  letter-spacing: -0.025em;
   line-height: 1.15;
-  margin: 0 0 10px 0;
+  margin: 0 0 10px;
 }
 
 .jk-welcome-sub {
   font-size: clamp(14px, 2.2vw, 16px);
   color: #616161;
-  font-weight: 500;
   line-height: 1.5;
-  margin: 0 0 24px 0;
-  max-width: 440px;
+  max-width: 450px;
+  margin: 0 0 22px;
 }
 
 .jk-welcome-actions {
@@ -219,7 +291,12 @@
   flex-wrap: wrap;
 }
 
+.jk-welcome-cta,
 .jk-welcome-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   background: #008060;
   color: #FFFFFF;
   border: none;
@@ -229,76 +306,99 @@
   font-weight: 700;
   font-family: inherit;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(0, 128, 96, 0.25);
-  transition: background 0.16s ease, transform 0.16s ease;
+  box-shadow: 0 4px 14px rgba(0, 128, 96, 0.28);
+  transition: background 0.15s ease, transform 0.15s ease;
 }
 
+.jk-welcome-cta:hover,
 .jk-welcome-btn-primary:hover {
   background: #006E52;
   transform: translateY(-1px);
 }
 
+.jk-welcome-secondary,
 .jk-welcome-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: #FFFFFF;
   color: #1A1A1A;
-  border: 1px solid #E5E7EB;
+  border: 1px solid #D1D5DB;
   border-radius: 10px;
   padding: 12px 20px;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
-  font-family: inherit;
   text-decoration: none;
-  cursor: pointer;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  transition: border-color 0.16s ease, background 0.16s ease;
+  transition: border-color 0.15s ease, background 0.15s ease;
 }
 
+.jk-welcome-secondary:hover,
 .jk-welcome-btn-secondary:hover {
+  border-color: #9CA3AF;
   background: #F9FAFB;
-  border-color: #CBD5E1;
 }
 
-@keyframes jkFloatHero {
-  0%, 100% { transform: translateZ(36px) translateY(0px); }
-  50% { transform: translateZ(36px) translateY(-12px); }
+/* Keyframes */
+@keyframes jkRunBablu {
+  0% { transform: translateZ(42px) translateY(0px) rotate(-2deg); }
+  100% { transform: translateZ(42px) translateY(-10px) rotate(2deg); }
 }
 
-@keyframes jkShadowPulse {
-  0%, 100% { transform: scale(1); opacity: 0.9; }
-  50% { transform: scale(0.86); opacity: 0.55; }
+@keyframes jkRunDablu {
+  0% { transform: translateZ(58px) translateY(0px) rotate(2deg); }
+  100% { transform: translateZ(58px) translateY(-9px) rotate(-2deg); }
 }
 
-@keyframes jkWingWave {
-  0%, 100% { transform: rotate(0deg); }
-  25% { transform: rotate(-18deg); }
-  50% { transform: rotate(8deg); }
-  75% { transform: rotate(-14deg); }
+@keyframes jkRunLakha {
+  0% { transform: translateZ(14px) translateY(0px) rotate(-3deg); }
+  100% { transform: translateZ(14px) translateY(-11px) rotate(3deg); }
 }
 
-@keyframes jkEyeBlink {
-  0%, 92%, 100% { transform: scaleY(1); }
-  96% { transform: scaleY(0.1); }
+@keyframes jkLegSwingA {
+  0% { transform: rotate(-22deg); }
+  100% { transform: rotate(22deg); }
 }
 
-@keyframes jkFloatItemA {
-  0%, 100% { transform: translateZ(52px) translateY(0px) rotate(-10deg); }
-  50% { transform: translateZ(52px) translateY(-9px) rotate(-6deg); }
+@keyframes jkLegSwingB {
+  0% { transform: rotate(22deg); }
+  100% { transform: rotate(-22deg); }
 }
 
-@keyframes jkFloatItemB {
-  0%, 100% { transform: translateZ(52px) translateY(0px) rotate(9deg); }
-  50% { transform: translateZ(52px) translateY(-10px) rotate(13deg); }
+@keyframes jkPathScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-56px); }
+}
+
+@keyframes jkTreePass {
+  0% { transform: translateX(30px) scale(0.92); }
+  50% { transform: translateX(-18px) scale(1); }
+  100% { transform: translateX(30px) scale(0.92); }
+}
+
+@keyframes jkDustPuff {
+  0% { transform: translate(0, 0) scale(0.6); opacity: 0.85; }
+  100% { transform: translate(-22px, -10px) scale(1.35); opacity: 0; }
+}
+
+@keyframes jkSweatFly {
+  0% { transform: translate(0, 0); opacity: 1; }
+  100% { transform: translate(-10px, -10px); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .jk-mascot-wrap,
-  .jk-3d-shadow,
-  .jk-owl-wing-wave,
-  .jk-owl-eye-blink,
-  .jk-float-item {
+  .jk-tree,
+  .jk-path-dashes,
+  .jk-char-lakha,
+  .jk-char-bablu,
+  .jk-char-dablu,
+  .jk-leg-l,
+  .jk-leg-r,
+  .jk-arm-swing,
+  .jk-dust,
+  .jk-sweat-drop {
     animation: none !important;
   }
   .jk-welcome-overlay {
-    transition: none !important;
+    transition: opacity 0.15s ease;
   }
 }
