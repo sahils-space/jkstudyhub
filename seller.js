@@ -7482,13 +7482,29 @@ function resetAllSellerStockToDefault() {
 
 const DEFAULT_JK_DISTRICT_RATES = {
   // Kashmir Division (10 Districts)
-  "Baramulla": {
-    name: "Baramulla (Pattan/Sopore/Baramulla)",
+  "Pattan": {
+    name: "Pattan",
     division: "Kashmir",
     deliveryFee: 0,
-    codFee: 9,
+    codFee: 0,
     isFree: true,
-    pins: "193101, 193103, 193108, 193109, 193121, 193122, 193123, 193129, 193141, 193161, 193201, 193202, 193301, 193303, 193401, 193402, 193403, 193404"
+    pins: "193121"
+  },
+  "Sopore": {
+    name: "Sopore",
+    division: "Kashmir",
+    deliveryFee: 50,
+    codFee: 0,
+    isFree: false,
+    pins: "193201, 193202"
+  },
+  "Baramulla": {
+    name: "Baramulla",
+    division: "Kashmir",
+    deliveryFee: 70,
+    codFee: 0,
+    isFree: false,
+    pins: "193101, 193103, 193108, 193109, 193122, 193123, 193129, 193141, 193161, 193301, 193303, 193401, 193402, 193403, 193404"
   },
   "Srinagar": {
     name: "Srinagar",

@@ -173,10 +173,11 @@
 .jk-ck-step-card {
   background: var(--jk-ck-surface);
   border: 1px solid var(--jk-ck-border);
-  border-radius: 10px;
+  border-radius: 12px;
   box-shadow: var(--jk-ck-shadow);
-  margin-bottom: 14px;
+  margin-bottom: 16px;
   overflow: hidden;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   transition: border-color 0.2s ease;
 }
 
@@ -298,7 +299,69 @@
 }
 
 .jk-ck-step-body {
-  padding: 18px;
+  padding: 24px;
+}
+
+/* Spacious 2-Column Form Grid */
+.jk-ck-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 600px) {
+  .jk-ck-step-body {
+    padding: 16px;
+  }
+  .jk-ck-grid-2 {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+/* Clean Town / Delivery Zone Radio Pills */
+.jk-ck-zone-wrap {
+  margin-bottom: 16px;
+}
+
+.jk-ck-zone-pills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 520px) {
+  .jk-ck-zone-pills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.jk-ck-zone-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 1.5px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #374151;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.jk-ck-zone-pill:hover {
+  border-color: var(--jk-ck-blue);
+  background: #f8fafc;
+}
+
+.jk-ck-zone-pill.is-selected {
+  border-color: var(--jk-ck-emerald);
+  background: var(--jk-ck-emerald-soft);
+  color: var(--jk-ck-emerald);
 }
 
 /* Saved Address Card */
@@ -522,16 +585,17 @@
   display: block !important;
   background: #ffffff !important;
   border: 1px solid var(--jk-ck-border) !important;
-  border-radius: 10px !important;
+  border-radius: 12px !important;
   box-shadow: var(--jk-ck-shadow) !important;
   padding: 0 !important;
   position: sticky !important;
   top: 76px !important;
   overflow: hidden;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 .jk-ck-price-header {
-  padding: 14px 18px;
+  padding: 16px 24px;
   border-bottom: 1px solid var(--jk-ck-border);
   font-size: 13px;
   font-weight: 800;
@@ -541,7 +605,7 @@
 }
 
 .checkout-page-active .checkout-page-summary .jk-ck-price-body {
-  padding: 16px 18px 18px;
+  padding: 20px 24px 24px;
 }
 
 .checkout-page-active .checkout-page-totals {

@@ -17,8 +17,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="style.css?v=202612041206">
-  <link rel="stylesheet" href="checkout-redesign.css?v=202612041206">
+  <link rel="stylesheet" href="style.css?v=202612041214">
+  <link rel="stylesheet" href="checkout-redesign.css?v=202612041214">
   <!-- Font Awesome: load non-blocking -->
   <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
@@ -524,7 +524,7 @@
       color: #1e293b !important;
     }
   </style>
-  <link rel="stylesheet" href="brand-theme.css?v=202612041206">
+  <link rel="stylesheet" href="brand-theme.css?v=202612041214">
 
 </head>
 <body>
@@ -722,13 +722,13 @@
               <!-- Saved Address Quick Card (populated from localStorage if available) -->
               <div id="jkCkSavedAddressBox" class="jk-ck-saved-addr" style="display:none;"></div>
 
-              <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
-                <div style="flex: 1; min-width: 180px;" class="form-group">
+              <div class="jk-ck-grid-2">
+                <div class="form-group" style="margin-bottom:0;">
                   <label class="form-label" for="orderName">Full Name *</label>
                   <input type="text" id="orderName" class="form-input" placeholder="Enter recipient full name" oninput="clearCheckoutFieldError('orderName')">
                   <div id="errOrderName" class="jk-ck-field-error">Please enter your full name.</div>
                 </div>
-                <div style="flex: 1; min-width: 180px;" class="form-group">
+                <div class="form-group" style="margin-bottom:0;">
                   <label class="form-label" for="orderPhone">10-Digit Mobile / WhatsApp Number *</label>
                   <input type="tel" id="orderPhone" class="form-input" placeholder="10-digit mobile number" maxlength="13" oninput="clearCheckoutFieldError('orderPhone')">
                   <div id="errOrderPhone" class="jk-ck-field-error">Enter a valid 10-digit mobile number starting with 6–9.</div>
@@ -777,87 +777,85 @@
               </div>
 
               <!-- Physical Delivery Address -->
-              <div id="addressFields" class="checkout-address-box" style="display:none;">
-                <div style="display:flex; gap:12px; margin-bottom:12px; flex-wrap:wrap;">
-                  <div style="flex:1; min-width: 180px;">
-                    <label class="form-label" for="orderCity">District / Region *</label>
+              <div id="addressFields" class="checkout-address-box" style="display:none; padding:0; border:none; background:transparent;">
+                <div class="jk-ck-zone-wrap">
+                  <label class="form-label">Select Town / Delivery Zone *</label>
+                  <div class="jk-ck-zone-pills" id="jkCkZonePills">
+                    <button type="button" class="jk-ck-zone-pill is-selected" data-zone="Pattan" onclick="selectCheckoutZonePill('Pattan')">Pattan</button>
+                    <button type="button" class="jk-ck-zone-pill" data-zone="Sopore" onclick="selectCheckoutZonePill('Sopore')">Sopore</button>
+                    <button type="button" class="jk-ck-zone-pill" data-zone="Baramulla" onclick="selectCheckoutZonePill('Baramulla')">Baramulla</button>
+                    <button type="button" class="jk-ck-zone-pill" data-zone="Other" onclick="selectCheckoutZonePill('Other')">Other</button>
+                  </div>
+                </div>
+
+                <div class="jk-ck-grid-2">
+                  <div>
+                    <label class="form-label" for="orderCity">Town / District *</label>
                     <select id="orderCity" class="form-input" onchange="handleCheckoutDistrictChange(this.value)">
-                      <optgroup label="── Kashmir Division (Local Hub) ──">
-                        <option value="Baramulla (Pattan/Sopore/Baramulla)" selected>Baramulla District (Pattan/Sopore/Baramulla)</option>
-                        <option value="Srinagar">Srinagar District</option>
-                        <option value="Budgam">Budgam District</option>
-                        <option value="Anantnag (Islamabad)">Anantnag District (Islamabad)</option>
-                        <option value="Pulwama">Pulwama District</option>
-                        <option value="Kupwara">Kupwara District</option>
-                        <option value="Ganderbal">Ganderbal District</option>
-                        <option value="Bandipora">Bandipora District</option>
-                        <option value="Kulgam">Kulgam District</option>
-                        <option value="Shopian">Shopian District</option>
+                      <optgroup label="── North Kashmir Zones ──">
+                        <option value="Pattan" selected>Pattan</option>
+                        <option value="Sopore">Sopore</option>
+                        <option value="Baramulla">Baramulla</option>
+                      </optgroup>
+                      <optgroup label="── Kashmir Division ──">
+                        <option value="Srinagar">Srinagar</option>
+                        <option value="Budgam">Budgam</option>
+                        <option value="Anantnag">Anantnag</option>
+                        <option value="Pulwama">Pulwama</option>
+                        <option value="Kupwara">Kupwara</option>
+                        <option value="Ganderbal">Ganderbal</option>
+                        <option value="Bandipora">Bandipora</option>
+                        <option value="Kulgam">Kulgam</option>
+                        <option value="Shopian">Shopian</option>
                       </optgroup>
                       <optgroup label="── Jammu Division ──">
-                        <option value="Jammu">Jammu District</option>
-                        <option value="Kathua">Kathua District</option>
-                        <option value="Samba">Samba District</option>
-                        <option value="Udhampur">Udhampur District</option>
-                        <option value="Reasi">Reasi District (Katra)</option>
-                        <option value="Ramban">Ramban District (Banihal)</option>
-                        <option value="Doda">Doda District (Bhaderwah)</option>
-                        <option value="Kishtwar">Kishtwar District</option>
-                        <option value="Rajouri">Rajouri District</option>
-                        <option value="Poonch">Poonch District</option>
+                        <option value="Jammu">Jammu</option>
+                        <option value="Kathua">Kathua</option>
+                        <option value="Samba">Samba</option>
+                        <option value="Udhampur">Udhampur</option>
+                        <option value="Reasi">Reasi (Katra)</option>
+                        <option value="Ramban">Ramban (Banihal)</option>
+                        <option value="Doda">Doda (Bhaderwah)</option>
+                        <option value="Kishtwar">Kishtwar</option>
+                        <option value="Rajouri">Rajouri</option>
+                        <option value="Poonch">Poonch</option>
                       </optgroup>
                       <optgroup label="── Other ──">
-                        <option value="Other J&amp;K Location">Other J&amp;K Location / Express</option>
+                        <option value="Other J&amp;K Location">Other J&amp;K Location</option>
                       </optgroup>
                     </select>
                   </div>
-                  <div style="flex:1; min-width: 160px;">
-                    <label class="form-label" for="orderPin">Pincode *</label>
+                  <div>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                      <label class="form-label" for="orderPin">Pincode *</label>
+                      <button type="button" onclick="openDistrictPincodeSelectorModal()" style="background:none; border:none; color:#2874f0; font-size:12px; font-weight:700; cursor:pointer; padding:0 0 6px;">Find PIN by Village</button>
+                    </div>
                     <input type="text" id="orderPin" list="orderPinDatalist" class="form-input" placeholder="6-digit pincode" maxlength="6" value="193121" oninput="clearCheckoutFieldError('orderPin'); handleKashmirPincodeLookup(this.value); updateCheckoutInvoiceTotals();">
                     <datalist id="orderPinDatalist"></datalist>
                     <div id="errOrderPin" class="jk-ck-field-error">Enter a valid 6-digit Pincode.</div>
                   </div>
                 </div>
 
-                <div id="pinVerifiedBadge" style="display:none; margin-bottom:8px; font-size:12.5px; padding:7px 10px; border-radius:6px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; line-height:1.4;"></div>
-                <div id="codAvailabilityNote" style="font-size: 12.5px; color: #334155; margin-bottom: 10px; line-height: 1.4;">
-                  <i class="fa-solid fa-circle-info" style="color: #16a34a;"></i> <strong>Cash on Delivery:</strong> Available for PIN <strong>193121</strong> (Pattan Hub). Other PINs use Prepaid Online.
-                </div>
-
-                <!-- INSTANT QUICK-SELECT TOWN & PIN PILLS -->
-                <div id="quickDistrictTownPills" style="margin-top: 4px; margin-bottom: 8px;"></div>
-
-                <!-- PIN CODE & AREA PICKER TRIGGER -->
-                <div style="margin-bottom: 12px;">
-                  <button type="button" class="btn-find-pincode" onclick="openDistrictPincodeSelectorModal()"
-                          style="width: 100%; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 700; color: #1e40af; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 6px;">
-                    <span style="display: flex; align-items: center; gap: 6px; text-align: left;">
-                      <i class="fa-solid fa-map-location-dot" style="font-size: 14px; color: #2874f0;"></i>
-                      <span>Don't know PIN? <strong>Choose Village / Area</strong></span>
-                    </span>
-                    <span style="background: #2874f0; color: white; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 20px;">Pick Area</span>
-                  </button>
-                  <div id="districtPincodeQuickHint" onclick="openDistrictPincodeSelectorModal()" style="display: none; cursor: pointer; margin-top: 6px; font-size: 11.5px; color: #1e40af; background: #eff6ff; border: 1px dashed #93c5fd; padding: 5px 10px; border-radius: 6px; font-weight: 700; align-items: center; justify-content: space-between;">
-                    <span id="districtPincodeQuickHintText"></span>
-                    <span style="color: #2563eb; text-decoration: underline;">Open List</span>
-                  </div>
+                <div id="pinVerifiedBadge" style="display:none; margin-bottom:12px; font-size:12.5px; padding:8px 12px; border-radius:8px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; line-height:1.4;"></div>
+                <div id="codAvailabilityNote" style="font-size: 12.5px; color: #4b5563; margin-bottom: 14px; line-height: 1.4;">
+                  <i class="fa-solid fa-circle-info" style="color: #16a34a;"></i> <strong>Cash on Delivery:</strong> Available for <strong>Pattan (193121)</strong>. Other zones use Prepaid Online.
                 </div>
 
                 <div class="form-group" style="margin-bottom:0;">
                   <label class="form-label" for="orderAddress">House / Mohalla / Village &amp; Landmark *</label>
-                  <input type="text" id="orderAddress" class="form-input" oninput="clearCheckoutFieldError('orderAddress'); checkAddressForKashmirArea(this.value); updateCheckoutInvoiceTotals();" placeholder="House no., mohalla / village, town &amp; landmark">
+                  <input type="text" id="orderAddress" class="form-input" oninput="clearCheckoutFieldError('orderAddress'); checkAddressForKashmirArea(this.value); updateCheckoutInvoiceTotals();" placeholder="House no., mohalla / village &amp; landmark">
                   <div id="errOrderAddress" class="jk-ck-field-error">Please enter your house, mohalla/village &amp; landmark.</div>
                 </div>
               </div>
 
               <!-- Optional Email -->
-              <div class="form-group" id="orderEmailGroup" style="margin-top: 12px; margin-bottom: 16px;">
+              <div class="form-group" id="orderEmailGroup" style="margin-top: 16px; margin-bottom: 18px;">
                 <label class="form-label" for="orderEmail">Email Address <span style="font-weight: 400; color: #64748b;">(Optional — for invoice copy)</span></label>
                 <input type="email" id="orderEmail" class="form-input" placeholder="Email address (Optional)">
               </div>
 
               <button type="button" class="jk-ck-cta-primary" onclick="goToStep2()">
-                Deliver Here <i class="fa-solid fa-arrow-right"></i>
+                Deliver to this Address <i class="fa-solid fa-arrow-right"></i>
               </button>
             </div>
           </section>
@@ -1169,8 +1167,8 @@
   </script>
 
   <!-- Real-Time Visitor Analytics Tracker -->
-  <script src="analytics.js?v=202612041206"></script>
-  <script src="store.js?v=202612041206"></script>
+  <script src="analytics.js?v=202612041214"></script>
+  <script src="store.js?v=202612041214"></script>
   <!-- PWA Service Worker Registration & Live Updates -->
   <script>
     if ('serviceWorker' in navigator) {

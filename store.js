@@ -66,6 +66,22 @@ const PERMANENTLY_HIDDEN_CATALOG_IDS = new Set([
       } catch (err) {}
       localStorage.setItem('jk_zero_cod_fee_20261204', 'true');
     }
+    if (localStorage.getItem('jk_split_psb_20261204') !== 'true') {
+      try {
+        localStorage.removeItem('jk_district_rates');
+        ['jk_saved_checkout_address_v1', 'jk_customer_profile'].forEach(k => {
+          const raw = localStorage.getItem(k);
+          if (raw && raw.includes('Pattan/Sopore/Baramulla')) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed.city === 'string' && parsed.city.includes('Pattan/Sopore/Baramulla')) {
+              parsed.city = parsed.pin === '193201' || parsed.pin === '193202' ? 'Sopore' : (parsed.pin === '193121' ? 'Pattan' : 'Baramulla');
+            }
+            localStorage.setItem(k, JSON.stringify(parsed));
+          }
+        });
+      } catch (err) {}
+      localStorage.setItem('jk_split_psb_20261204', 'true');
+    }
   } catch (e) {}
 })();
 
@@ -180,9 +196,14 @@ const JK_DISTRICT_PIN_AREAS = {
     { pin: "190024", area: "Kralpora Srinagar, Wathora Link, Machowa, Mochu", hub: "South Srinagar Link" },
     { pin: "190025", area: "Rangreth, SIDCO Industrial Complex, Old Airfield Base", hub: "Rangreth Tech Park" }
   ],
+  "Pattan": [
+    { pin: "193121", area: "Pattan Main Hub, Palhallan, Mirgund, Nihalpora, Hanjiwera, Tapper, Andergam, Yal, Zangam, Wanigam Pattan, Matipora, Renji, Sherpora", hub: "Pattan Hometown Express" }
+  ],
+  "Sopore": [
+    { pin: "193201", area: "Sopore Town, Model Town, Main Chowk, Krankshivan Colony, Seer, Chinkipora, Warpora, Watlab, Zaloora, Dangerpora, Botingoo, Adipora, Arampora", hub: "Apple Capital Sopore" },
+    { pin: "193202", area: "Tarzoo, Amargarh, Haigam Sopore, Sangrama Sopore", hub: "Sopore Sub-Hub" }
+  ],
   "Baramulla": [
-    { pin: "193121", area: "Pattan (Main Hub, Palhallan, Mirgund, Nihalpora, Hanjiwera, Tapper, Andergam, Yal, Zangam, Wanigam Pattan, Matipora, Renji, Sherpora)", hub: "Pattan Hometown Express" },
-    { pin: "193201", area: "Sopore Town (Model Town, Main Chowk, Krankshivan Colony, Seer, Chinkipora, Warpora, Watlab, Zaloora, Tarzoo, Dangerpora, Botingoo, Adipora, Arampora)", hub: "Apple Capital Sopore" },
     { pin: "193101", area: "Baramulla Head Post Office, Old Town, Khanpora, Khadynar, Fatehgarh, Kanispora, Heavan, Malpora, Sultanpura, Rajghat, Chandoosa, Laridora, Gantamulla, Khawaja Bagh, Azad Gunj, Dewanbagh, Cariappa Park", hub: "Baramulla District HQ" },
     { pin: "193103", area: "Delina, Singhpora Khurd, Sangrama, Jhelum Valley Colony, Baramulla Degree College, Kanispora Link", hub: "Delina College Zone" },
     { pin: "193108", area: "Kreeri, Wagoora, Athoora, Wanigam, Kalantra, Dandmoh, Saloosa, Tilgam, Shrakwara", hub: "Kreeri-Wagoora Belt" },
@@ -192,7 +213,6 @@ const JK_DISTRICT_PIN_AREAS = {
     { pin: "193129", area: "Boniyar, Chandanwari, Rampur, Nowshera Uri, Bernate", hub: "Boniyar Sub-Division" },
     { pin: "193141", area: "Tangmarg, Ferozpora, Drung, Babareshi, Devpora, Treran", hub: "Tangmarg Foothills" },
     { pin: "193161", area: "Kunzer Sub-Post, Karhama, Khaipora, Reram", hub: "Kunzer Area" },
-    { pin: "193202", area: "Tarzoo, Amargrah, Haigam Sopore, Sangrama Sopore", hub: "Sopore Sub-Hub" },
     { pin: "193301", area: "Binner, Balhama, Janbazpora, Khadinyar West", hub: "Binner Belt" },
     { pin: "193303", area: "Rafiabad, Watergam, Dangiwacha, Behrampora, Zethan, Rohama, Ladoora, Achabal Rafiabad, Chatloora, Yarbugh", hub: "Rafiabad Belt" },
     { pin: "193401", area: "Gulmarg, Tangmarg, Baba Reshi Shrine, Ferozpora, Kongdori Base", hub: "Gulmarg Ski Resort" },
@@ -697,35 +717,59 @@ function selectPincodeFromPicker(pin, areaName, districtName) {
 }
 
 function handleCheckoutDistrictChange(selectedDistrictVal) {
-  // Update invoice totals first
-  updateCheckoutInvoiceTotals();
-
-  // Find cleaned district name
-  let distName = 'Baramulla';
+  let distName = 'Pattan';
   for (const dKey in JK_DISTRICT_PIN_AREAS) {
-    if (selectedDistrictVal.toLowerCase().includes(dKey.toLowerCase())) {
+    if (selectedDistrictVal && selectedDistrictVal.toLowerCase().includes(dKey.toLowerCase())) {
       distName = dKey;
       break;
     }
   }
 
-  renderCheckoutQuickTownPills(distName);
+  // Sync zone radio pills if present
+  document.querySelectorAll('.jk-ck-zone-pill').forEach(btn => {
+    const z = btn.getAttribute('data-zone');
+    const isMatch = (z === distName) || (z === 'Other' && !['Pattan', 'Sopore', 'Baramulla'].includes(distName));
+    btn.classList.toggle('is-selected', isMatch);
+  });
 
-  // Automatically update the hint box and open the pop-up modal so students/parents can pick their area
-  const hintEl = document.getElementById('districtPincodeQuickHint');
-  const hintTextEl = document.getElementById('districtPincodeQuickHintText');
-  const totalPins = (JK_DISTRICT_PIN_AREAS[distName] || []).length;
-
-  if (hintEl && hintTextEl) {
-    hintEl.style.display = 'flex';
-    hintTextEl.innerHTML = `💡 Selected <strong>${distName}</strong> (${totalPins} areas &amp; PIN codes). Tap to pick your area.`;
-    hintEl.onclick = function() {
-      openDistrictPincodeSelectorModal(distName);
-    };
+  // Sync default PIN when switching between Pattan, Sopore, Baramulla
+  const pinInput = document.getElementById('orderPin');
+  if (pinInput) {
+    const curPin = pinInput.value.trim();
+    const defaultPins = { 'Pattan': '193121', 'Sopore': '193201', 'Baramulla': '193101' };
+    if (defaultPins[distName] && (!curPin || ['193121', '193201', '193101'].includes(curPin))) {
+      pinInput.value = defaultPins[distName];
+    }
+    if (typeof handleKashmirPincodeLookup === 'function') {
+      handleKashmirPincodeLookup(pinInput.value);
+    }
   }
 
-  // Open the pop-up selector pre-filtered to the chosen district
-  openDistrictPincodeSelectorModal(distName);
+  updateCheckoutInvoiceTotals();
+}
+
+function selectCheckoutZonePill(zoneName) {
+  const citySelect = document.getElementById('orderCity');
+  const pinInput = document.getElementById('orderPin');
+  if (zoneName === 'Other') {
+    if (citySelect && ['Pattan', 'Sopore', 'Baramulla'].includes(citySelect.value)) {
+      citySelect.value = 'Srinagar';
+    }
+    if (pinInput && ['193121', '193201', '193101'].includes(pinInput.value.trim())) {
+      pinInput.value = '';
+    }
+    handleCheckoutDistrictChange(citySelect ? citySelect.value : 'Srinagar');
+    if (citySelect) citySelect.focus();
+    return;
+  }
+  if (citySelect) {
+    citySelect.value = zoneName;
+  }
+  const zoneDefaultPins = { 'Pattan': '193121', 'Sopore': '193201', 'Baramulla': '193101' };
+  if (pinInput && zoneDefaultPins[zoneName]) {
+    pinInput.value = zoneDefaultPins[zoneName];
+  }
+  handleCheckoutDistrictChange(zoneName);
 }
 
 // Renders clickable pills for top towns/villages in the selected district right inside the form
@@ -1075,7 +1119,9 @@ function applyCustomPricesToStorefront() {
 // District & PIN Code Delivery and COD Rates (All 20 J&K Districts)
 const DEFAULT_JK_DISTRICT_RATES = {
   // Kashmir Division (10 Districts)
-  "Baramulla": { name: "Baramulla (Pattan/Sopore/Baramulla)", division: "Kashmir", deliveryFee: 70, codFee: 0, isFree: false, pins: "193101, 193103, 193108, 193109, 193121, 193122, 193123, 193129, 193141, 193161, 193201, 193202, 193301, 193303, 193401, 193402, 193403, 193404" },
+  "Pattan": { name: "Pattan", division: "Kashmir", deliveryFee: 0, codFee: 0, isFree: true, pins: "193121" },
+  "Sopore": { name: "Sopore", division: "Kashmir", deliveryFee: 50, codFee: 0, isFree: false, pins: "193201, 193202" },
+  "Baramulla": { name: "Baramulla", division: "Kashmir", deliveryFee: 70, codFee: 0, isFree: false, pins: "193101, 193103, 193108, 193109, 193122, 193123, 193129, 193141, 193161, 193301, 193303, 193401, 193402, 193403, 193404" },
   "Srinagar": { name: "Srinagar", division: "Kashmir", deliveryFee: 40, codFee: 0, isFree: false, pins: "190001, 190002, 190003, 190004, 190005, 190006, 190007, 190008, 190009, 190010, 190011, 190012, 190014, 190015, 190017, 190018, 190019, 190020, 190021, 190023, 190024, 190025" },
   "Budgam": { name: "Budgam", division: "Kashmir", deliveryFee: 40, codFee: 0, isFree: false, pins: "191111, 191112, 191113, 191114, 191115, 191116, 191121, 193401, 193411, 190015, 190007, 190021" },
   "Ganderbal": { name: "Ganderbal", division: "Kashmir", deliveryFee: 45, codFee: 0, isFree: false, pins: "191201, 191202, 191131, 191203, 191204" },
@@ -5231,13 +5277,13 @@ function getCheckoutDeliveryInfo() {
   // 3. Exact Pattan Hub (193121) Free Delivery rule (₹0 delivery, ₹0 COD fee)
   const cleanPin = String(pin || '').replace(/[^0-9]/g, '');
   if (cleanPin === '193121') {
-    matchedDistrict = { name: "Pattan Hub (193121)", division: "Kashmir", deliveryFee: 0, codFee: 0, isFree: true };
+    matchedDistrict = { name: "Pattan", division: "Kashmir", deliveryFee: 0, codFee: 0, isFree: true };
   }
 
   // 4. Fallback default (₹70 Standard J&K Delivery, ₹0 COD fee)
   if (!matchedDistrict) {
     matchedDistrict = {
-      name: "J&K Standard Express",
+      name: city ? city.split('(')[0].trim() : "J&K Express",
       division: "Kashmir",
       deliveryFee: 70,
       codFee: 0,
@@ -5245,15 +5291,16 @@ function getCheckoutDeliveryInfo() {
     };
   }
 
-  // Free delivery applies to PIN 193121, verified Kashmir/Jammu orders >= threshold (₹2,999+),
+  // Free delivery applies to PIN 193121, verified Kashmir/Jammu orders >= threshold (₹1,499+),
   // or when the seller explicitly enabled Free Delivery on the product (e.g., Starter Combos).
   const productDeliveryOverride = (typeof getOrderProductDeliveryOverride === 'function') ? getOrderProductDeliveryOverride() : { hasOverride: false };
   const isJkDistrict = matchedDistrict && ['Kashmir', 'Jammu'].includes(matchedDistrict.division);
   const orderPriceNum = Number(currentCheckoutPrice) || 0;
   const qualifiesForJkFreeShipping = Boolean(isJkDistrict && orderPriceNum >= JK_FREE_DELIVERY_THRESHOLD);
 
-  const isFree = (cleanPin === '193121') || qualifiesForJkFreeShipping || (productDeliveryOverride.hasOverride && productDeliveryOverride.isFree);
-  let deliveryFee = isFree ? 0 : 70;
+  const zoneFee = Number(matchedDistrict.deliveryFee);
+  const isFree = (cleanPin === '193121') || (matchedDistrict.isFree === true) || (zoneFee === 0) || qualifiesForJkFreeShipping || (productDeliveryOverride.hasOverride && productDeliveryOverride.isFree);
+  let deliveryFee = isFree ? 0 : (Number.isFinite(zoneFee) && zoneFee > 0 ? zoneFee : 70);
   if (!isFree && productDeliveryOverride.hasOverride && !productDeliveryOverride.isFree && productDeliveryOverride.fee > 0) {
     deliveryFee = productDeliveryOverride.fee;
   }
@@ -5371,7 +5418,7 @@ function setupCheckoutModal(name, price, category, paymentMode) {
         savedProfile = {
           name: last.name,
           phone: last.phone,
-          city: last.address && last.address.includes('Srinagar') ? 'Srinagar' : 'Baramulla (Pattan/Sopore/Baramulla)',
+          city: last.address && last.address.includes('Srinagar') ? 'Srinagar' : (last.address && last.address.includes('Sopore') ? 'Sopore' : (last.address && last.address.includes('Baramulla') ? 'Baramulla' : 'Pattan')),
           address: last.address || ''
         };
       }
@@ -6228,8 +6275,11 @@ function updateCheckoutPageSummary(deliveryInfo, discount, total, codFee) {
 function renderCheckoutStep2Items() {
   const container = document.getElementById('checkoutStep2Items');
   if (!container) return;
-  const deliveryInfo = typeof getCheckoutDeliveryInfo === 'function' ? getCheckoutDeliveryInfo() : { fee: 0 };
-  const etaText = deliveryInfo.fee === 0 ? 'Free Delivery across Kashmir' : 'Fast Delivery across J&K';
+  const deliveryInfo = typeof getCheckoutDeliveryInfo === 'function' ? getCheckoutDeliveryInfo() : { fee: 0, districtName: 'Pattan' };
+  const zoneLabel = (deliveryInfo.districtName || 'Kashmir').split('(')[0].trim();
+  const etaText = deliveryInfo.fee === 0
+    ? `Free Delivery to ${zoneLabel}`
+    : `Delivery to ${zoneLabel} (₹${deliveryInfo.fee})`;
 
   if (isCartCheckoutSession) {
     const cart = getCart();
@@ -6617,7 +6667,9 @@ function goToCheckoutStep(step) {
     const a = (document.getElementById('orderAddress')?.value || '').trim();
     const c = (document.getElementById('orderCity')?.value || '').split('(')[0].trim();
     const pin = (document.getElementById('orderPin')?.value || '').trim();
-    sum1.innerHTML = `<strong>${safeEscape(n)}</strong> &bull; +91 ${safeEscape(p)}<br><span style="color:#6b7280;">${safeEscape(a)}${c ? ', ' + safeEscape(c) : ''}${pin ? ' - <strong>' + safeEscape(pin) + '</strong>' : ''}</span>`;
+    const hasCity = c && a.toLowerCase().includes(c.toLowerCase());
+    const addrText = hasCity ? a : `${a}${c ? ', ' + c : ''}`;
+    sum1.innerHTML = `<strong>${safeEscape(n)}</strong> &bull; +91 ${safeEscape(p)}<br><span style="color:#6b7280;">${safeEscape(addrText)}${pin ? ' - <strong>' + safeEscape(pin) + '</strong>' : ''}</span>`;
   }
 
   const sum2 = document.getElementById('jkCkStep2Summary');
@@ -6630,7 +6682,7 @@ function goToCheckoutStep(step) {
   // Mobile sticky bar button label
   const mobileBtn = document.getElementById('jkCkMobileActionBtn');
   if (mobileBtn) {
-    mobileBtn.textContent = step === 1 ? 'Deliver Here' : step === 2 ? 'Continue' : 'Place Order';
+    mobileBtn.textContent = step === 1 ? 'Deliver to this Address' : step === 2 ? 'Continue' : 'Place Order';
   }
 
   // Backward compatibility support for old progressStep elements
@@ -6992,9 +7044,11 @@ function processOrder(txnId, customStatus) {
   const isPhysical = (currentCheckoutCategory !== 'form' && currentCheckoutCategory !== 'digital');
   if (isPhysical) {
     const pin = document.getElementById('orderPin') ? document.getElementById('orderPin').value.trim() : '193121';
-    const city = document.getElementById('orderCity') ? document.getElementById('orderCity').value : 'Baramulla';
+    const rawCity = document.getElementById('orderCity') ? document.getElementById('orderCity').value : 'Pattan';
+    const cleanCity = rawCity.split('(')[0].trim();
     const street = document.getElementById('orderAddress') ? document.getElementById('orderAddress').value.trim() : '';
-    finalAddress = `${street}, ${city} - PIN: ${pin}`;
+    const hasCity = cleanCity && street.toLowerCase().includes(cleanCity.toLowerCase());
+    finalAddress = hasCity ? `${street} - PIN: ${pin}` : `${street}, ${cleanCity} - PIN: ${pin}`;
 
     if (currentCheckoutCategory === 'notes' || currentCheckoutCategory === 'both') {
       const cls = document.getElementById('notesClass') ? document.getElementById('notesClass').value : '';
@@ -7152,7 +7206,7 @@ function processOrder(txnId, customStatus) {
       name: name,
       phone: phone,
       email: orderEmail,
-      city: document.getElementById('orderCity') ? document.getElementById('orderCity').value : 'Baramulla (Pattan/Sopore/Baramulla)',
+      city: document.getElementById('orderCity') ? document.getElementById('orderCity').value : 'Pattan',
       pin: document.getElementById('orderPin') ? document.getElementById('orderPin').value : '193121',
       address: document.getElementById('orderAddress') ? document.getElementById('orderAddress').value : ''
     };
@@ -8975,7 +9029,7 @@ const KASHMIR_PINCODE_DB = {
   '190': { district: 'Srinagar' },
   '191': { district: 'Ganderbal / Kupwara' },
   '192': { district: 'Anantnag / Pulwama' },
-  '193': { district: 'Baramulla / Pattan / Sopore' },
+  '193': { district: 'Baramulla' },
   '194': { district: 'Ladakh / Kargil' },
   '180': { district: 'Jammu City' },
   '181': { district: 'Samba / RS Pura' },
