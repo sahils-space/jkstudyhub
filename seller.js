@@ -2190,6 +2190,9 @@ function resetAllOrdersAndMetricsToZero() {
 
     // 5. Re-render all views and tables to pristine zero
     renderSellerOrdersTable();
+    if (typeof renderSellerHomeCommandCenter === 'function') renderSellerHomeCommandCenter();
+    if (typeof renderSellerReturnsView === 'function') renderSellerReturnsView();
+    if (typeof renderSellerWarehouseView === 'function') renderSellerWarehouseView();
     calculateBusinessMetrics();
     calculatePaymentsSummary();
 
