@@ -229,7 +229,7 @@
             <i class="fa-brands fa-whatsapp"></i> + Record WhatsApp Order
           </button>
 
-          <button type="button" class="btn-hub-secondary" onclick="syncSellerWithGoogleSheets(true)">
+          <button type="button" class="btn-hub-secondary" onclick="syncSellerOrdersFromFirestore(true)">
             <i class="fa-solid fa-rotate"></i> Sync Live
           </button>
 
@@ -309,7 +309,7 @@
             <div class="fk-panel-card">
               <div class="fk-panel-header">
                 <h3><i class="fa-solid fa-bolt" style="color: #2874F0; margin-right: 6px;"></i> Action Needed &amp; Quick Tasks</h3>
-                <button type="button" class="btn-hub-secondary" style="height: 28px; font-size: 12px;" onclick="syncSellerWithGoogleSheets(true)">
+                <button type="button" class="btn-hub-secondary" style="height: 28px; font-size: 12px;" onclick="syncSellerOrdersFromFirestore(true)">
                   <i class="fa-solid fa-rotate"></i> Refresh
                 </button>
               </div>
@@ -813,7 +813,7 @@
         <section class="seller-view-pane" id="view-catalog" style="display: none;">
           <div style="background: white; border: 1px solid var(--hub-border); border-radius: 12px; padding: 24px; margin-bottom: 24px;">
             <h2 style="font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 8px;">Upload New Catalog Product</h2>
-            <p style="font-size: 13px; color: #64748b; margin-bottom: 20px;">Add school books, copies and registers, notes, and stationery. Products publish to the store and synchronize with Google Sheets automatically.</p>
+            <p style="font-size: 13px; color: #64748b; margin-bottom: 20px;">Add school books, copies and registers, notes, and stationery. Products publish to the store through Firestore.</p>
 
             <form id="sellerCatalogForm" onsubmit="handleSellerCatalogSubmit(event)">
               <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 16px;">
@@ -1005,7 +1005,7 @@
 
               <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px;">
                 <button type="submit" id="btnSellerPublishCatalog" class="btn-hub-primary" style="padding: 11px 26px; font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px;">
-                  <i class="fa-solid fa-cloud-arrow-up"></i> Publish Live to Store &amp; Google Sheets
+                  <i class="fa-solid fa-cloud-arrow-up"></i> Publish Live to Store
                 </button>
               </div>
             </form>
@@ -2259,7 +2259,7 @@
   <script src="analytics.js?v=202612042051"></script>
   <!-- External Script -->
   <script src="ads-media.js?v=202612042051"></script>
-  <script src="seller.js?v=202612042051"></script>
+  <script src="seller.js?v=202612042100"></script>
   <!-- Order Detail Slide-Over Drawer (Flipkart Seller Hub Pattern) -->
   <div class="fk-drawer-backdrop" id="fkOrderDrawerBackdrop" onclick="closeSellerOrderDrawer()" style="display: none;"></div>
   <aside class="fk-drawer-panel" id="fkOrderDetailDrawer" aria-hidden="true" style="display: none;">

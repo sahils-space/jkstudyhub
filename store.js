@@ -2,7 +2,7 @@
 // Cart, Wishlist, Orders Tracking, Unified Google Auth & Razorpay Live Integration
 
 const RAZORPAY_KEY = "rzp_live_TjJ6bv39yo6Gds";
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw2onZMdMGJ2Z3Hzgr35yZUo-fl1UYNU5X-a9RS5EeXwKg86xBc0u6Tm3bk4fsOXd5rPA/exec";
+const SMS_OTP_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw2onZMdMGJ2Z3Hzgr35yZUo-fl1UYNU5X-a9RS5EeXwKg86xBc0u6Tm3bk4fsOXd5rPA/exec";
 
 // Network Retry Engine with Exponential Backoff
 async function fetchWithRetry(url, options = {}, retries = 2, delayMs = 1500) {
@@ -2973,7 +2973,21 @@ function updateOwnerUIProtection() {
   } catch(e) {}
 })();
 
-function updateOrderStatusByAdmin(orderId, newStatus, skipPrompt = false) {
+async function saveAdminOrderStatusToFirestore(orderId, status, statusUpdatedAt) {
+  if (typeof firebase === 'undefined' || !firebase.auth || !firebase.firestore || !firebase.apps || !firebase.apps.length) {
+    throw new Error('Firebase is unavailable.');
+  }
+  const firebaseUser = firebase.auth().currentUser;
+  if (!firebaseUser || !firebaseUser.emailVerified || !isStrictStoreOwner({ email: firebaseUser.email })) {
+    throw new Error('Sign in with the verified owner account to sync order changes.');
+  }
+  await firebase.firestore().collection('orders').doc(orderId).set({
+    status,
+    statusUpdatedAt
+  }, { merge: true });
+}
+
+async function updateOrderStatusByAdmin(orderId, newStatus, skipPrompt = false) {
   let orders = getOrders();
   const targetId = String(orderId || '').trim();
   const targetUpper = targetId.toUpperCase();
@@ -3026,44 +3040,20 @@ function updateOrderStatusByAdmin(orderId, newStatus, skipPrompt = false) {
     } catch(e) {}
     
     saveOrders(orders);
-    
-    // Sync update to Google Apps Script (both query params and body for 100% Apps Script reliability)
-    if (SCRIPT_URL) {
-      try {
-        const params = new URLSearchParams();
-        params.append('action', 'update_status');
-        params.append('order_id', matchedOrderId);
-        params.append('status', newStatus);
-        
-        fetch(SCRIPT_URL + '?' + params.toString(), {
-          method: 'POST',
-          mode: 'no-cors',
-          body: params.toString(),
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-        }).catch(err => console.warn('Status sync notice:', err));
-      } catch(e) {}
-    }
-    
-    showToast(`✅ Status updated to: ${newStatus}`);
+
     if (typeof renderAccountOrders === 'function') { renderAccountOrders(); }
     if (typeof renderOrdersPage === 'function') { renderOrdersPage(); }
-  } else {
-    // If order was not in local cache, still update Google Sheets directly!
-    if (SCRIPT_URL) {
-      try {
-        const params = new URLSearchParams();
-        params.append('action', 'update_status');
-        params.append('order_id', targetId);
-        params.append('status', newStatus);
-        fetch(SCRIPT_URL + '?' + params.toString(), {
-          method: 'POST',
-          mode: 'no-cors',
-          body: params.toString(),
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-        }).catch(() => {});
-      } catch(e) {}
+
+    try {
+      await saveAdminOrderStatusToFirestore(matchedOrderId, newStatus, orders[idx].statusUpdatedAt);
+      showToast(`✅ Status updated to: ${newStatus}`);
+    } catch (error) {
+      console.error('Firestore order status update failed:', error);
+      showToast('⚠️ Status saved on this device only; Firestore sync failed.');
     }
-    showToast(`✅ Status updated to: ${newStatus}`);
+
+  } else {
+    showToast('Order is not loaded on this device. Refresh the seller orders before updating it.');
   }
 }
 
@@ -4139,9 +4129,6 @@ function openAdminCameraScanner() {
     return;
   }
 
-  // Refresh orders from Google Sheets immediately in background so camera has freshest data
-  syncOrdersWithGoogleSheet();
-
   const modal = document.getElementById('adminCameraScannerModal');
   if (!modal) return;
   modal.style.display = 'flex';
@@ -4419,19 +4406,16 @@ function renderScannedOrderCard(order) {
   resCard.style.display = 'block';
 }
 
-function renderOrderNotFoundCard(orderId, raw) {
+function renderOrderNotFoundCard(orderId, raw, detail = 'This order could not be verified from local records or Firestore.') {
   const resCard = document.getElementById('adminScannedResultCard');
   if (!resCard) return;
   resCard.innerHTML = `
     <div style="text-align: center; padding: 12px;">
       <div style="font-size: 32px; margin-bottom: 6px;">🔍</div>
       <div style="font-size: 15px; font-weight: 800; color: #0f172a;">Order ID Not Found</div>
-      <div style="font-size: 12.5px; color: #64748b; margin-top: 4px;">Scanned: <code style="background: #f1f5f9; padding: 3px 8px; border-radius: 4px; font-weight: 700;">${orderId || raw}</code></div>
-      <p style="font-size: 12px; color: #64748b; margin: 8px 0 14px;">We checked both local storage and Google Sheets, but this Order ID was not recognized.</p>
+      <div style="font-size: 12.5px; color: #64748b; margin-top: 4px;">Scanned: <code style="background: #f1f5f9; padding: 3px 8px; border-radius: 4px; font-weight: 700;">${safeEscape(orderId || raw)}</code></div>
+      <p style="font-size: 12px; color: #64748b; margin: 8px 0 14px;">${safeEscape(detail)}</p>
       <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
-        <button type="button" onclick="syncOrdersWithGoogleSheet(); showToast('🔄 Refreshing Google Sheets...'); setTimeout(() => handleScannedBarcodeValue('${raw}'), 800);" style="background: #2563eb; color: white; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer;">
-          <i class="fa-solid fa-arrows-rotate"></i> Retry Live Sync
-        </button>
         <button type="button" onclick="resumeAdminScanner()" style="background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer;">
           Scan Next
         </button>
@@ -4441,7 +4425,7 @@ function renderOrderNotFoundCard(orderId, raw) {
   resCard.style.display = 'block';
 }
 
-function handleScannedBarcodeValue(raw) {
+async function handleScannedBarcodeValue(raw) {
   if (!raw) return;
   isScannerDetecting = false;
   playScanSuccessBeep();
@@ -4458,61 +4442,43 @@ function handleScannedBarcodeValue(raw) {
     return;
   }
 
-  // If not found in local memory, immediately query Google Sheets live endpoint
   resCard.innerHTML = `
     <div style="text-align: center; padding: 20px;">
       <div style="font-size: 26px; margin-bottom: 8px;"><i class="fa-solid fa-arrows-rotate" style="color:#2563eb;"></i></div>
-      <div style="font-size: 15px; font-weight: 800; color: #0f172a;">Syncing Live with Google Sheets...</div>
-      <div style="font-size: 12px; color: #64748b; margin-top: 4px;">Looking up order <code>${orderId || raw}</code></div>
+      <div style="font-size: 15px; font-weight: 800; color: #0f172a;">Checking Firestore...</div>
+      <div style="font-size: 12px; color: #64748b; margin-top: 4px;">Looking up order <code>${safeEscape(orderId || raw)}</code></div>
     </div>
   `;
   resCard.style.display = 'block';
 
-  if (!SCRIPT_URL) {
-    renderOrderNotFoundCard(orderId, raw);
+  const firebaseUser = typeof firebase !== 'undefined' && firebase.auth ? firebase.auth().currentUser : null;
+  if (!firebaseUser || !firebaseUser.emailVerified || !isStrictStoreOwner({ email: firebaseUser.email })) {
+    renderOrderNotFoundCard(orderId, raw, 'Sign in with the verified owner account to look up orders in Firestore.');
     return;
   }
 
-  fetch(SCRIPT_URL + '?action=get_orders&t=' + Date.now())
-    .then(r => r.json())
-    .then(d => {
-      if (d && d.status === 'success' && Array.isArray(d.orders)) {
-        let currentLocal = getOrders();
-        d.orders.forEach(ro => {
-          const exists = currentLocal.find(cl => String(cl.orderId).toUpperCase() === String(ro.orderId).toUpperCase());
-          if (!exists) {
-            currentLocal.push({
-              orderId: ro.orderId,
-              txnId: ro.txnId || 'N/A',
-              date: ro.timestamp || new Date().toLocaleDateString('en-IN'),
-              timestamp: Date.now(),
-              name: (ro.name && !ro.name.match(/^[6789]\d{9}$/)) ? ro.name : 'Student',
-              phone: ro.phone || '',
-              address: ro.address || 'Baramulla, J&K',
-              product: ro.product || 'Study Hub Purchase',
-              amount: parseFloat(ro.amount) || 0,
-              status: ro.status || 'Confirmed'
-            });
-          } else {
-            exists.status = ro.status || exists.status;
-          }
-        });
-        saveOrders(currentLocal);
-        if (typeof renderAccountOrders === 'function') renderAccountOrders();
-
-        const liveMatch = findOrderInStore(orderId || raw);
-        if (liveMatch) {
-          renderScannedOrderCard(liveMatch);
-        } else {
-          renderOrderNotFoundCard(orderId, raw);
-        }
-      } else {
-        renderOrderNotFoundCard(orderId, raw);
-      }
-    })
-    .catch(() => {
+  try {
+    const snapshot = await firebase.firestore().collection('orders').doc(orderId || raw).get();
+    if (!snapshot.exists) {
       renderOrderNotFoundCard(orderId, raw);
-    });
+      return;
+    }
+
+    const cloudOrder = snapshot.data();
+    const orderFromCloud = { ...cloudOrder, orderId: cloudOrder.orderId || snapshot.id };
+    const currentLocal = getOrders();
+    const localIndex = currentLocal.findIndex(item =>
+      String(item.orderId || '').trim().toUpperCase() === String(orderFromCloud.orderId).trim().toUpperCase()
+    );
+    if (localIndex === -1) currentLocal.push(orderFromCloud);
+    else currentLocal[localIndex] = { ...currentLocal[localIndex], ...orderFromCloud };
+    saveOrders(currentLocal);
+    if (typeof renderAccountOrders === 'function') renderAccountOrders();
+    renderScannedOrderCard(orderFromCloud);
+  } catch (error) {
+    console.error('Firestore order lookup failed:', error);
+    renderOrderNotFoundCard(orderId, raw, 'Firestore could not verify this order. Check your connection and owner access, then try again.');
+  }
 }
 
 let currentPendingOtpAction = null;
@@ -4841,201 +4807,6 @@ function handleUrlScannedOrder() {
     handleOrderSearchInput(cleanId);
   }
 }
-
-// --- GOOGLE SHEETS LIVE SYNC BACKGROUND WORKER ---
-function syncOrdersWithGoogleSheet() {
-  // Single Source of Truth: Orders are stored and synced via Firebase Firestore.
-  return;
-  if (!SCRIPT_URL) return;
-
-  const user = getCurrentUser();
-  const isOwner = (typeof isStrictStoreOwner === 'function' && isStrictStoreOwner(user));
-  
-  let fetchUrl = SCRIPT_URL + '?action=get_orders';
-  if (!isOwner) {
-    let uPhone = '';
-    if (user) {
-      uPhone = String(user.phoneNumber || user.phone || '').replace(/\D/g, '').slice(-10);
-    }
-    if (!uPhone) {
-      try {
-        const prof = JSON.parse(localStorage.getItem('jk_customer_profile') || '{}');
-        uPhone = String(prof.phone || '').replace(/\D/g, '').slice(-10);
-      } catch(e) {}
-    }
-    if (!uPhone) {
-      try {
-        const last = JSON.parse(localStorage.getItem('jk_last_checkout_details') || '{}');
-        uPhone = String(last.phone || '').replace(/\D/g, '').slice(-10);
-      } catch(e) {}
-    }
-    if (!uPhone) {
-      try {
-        const existing = JSON.parse(localStorage.getItem('jk_orders') || '[]');
-        if (existing.length > 0) {
-          const found = existing.find(e => e.phone && String(e.phone).match(/^[6789]\d{9}$/));
-          if (found) uPhone = String(found.phone).replace(/\D/g, '').slice(-10);
-        }
-      } catch(e) {}
-    }
-
-    if (uPhone && uPhone.length === 10) {
-      fetchUrl += '&phone=' + encodeURIComponent(uPhone);
-    } else if (!user) {
-      return; // Guest visitor with no phone
-    }
-  }
-
-  // Background fetch without blocking UI
-  try {
-    fetch(fetchUrl + (fetchUrl.includes('?') ? '&' : '?') + 't=' + Date.now(), { method: 'GET' })
-      .then(res => res.json())
-      .then(data => {
-        if (data && data.status === 'success' && Array.isArray(data.orders)) {
-          let localOrders = getOrders();
-          let updated = false;
-
-          const purgedIds = JSON.parse(localStorage.getItem('jk_purged_order_ids') || '[]');
-          const resetTs = Number(localStorage.getItem('jk_orders_reset_timestamp') || 0);
-
-          // Filter genuine valid remote orders from Google Sheets
-          const validRemoteOrders = data.orders.filter(remote => {
-            if (!remote || !remote.orderId) return false;
-            const cleanOrderId = String(remote.orderId).trim().toUpperCase();
-            if (cleanOrderId.startsWith('PRD-') || cleanOrderId.includes('PRICE-OVERRIDE') || cleanOrderId.includes('CATALOG')) return false;
-            if (remote.phone === 'CATALOG_PRODUCT' || remote.txnId === 'CATALOG_PRODUCT') return false;
-            const metaStr = String(remote.address || '') + String(remote.product || '') + String(remote.notes || '');
-            if (metaStr.includes('"productId"') || metaStr.includes('"photos"') || metaStr.includes('CATALOG_PRODUCT')) return false;
-            if (purgedIds.includes(cleanOrderId)) return false;
-            if (remote.timestamp && Number(remote.timestamp) <= resetTs) return false;
-            return true;
-          });
-
-          // Google Sheet is the master source of truth:
-          // If sheet was cleared or orders were deleted, remove them from local device storage!
-          const validRemoteIds = new Set(validRemoteOrders.map(r => String(r.orderId).trim().toUpperCase()));
-          if (localOrders.length > 0 && validRemoteOrders.length === 0) {
-            localOrders = [];
-            updated = true;
-          } else {
-            const beforeCount = localOrders.length;
-            localOrders = localOrders.filter(l => validRemoteIds.has(String(l.orderId).trim().toUpperCase()));
-            if (localOrders.length !== beforeCount) updated = true;
-          }
-
-          validRemoteOrders.forEach(remote => {
-            const cleanOrderId = String(remote.orderId || '').trim();
-            const match = localOrders.find(l => 
-              String(l.orderId || '').trim().toUpperCase() === cleanOrderId.toUpperCase() || 
-              (l.txnId && remote.txnId && l.txnId === remote.txnId && !String(remote.txnId).toLowerCase().includes('cash'))
-            );
-            
-            // Clean remote phone
-            let cleanRemotePhone = '';
-            const m = String(remote.phone || '').match(/[6789]\d{9}/);
-            if (m && m[0] !== '193121') {
-              cleanRemotePhone = m[0];
-            } else {
-              const m2 = String(remote.name || '').match(/[6789]\d{9}/);
-              if (m2) cleanRemotePhone = m2[0];
-            }
-
-            const parsedTime = remote.timestamp ? new Date(remote.timestamp).getTime() : Date.now();
-            const formattedDate = remote.timestamp 
-              ? new Date(remote.timestamp).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-              : new Date().toLocaleDateString('en-IN');
-
-            const isRemoteCod = String(remote.status || '').toLowerCase().includes('cash on delivery') || 
-                                String(remote.status || '').toLowerCase().includes('cod') ||
-                                String(remote.product || '').toLowerCase().includes('doorstep') ||
-                                String(remote.txnId || '').toUpperCase().includes('COD') ||
-                                String(remote.txnId || '').toUpperCase().includes('CASH');
-            const cleanRemoteTxn = isRemoteCod ? 'Cash on Delivery' : (remote.txnId || 'Prepaid Online');
-            const remoteOtp = getOrderDeliveryOtp(remote);
-            const remoteAmount = parseFloat(remote.amount) || 0;
-            const remoteStatus = remote.status || (isRemoteCod ? 'Confirmed (Cash on Delivery)' : 'Confirmed');
-
-            if (match) {
-              const consistentOtp = getOrderDeliveryOtp(match);
-              if (match.deliveryOtp !== consistentOtp) {
-                match.deliveryOtp = consistentOtp;
-                updated = true;
-              }
-              if (remote.status && remote.status !== match.status) {
-                match.status = remote.status;
-                updated = true;
-              }
-              if (cleanRemotePhone && (!match.phone || String(match.phone).includes('193121'))) {
-                match.phone = cleanRemotePhone;
-                updated = true;
-              }
-              if (remote.product && (!match.product || match.product === 'Study Hub Purchase')) {
-                match.product = remote.product;
-                updated = true;
-              }
-              if (remote.txnId && (!match.txnId || match.txnId === 'N/A')) {
-                match.txnId = remote.txnId;
-                updated = true;
-              }
-              if (remote.name && (!match.name || match.name === 'Student')) {
-                match.name = remote.name;
-                updated = true;
-              }
-              if (remote.address && (!match.address || match.address.length < (remote.address || '').length)) {
-                match.address = remote.address;
-                updated = true;
-              }
-              if (remoteAmount && !match.amount) {
-                match.amount = remoteAmount;
-                updated = true;
-              }
-            } else {
-              localOrders.push({
-                orderId: cleanOrderId,
-                txnId: cleanRemoteTxn,
-                paymentMethod: isRemoteCod ? 'cod' : 'prepaid',
-                deliveryOtp: remoteOtp,
-                date: formattedDate,
-                timestamp: parsedTime,
-                name: (remote.name && !remote.name.match(/^[6789]\d{9}$/)) ? remote.name : 'Student',
-                phone: cleanRemotePhone,
-                address: remote.address || 'Baramulla, Jammu & Kashmir',
-                product: remote.product || 'Study Hub Purchase',
-                amount: remoteAmount,
-                userEmail: (!isOwner && user) ? user.email : null,
-                status: remoteStatus
-              });
-              updated = true;
-            }
-          });
-
-          // Always sort newest orders to top!
-          localOrders.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-
-          if (updated) {
-            localStorage.setItem('jk_orders', JSON.stringify(localOrders));
-            updateNavBadges();
-          }
-
-          // Trigger live UI update immediately across store and account pages
-          if (typeof renderAccountOrders === 'function') {
-            renderAccountOrders();
-          }
-          if (typeof renderAccountDashboard === 'function') {
-            renderAccountDashboard();
-          }
-        }
-      })
-      .catch(() => {
-        // Silent fallback to local storage
-      });
-  } catch(e) {}
-}
-
-// Trigger live sync on page show
-window.addEventListener('pageshow', function() {
-  syncOrdersWithGoogleSheet();
-});
 
 // --- CHECKOUT & PAYMENT LOGIC (AMAZON-STYLE 2-STEP) ---
 let currentCheckoutProduct = '';
@@ -5939,42 +5710,20 @@ async function verifyAndApplyRepeatDiscount() {
     } catch(e) {}
   }
 
-  // Live fallback check against Google Sheets (cross-device verification)
-  if (!isValidOrder && typeof SCRIPT_URL !== 'undefined' && SCRIPT_URL) {
+  const firebaseUser = typeof firebase !== 'undefined' && firebase.auth ? firebase.auth().currentUser : null;
+  if (!isValidOrder && firebaseUser && firebase.firestore) {
     msgEl.style.display = 'block';
     msgEl.style.color = '#2563eb';
-    msgEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Checking Order ID in system records...';
+    msgEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Checking your order in Firestore...';
     try {
-      const resp = await fetch(SCRIPT_URL + '?action=get_orders&t=' + Date.now());
-      const data = await resp.json();
-      if (data && data.status === 'success' && Array.isArray(data.orders)) {
-        const remoteOrder = data.orders.find(ro => {
-          if (!ro || !ro.orderId) return false;
-          return String(ro.orderId).trim().toUpperCase().replace(/^#/, '') === cleanId;
-        });
-        if (remoteOrder) {
-          isValidOrder = true;
-          let currentLocal = getOrders();
-          const exists = currentLocal.find(cl => String(cl.orderId).toUpperCase() === String(remoteOrder.orderId).toUpperCase());
-          if (!exists) {
-            currentLocal.push({
-              orderId: remoteOrder.orderId,
-              txnId: remoteOrder.txnId || 'N/A',
-              date: remoteOrder.timestamp || new Date().toLocaleDateString('en-IN'),
-              timestamp: Date.now(),
-              name: (remoteOrder.name && !remoteOrder.name.match(/^[6789]\d{9}$/)) ? remoteOrder.name : 'Student',
-              phone: remoteOrder.phone || '',
-              address: remoteOrder.address || 'Baramulla, J&K',
-              product: remoteOrder.product || 'Study Hub Purchase',
-              amount: parseFloat(remoteOrder.amount) || 0,
-              status: remoteOrder.status || 'Confirmed'
-            });
-            saveOrders(currentLocal);
-          }
-        }
-      }
-    } catch(err) {
-      console.warn("Live order check fallback error:", err);
+      const orderSnapshot = await firebase.firestore().collection('orders').doc(cleanId).get();
+      isValidOrder = orderSnapshot.exists;
+    } catch (error) {
+      console.error('Firestore previous-order verification failed:', error);
+      msgEl.style.display = 'block';
+      msgEl.style.color = '#dc2626';
+      msgEl.innerHTML = 'Could not verify this order with Firestore. Sign in with the account used to order, then try again.';
+      return;
     }
   }
 
@@ -7558,17 +7307,6 @@ function initShop() {
     }
   });
 
-  if (typeof syncCustomProductsWithSheet === 'function') {
-    const scheduleBackgroundSync = () => {
-      if (typeof requestIdleCallback === 'function') {
-        requestIdleCallback(() => syncCustomProductsWithSheet(), { timeout: 6000 });
-      } else {
-        syncCustomProductsWithSheet();
-      }
-    };
-    setTimeout(scheduleBackgroundSync, 4000);
-  }
-
   if (typeof initRealtimeCatalogSync === 'function') {
     initRealtimeCatalogSync();
   }
@@ -7762,7 +7500,7 @@ function handleSendOTP() {
   btn.disabled = true;
 
   const fullPhoneNumber = '+91' + phone;
-  const scriptEndpoint = SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbw2onZMdMGJ2Z3Hzgr35yZUo-fl1UYNU5X-a9RS5EeXwKg86xBc0u6Tm3bk4fsOXd5rPA/exec';
+  const scriptEndpoint = SMS_OTP_SCRIPT_URL;
 
   // 1. Try Fast2SMS via Apps Script backend
   fetch(`${scriptEndpoint}?action=send_otp&phone=${encodeURIComponent(phone)}&t=${Date.now()}`)
@@ -7874,7 +7612,7 @@ function handleVerifyOTP() {
   const phone = document.getElementById('authPhoneNumber').value.trim();
   const isOwner = (phone === '9622605714' || STORE_OWNER_PHONES.some(p => p.slice(-10) === phone));
   const studentName = isOwner ? 'Sahil Zahoor (Owner)' : (nameInput.value.trim() || ('Student ' + phone.slice(-4)));
-  const scriptEndpoint = SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbw2onZMdMGJ2Z3Hzgr35yZUo-fl1UYNU5X-a9RS5EeXwKg86xBc0u6Tm3bk4fsOXd5rPA/exec';
+  const scriptEndpoint = SMS_OTP_SCRIPT_URL;
 
   // Fast2SMS verification via backend
   if (activePhoneConfirmation && activePhoneConfirmation.fast2sms) {
@@ -7951,9 +7689,6 @@ function finishPhoneLogin(user) {
   const orderPhone = document.getElementById('orderPhone');
   if (orderPhone && !orderPhone.value) orderPhone.value = user.phoneNumber.replace('+91', '');
 
-  if (typeof syncOrdersWithGoogleSheet === 'function') {
-    syncOrdersWithGoogleSheet();
-  }
   if (typeof renderAccountOrders === 'function') {
     renderAccountOrders();
   }
@@ -7984,9 +7719,6 @@ function handleGooglePopupAuth() {
       setCurrentUser(user);
       const firstName = (user.displayName || (isOwner ? 'Sahil' : 'Student')).split(' ')[0];
       showToast(isOwner ? `👑 Welcome back, Owner ${firstName}!` : `Welcome, ${firstName}!`);
-      if (typeof syncOrdersWithGoogleSheet === 'function') {
-        syncOrdersWithGoogleSheet();
-      }
       if (typeof renderAccountDashboard === 'function') {
         renderAccountDashboard();
       }
@@ -8033,7 +7765,6 @@ function syncFirebaseAuthOnPageLoad() {
             } catch(e) {}
           }
           setCurrentUser(user);
-          if (typeof syncOrdersWithGoogleSheet === 'function') syncOrdersWithGoogleSheet();
           if (typeof renderAccountDashboard === 'function') renderAccountDashboard();
           if (typeof renderAccountOrders === 'function') renderAccountOrders();
         }
@@ -8712,7 +8443,7 @@ function resendOTP(e) {
   resendBtn.style.color = '#94a3b8';
   resendBtn.style.pointerEvents = 'none';
   
-  const scriptEndpoint = (typeof SCRIPT_URL !== 'undefined' ? SCRIPT_URL : 'https://script.google.com/macros/s/AKfycbw2onZMdMGJ2Z3Hzgr35yZUo-fl1UYNU5X-a9RS5EeXwKg86xBc0u6Tm3bk4fsOXd5rPA/exec');
+  const scriptEndpoint = SMS_OTP_SCRIPT_URL;
   
   fetch(scriptEndpoint + '?action=send_otp&phone=' + encodeURIComponent(phone) + '&t=' + Date.now())
     .then(r => r.json())
@@ -13091,6 +12822,27 @@ async function handleOwnerProductSubmit(event) {
     timestamp: new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
   };
 
+  let cloudPublished = false;
+  let cloudPublishError = '';
+  try {
+    const firebaseUser = typeof firebase !== 'undefined' && firebase.auth ? firebase.auth().currentUser : null;
+    if (!firebaseUser || !firebaseUser.emailVerified || !isStrictStoreOwner({ email: firebaseUser.email }) || !firebase.firestore) {
+      throw new Error('Sign in with the verified owner account to publish products.');
+    }
+    const db = firebase.firestore();
+    await db.collection('published_catalog').doc(prodId).set(newProduct);
+    await db.collection('price_overrides').doc(title.toLowerCase().replace(/[^a-z0-9_-]/g, '_').substring(0, 80)).set({
+      name: title,
+      price,
+      mrp,
+      updatedAt: Date.now()
+    }, { merge: true });
+    cloudPublished = true;
+  } catch (error) {
+    cloudPublishError = error.message || 'Firestore is unavailable.';
+    console.error('Firestore product publish failed:', error);
+  }
+
   // 1. Immediately prepend to local state & localStorage (Lightweight to prevent QuotaExceededError)
   CUSTOM_PRODUCTS = CUSTOM_PRODUCTS.filter(p => (p.productId || p.id) !== prodId && (p.name || p.title) !== title);
   CUSTOM_PRODUCTS.unshift(newProduct);
@@ -13127,36 +12879,6 @@ async function handleOwnerProductSubmit(event) {
     handleStoreLiveSearch(searchInput ? searchInput.value : '');
   }
 
-  // 4. Dispatch to Google Apps Script / Google Sheet (Clean add_product action ONLY, never a fake order!)
-  try {
-    const endpoint = typeof SCRIPT_URL !== 'undefined' ? SCRIPT_URL : 'https://script.google.com/macros/s/AKfycbw2onZMdMGJ2Z3Hzgr35yZUo-fl1UYNU5X-a9RS5EeXwKg86xBc0u6Tm3bk4fsOXd5rPA/exec';
-    
-    // Standard add_product
-    const postData = new URLSearchParams();
-    postData.append('action', 'add_product');
-    postData.append('product_id', prodId);
-    postData.append('title', title);
-    postData.append('category', category);
-    postData.append('price', String(price));
-    postData.append('mrp', String(mrp));
-    postData.append('badge', badge);
-    postData.append('description', desc);
-    postData.append('photo1', photosArray[0] || '');
-    postData.append('photo2', photosArray[1] || '');
-    postData.append('photo3', photosArray[2] || '');
-    postData.append('photo4', photosArray[3] || '');
-    postData.append('status', 'Active');
-    postData.append('uploader', (user && (user.email || user.phoneNumber)) || 'sahilzahoor');
-
-    fetch(endpoint, {
-      method: 'POST',
-      body: postData,
-      mode: 'no-cors'
-    }).catch(err => console.warn("Background product sync:", err));
-  } catch (err) {
-    console.warn("Sheet post error:", err);
-  }
-
   // 5. Reset form and photo slots
   const form = document.getElementById('ownerAddProductForm');
   if (form) form.reset();
@@ -13170,253 +12892,10 @@ async function handleOwnerProductSubmit(event) {
   }
 
   if (typeof showToast === 'function') {
-    showToast("🎉 Product published live! All students can now view and order it.");
+    showToast(cloudPublished
+      ? "🎉 Product published live! All students can now view and order it."
+      : `⚠️ Product is saved on this device only; it was not published. ${cloudPublishError}`);
   }
-}
-
-// Helper: Extract catalog items & price overrides from Google Sheet rows safely
-function extractCatalogFromSheetRows(rows, sheetProducts, sheetPriceOverrides, sheetMrpOverrides) {
-  if (!Array.isArray(rows)) return;
-  rows.forEach(o => {
-    if (!o || typeof o !== 'object') return;
-
-    // 1. Price/MRP override row from Seller Panel
-    const isPriceOverride = (String(o.orderId).includes('PRICE-OVERRIDE') || String(o.txnId).includes('PRICE_OVERRIDE'));
-    if (isPriceOverride) {
-      let pMeta = null;
-      const metaFields = [o.notes, o.product];
-      for (const mf of metaFields) {
-        if (typeof mf === 'string' && mf.startsWith('{') && mf.endsWith('}')) {
-          try {
-            pMeta = JSON.parse(mf);
-            if (pMeta && pMeta.name) break;
-          } catch(e) {}
-        }
-      }
-      const ovName = (pMeta && pMeta.name) || o.name;
-      const ovPrice = (pMeta && pMeta.price) || parseFloat(o.amount || o.phone);
-      const ovMrp = (pMeta && pMeta.mrp) || parseFloat(o.address);
-      if (ovName && !isNaN(ovPrice) && ovPrice > 0) {
-        sheetPriceOverrides[ovName] = ovPrice;
-        if (!isNaN(ovMrp) && ovMrp > 0) sheetMrpOverrides[ovName] = ovMrp;
-      }
-      return;
-    }
-
-    // Ignore normal customer checkout orders (OD...) so test/cancelled orders never leak into catalog
-    if (String(o.orderId || '').trim().toUpperCase().startsWith('OD')) return;
-
-    // 2. Check if row represents a catalog product record
-    const values = Object.values(o).map(v => typeof v === 'string' ? v.trim() : String(v || ''));
-    const isCatalogItem = values.some(v =>
-      v === 'CATALOG_PRODUCT' ||
-      v.startsWith('PRD-') ||
-      (v.startsWith('{') && (v.includes('"productId"') || v.includes('"photos"') || v.includes('"category"')))
-    );
-    if (!isCatalogItem) return;
-
-    let parsedMeta = null;
-    const candidateFields = [o.product, o.address, o.notes, o.name, o.txnId, o.phone, o.orderId];
-    for (const field of candidateFields) {
-      if (typeof field === 'string' && field.trim().startsWith('{') && field.trim().endsWith('}')) {
-        try {
-          const candidate = JSON.parse(field.trim());
-          if (candidate && (candidate.name || candidate.title || candidate.id || candidate.productId)) {
-            parsedMeta = candidate;
-            break;
-          }
-        } catch (e) {}
-      }
-    }
-    if (!parsedMeta) return;
-
-    const prodId = (parsedMeta.productId || parsedMeta.id) || values.find(v => v.startsWith('PRD-')) || o.orderId || '';
-    const prodName = parsedMeta.name || parsedMeta.title || 'Catalog Product';
-    if (!prodId || !prodName) return;
-
-    const prodPrice = Number(parsedMeta.price) || parseFloat(o.amount) || 0;
-    const prodMrp = Number(parsedMeta.mrp) || Math.round(prodPrice * 1.35);
-    const prodPhotos = Array.isArray(parsedMeta.photos) && parsedMeta.photos.length > 0
-      ? parsedMeta.photos.filter(p => typeof p === 'string' && p.trim().length > 0)
-      : (parsedMeta.image ? [parsedMeta.image] : ['images/logo-app.png']);
-
-    const prodItem = {
-      id: prodId,
-      productId: prodId,
-      name: prodName,
-      title: prodName,
-      category: parsedMeta.category || 'stationery',
-      price: prodPrice,
-      mrp: prodMrp < prodPrice ? prodPrice : prodMrp,
-      paymentMode: parsedMeta.paymentMode === 'prepaid' ? 'prepaid' : (parsedMeta.paymentMode === 'cod' ? 'cod' : 'both'),
-      badge: parsedMeta.badge || '✨ Fresh Stock',
-      desc: parsedMeta.desc || parsedMeta.description || '',
-      description: parsedMeta.desc || parsedMeta.description || '',
-      photos: prodPhotos,
-      image: prodPhotos[0] || 'images/logo-app.png',
-      allImages: prodPhotos,
-      classLevel: parsedMeta.classLevel || '',
-      board: parsedMeta.board || '',
-      subject: parsedMeta.subject || '',
-      edition: parsedMeta.edition || '',
-      contents: parsedMeta.contents || '',
-      status: parsedMeta.status || 'Active',
-      timestamp: parsedMeta.timestamp || o.timestamp || ''
-    };
-
-    const normName = normalizeCatalogIdentity(prodItem.name);
-    if (isDeletedCatalogProduct(prodItem) || isGeneralAcademicPhysicalEducationProduct(prodItem)) return;
-    if (!sheetProducts.some(sp => sp.id === prodItem.id || normalizeCatalogIdentity(sp.name) === normName)) {
-      sheetProducts.push(prodItem);
-    }
-  });
-}
-
-// Sync products from Google Sheet for all visitors
-async function syncCustomProductsWithSheet() {
-  // Single Source of Truth: Catalog, prices, stock, and delivery rates sync via Firestore.
-  return Promise.resolve();
-}
-
-async function _legacySyncCustomProductsWithSheetUnused() {
-  if (window._jkCatalogSyncPromise) return window._jkCatalogSyncPromise;
-  const endpoint = typeof SCRIPT_URL !== 'undefined' ? SCRIPT_URL : 'https://script.google.com/macros/s/AKfycbw2onZMdMGJ2Z3Hzgr35yZUo-fl1UYNU5X-a9RS5EeXwKg86xBc0u6Tm3bk4fsOXd5rPA/exec';
-  if (!endpoint) return;
-
-  window._jkCatalogSyncPromise = (async () => {
-   try {
-    let sheetProducts = [];
-    const sheetPriceOverrides = {};
-    const sheetMrpOverrides = {};
-    let parsedOrdersAlready = false;
-
-    // 1. Fetch once from action=get_products (also handles unified orders fallback without a second 6MB request)
-    try {
-      const res = await fetchWithRetry(`${endpoint}?action=get_products&t=${Date.now()}`, {}, 1, 1200);
-      if (res && res.ok) {
-        const data = await res.json();
-        if (data && data.status === 'success') {
-          if (Array.isArray(data.products)) {
-            data.products.forEach(p => {
-              const prodPhotos = (Array.isArray(p.photos) && p.photos.length > 0)
-                ? p.photos.filter(ph => typeof ph === 'string' && ph.trim().length > 0)
-                : (p.image ? [p.image] : ['images/logo-app.png']);
-              const prodItem = {
-                id: p.productId || p.id,
-                productId: p.productId || p.id,
-                name: p.name || p.title,
-                title: p.name || p.title,
-                category: p.category || 'stationery',
-                price: Number(p.price) || 0,
-                mrp: Number(p.mrp) || Math.round((Number(p.price) || 0) * 1.35),
-                paymentMode: p.paymentMode === 'prepaid' ? 'prepaid' : (p.paymentMode === 'cod' ? 'cod' : 'both'),
-                badge: p.badge || '✨ Fresh Stock',
-                desc: p.desc || p.description || '',
-                description: p.desc || p.description || '',
-                photos: prodPhotos,
-                image: prodPhotos[0] || 'images/logo-app.png',
-                allImages: prodPhotos,
-                classLevel: p.classLevel || '',
-                board: p.board || '',
-                subject: p.subject || '',
-                edition: p.edition || '',
-                contents: p.contents || '',
-                status: p.status || 'Active',
-                timestamp: p.timestamp || ''
-              };
-              const normName = normalizeCatalogIdentity(prodItem.name);
-              if (prodItem.id && !isDeletedCatalogProduct(prodItem) && !isGeneralAcademicPhysicalEducationProduct(prodItem) &&
-                  !sheetProducts.some(sp => sp.id === prodItem.id || normalizeCatalogIdentity(sp.name) === normName)) {
-                sheetProducts.push(prodItem);
-              }
-            });
-          }
-          if (Array.isArray(data.orders)) {
-            extractCatalogFromSheetRows(data.orders, sheetProducts, sheetPriceOverrides, sheetMrpOverrides);
-            parsedOrdersAlready = true;
-          }
-        }
-      }
-    } catch(e) {
-      console.warn("get_products fetch error:", e);
-    }
-
-    // 2. Fallback to action=get_orders ONLY if get_products didn't already include orders
-    if (!parsedOrdersAlready) {
-      try {
-        const ordersRes = await fetchWithRetry(`${endpoint}?action=get_orders&t=${Date.now()}`, {}, 1, 1200);
-        if (ordersRes && ordersRes.ok) {
-          const ordersData = await ordersRes.json();
-          if (ordersData && ordersData.status === 'success' && Array.isArray(ordersData.orders)) {
-            extractCatalogFromSheetRows(ordersData.orders, sheetProducts, sheetPriceOverrides, sheetMrpOverrides);
-          }
-        }
-      } catch(e) {
-        console.warn("get_orders catalog sync error:", e);
-      }
-    }
-
-    if (Object.keys(sheetPriceOverrides).length > 0) {
-      applyLivePriceAndMrpOverrides(sheetPriceOverrides, sheetMrpOverrides);
-    }
-
-    if (sheetProducts.length > 0) {
-      const mergedMap = new Map();
-      const nameToKey = new Map();
-
-      CUSTOM_PRODUCTS.forEach(p => {
-        if (!isDeletedCatalogProduct(p)) {
-          const k = String(p.id || p.productId || p.name);
-          mergedMap.set(k, p);
-          nameToKey.set(normalizeCatalogIdentity(p.name || p.title), k);
-        }
-      });
-
-      let hasGenuinelyNewProduct = false;
-
-      sheetProducts.forEach(sp => {
-        if (isGeneralAcademicPhysicalEducationProduct(sp) || isDeletedCatalogProduct(sp)) return;
-        const spId = String(sp.id || sp.productId || '');
-        const spNormName = normalizeCatalogIdentity(sp.name || sp.title);
-        // Never duplicate or overwrite canonical verified local products
-        if (CANONICAL_PRODUCT_IDS.has(spId) || (!spId && CANONICAL_PRODUCT_NAMES.has(spNormName))) return;
-
-        const matchedKey = mergedMap.has(spId) ? spId : (!spId ? nameToKey.get(spNormName) : null);
-        if (!matchedKey) {
-          mergedMap.set(spId, sp);
-          nameToKey.set(spNormName, spId);
-          hasGenuinelyNewProduct = true;
-        } else {
-          const existing = mergedMap.get(matchedKey);
-          const merged = mergeProductPreservingCanonical(existing, sp);
-          if (merged && existing && (merged.image !== existing.image || merged.category !== existing.category || merged.paymentMode !== existing.paymentMode || merged.name !== existing.name)) {
-            hasGenuinelyNewProduct = true;
-          }
-          mergedMap.set(matchedKey, merged);
-        }
-      });
-
-      if (hasGenuinelyNewProduct) {
-        CUSTOM_PRODUCTS = Array.from(mergedMap.values()).filter(p => !isDeletedCatalogProduct(p));
-        persistCustomProductsCache(CUSTOM_PRODUCTS);
-
-        registerAllCustomProducts(CUSTOM_PRODUCTS);
-        renderDynamicStoreProducts();
-        renderOwnerProductList();
-
-        const q = document.getElementById('storeSearchInput') ? document.getElementById('storeSearchInput').value : '';
-        if (typeof handleStoreLiveSearch === 'function') {
-          handleStoreLiveSearch(q);
-        }
-      }
-    }
-   } catch (err) {
-    console.warn("Could not sync products from sheet:", err);
-   } finally {
-    window._jkCatalogSyncPromise = null;
-   }
-  })();
-  return window._jkCatalogSyncPromise;
 }
 
 // Real-time automatic synchronization with Firebase Firestore
@@ -14247,27 +13726,9 @@ async function deleteProductByOwner(prodId) {
     console.warn('Firebase is unavailable; the catalog removal could not be applied to Firestore.');
   }
 
-  let sheetDeleteSent = false;
-  try {
-    const postData = new URLSearchParams();
-    postData.append('action', 'delete_product');
-    postData.append('product_id', prodId);
-    postData.append('product_name', productName);
-
-    const endpoint = typeof SCRIPT_URL !== 'undefined' ? SCRIPT_URL : 'https://script.google.com/macros/s/AKfycbw2onZMdMGJ2Z3Hzgr35yZUo-fl1UYNU5X-a9RS5EeXwKg86xBc0u6Tm3bk4fsOXd5rPA/exec';
-    await fetch(endpoint, {
-      method: 'POST',
-      body: postData,
-      mode: 'no-cors'
-    });
-    sheetDeleteSent = true;
-  } catch (error) {
-    console.error('Could not dispatch the catalog deletion to Google Sheets:', error);
-  }
-
   if (typeof showToast === 'function') {
-    const remoteWarning = firestoreDeleteFailed || !sheetDeleteSent
-      ? ' It was hidden on this device, but a cloud source may need a retry.'
+    const remoteWarning = firestoreDeleteFailed
+      ? ' It was hidden on this device, but Firestore deletion failed and may need a retry.'
       : '';
     showToast(`🗑️ Product removed from the store catalog.${remoteWarning}`);
   }

@@ -813,7 +813,7 @@
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <!-- Real-Time Visitor Analytics Tracker -->
   <script src="analytics.js?v=202612042051"></script>
-  <script src="store.js?v=202612042051"></script>
+  <script src="store.js?v=202612042100"></script>
   <!-- PWA Service Worker Registration & Live Updates -->
   <script>
     if ('serviceWorker' in navigator) {
@@ -853,7 +853,6 @@
       }
       
       if (tabId === 'orders') {
-        if (typeof syncOrdersWithGoogleSheet === 'function') syncOrdersWithGoogleSheet();
         if (typeof renderAccountOrders === 'function') renderAccountOrders();
       }
       if (tabId === 'manage-products' && typeof renderOwnerProductList === 'function') renderOwnerProductList();
@@ -899,12 +898,6 @@
         }
       }
       
-      if (typeof syncOrdersWithGoogleSheet === 'function') {
-        syncOrdersWithGoogleSheet();
-      }
-      if (typeof syncCustomProductsWithSheet === 'function') {
-        syncCustomProductsWithSheet();
-      }
       if (typeof renderAccountOrders === 'function') {
         renderAccountOrders();
       }
@@ -912,7 +905,6 @@
       setTimeout(() => {
         if (typeof updateOwnerUIProtection === 'function') updateOwnerUIProtection();
         renderAccountDashboard();
-        if (typeof syncOrdersWithGoogleSheet === 'function') syncOrdersWithGoogleSheet();
         if (typeof renderAccountOrders === 'function') renderAccountOrders();
       }, 350);
     });

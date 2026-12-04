@@ -3,7 +3,6 @@
 // Standalone Order Management & Business Analytics Engine
 // =========================================================
 
-const SELLER_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw2onZMdMGJ2Z3Hzgr35yZUo-fl1UYNU5X-a9RS5EeXwKg86xBc0u6Tm3bk4fsOXd5rPA/exec";
 const PERMANENTLY_HIDDEN_SELLER_CATALOG_NAMES = new Set([
   'jk study hub'
 ]);
@@ -654,38 +653,6 @@ function setSellerStatusOverride(orderId, status) {
   } catch(e) {}
 }
 
-function pushStatusUpdateToGoogleSheet(orderId, newStatus) {
-  // Single Source of Truth: Order status updates are saved directly to Firebase Firestore.
-  return;
-}
-
-function _legacyPushStatusUpdateToGoogleSheetUnused(orderId, newStatus) {
-  if (!SELLER_SCRIPT_URL || !orderId || !newStatus) return;
-  const cleanId = String(orderId).trim();
-
-  // 1. Send via POST (with no-cors) - standard for Google Apps Script Web App
-  try {
-    const params = new URLSearchParams();
-    params.append('action', 'update_status');
-    params.append('order_id', cleanId);
-    params.append('orderId', cleanId);
-    params.append('status', newStatus);
-
-    fetch(SELLER_SCRIPT_URL + '?' + params.toString(), {
-      method: 'POST',
-      mode: 'no-cors',
-      body: params.toString(),
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-    }).catch(err => console.warn('POST status sync notice:', err));
-  } catch(e) {}
-
-  // 2. Also send via GET fallback with both order_id and orderId
-  try {
-    const getUrl = `${SELLER_SCRIPT_URL}?action=update_status&order_id=${encodeURIComponent(cleanId)}&orderId=${encodeURIComponent(cleanId)}&status=${encodeURIComponent(newStatus)}&t=${Date.now()}`;
-    fetch(getUrl, { method: 'GET', mode: 'no-cors' }).catch(err => console.warn('GET status sync notice:', err));
-  } catch(e) {}
-}
-
 function isOrderDeliveredStatus(rawStatus) {
   const clean = String(rawStatus || '').toLowerCase().replace(/cash\s+on\s+delivery/g, '');
   return clean.includes('deliver') || clean.includes('complete');
@@ -886,7 +853,7 @@ function saveSellerOrders(orders) {
   } catch(e) {}
 }
 
-function syncSellerWithGoogleSheets(showToastAlert = false) {
+function syncSellerOrdersFromFirestore(showToastAlert = false) {
   const syncPill = document.getElementById('sellerSyncPill');
   if (syncPill) {
     syncPill.className = 'sync-status-pill syncing';
@@ -950,228 +917,6 @@ function syncSellerWithGoogleSheets(showToastAlert = false) {
       if (syncPill) {
         syncPill.className = 'sync-status-pill syncing';
         syncPill.innerHTML = '<i class="fa-solid fa-wifi"></i> <span>Cloud Offline · Local Cache</span>';
-      }
-    });
-}
-
-function _legacySyncSellerWithGoogleSheetsUnused(showToastAlert = false) {
-  const syncPill = document.getElementById('sellerSyncPill');
-  if (syncPill) {
-    syncPill.className = 'sync-status-pill syncing';
-    syncPill.innerHTML = '<i class="fa-solid fa-rotate fa-spin"></i> <span>Syncing Google Sheets...</span>';
-  }
-
-  fetchWithRetry(SELLER_SCRIPT_URL + '?action=get_orders&t=' + Date.now(), { method: 'GET' }, 2, 1200)
-    .then(res => res.json())
-    .then(data => {
-      if (data && data.status === 'success' && Array.isArray(data.orders)) {
-        let localOrders = getSellerOrders();
-        const overrides = getSellerStatusOverrides();
-
-        const purgedIds = JSON.parse(localStorage.getItem('jk_purged_order_ids') || '[]');
-        const resetTs = Math.max(Number(localStorage.getItem('jk_orders_reset_timestamp') || 0), SELLER_FRESH_START_EPOCH);
-
-        // Filter valid remote orders from Google Sheets (strictly excluding catalog products and price overrides)
-        const validRemoteOrders = data.orders.filter(remote => {
-          if (!remote || !remote.orderId) return false;
-          const remoteUpperId = String(remote.orderId).trim().toUpperCase();
-          if (remoteUpperId.startsWith('PRD-') || remoteUpperId.includes('PRICE-OVERRIDE') || remoteUpperId.includes('CATALOG')) {
-            return false;
-          }
-          if (remote.phone === 'CATALOG_PRODUCT' || remote.txnId === 'CATALOG_PRODUCT') {
-            return false;
-          }
-          const metaStr = String(remote.address || '') + String(remote.product || '') + String(remote.notes || '');
-          if (metaStr.includes('"productId"') || metaStr.includes('"photos"') || metaStr.includes('CATALOG_PRODUCT')) {
-            return false;
-          }
-          if (purgedIds.includes(remoteUpperId)) return false;
-          const epoch = getOrderEpoch(remote);
-          if (resetTs > 0) {
-            if (epoch > 0 && epoch <= resetTs) return false;
-            if (epoch === 0) return false; // Never re-import legacy untimestamped rows
-          }
-          return true;
-        });
-
-        // Also sync price & MRP overrides from Google Sheets!
-        try {
-          const priceMap = getSellerCustomPriceOverrides();
-          const mrpMap = getSellerCustomMrpOverrides();
-          let priceChanged = false;
-
-          data.orders.forEach(remote => {
-            if (!remote) return;
-            const isPrice = String(remote.orderId).includes('PRICE-OVERRIDE') || String(remote.txnId).includes('PRICE_OVERRIDE');
-            if (isPrice) {
-              let meta = null;
-              const fields = [remote.notes, remote.product];
-              for (const f of fields) {
-                if (typeof f === 'string' && f.startsWith('{') && f.endsWith('}')) {
-                  try {
-                    meta = JSON.parse(f);
-                    if (meta && meta.name) break;
-                  } catch(e) {}
-                }
-              }
-              const pName = (meta && meta.name) || remote.name;
-              const pPrice = (meta && meta.price) || parseFloat(remote.amount || remote.phone);
-              const pMrp = (meta && meta.mrp) || parseFloat(remote.address);
-              if (pName && !isNaN(pPrice) && pPrice > 0) {
-                priceMap[pName] = pPrice;
-                if (!isNaN(pMrp) && pMrp > 0) mrpMap[pName] = pMrp;
-                priceChanged = true;
-              }
-            }
-          });
-
-          if (priceChanged) {
-            localStorage.setItem('jk_custom_prices', JSON.stringify(priceMap));
-            localStorage.setItem('jk_custom_mrps', JSON.stringify(mrpMap));
-            if (typeof renderSellerPricingTable === 'function') renderSellerPricingTable();
-            if (typeof renderSellerPublishedCatalog === 'function') renderSellerPublishedCatalog();
-          }
-        } catch(e) {
-          console.warn("Seller price remote sync notice:", e);
-        }
-
-        // Also sync any catalog products from Google Sheets into seller catalog!
-        try {
-          const remoteCatalogItems = [];
-          data.orders.forEach(remote => {
-            if (!remote) return;
-            const values = Object.values(remote).map(v => typeof v === 'string' ? v.trim() : String(v || ''));
-            const isCatalog = values.some(v => v === 'CATALOG_PRODUCT' || v.startsWith('PRD-') || (v.startsWith('{') && v.includes('"productId"')));
-            if (!isCatalog) return;
-            
-            let meta = null;
-            const fields = [remote.product, remote.address, remote.notes];
-            for (const f of fields) {
-              if (typeof f === 'string' && f.startsWith('{') && f.endsWith('}')) {
-                try {
-                  meta = JSON.parse(f);
-                  if (meta && (meta.name || meta.title)) break;
-                } catch(e) {}
-              }
-            }
-            if (meta) remoteCatalogItems.push(meta);
-          });
-
-          if (remoteCatalogItems.length > 0) {
-            let curCat = JSON.parse(localStorage.getItem('jk_uploaded_catalog') || '[]');
-            const originalLength = curCat.length;
-            curCat = curCat.filter(product => !isSellerCatalogProductDeleted(product));
-            const curIds = new Set(curCat.map(c => c.id || c.productId || c.name));
-            let changed = curCat.length !== originalLength;
-            remoteCatalogItems.forEach(rc => {
-              const k = rc.id || rc.productId || rc.name;
-              if (isSellerCatalogProductDeleted(rc)) return;
-
-              if (k && !curIds.has(k)) {
-                curCat.unshift(rc);
-                curIds.add(k);
-                changed = true;
-              }
-            });
-            if (changed) {
-              try {
-                localStorage.setItem('jk_uploaded_catalog', JSON.stringify(curCat));
-              } catch(e) {
-                console.warn("Storage quota warning on jk_uploaded_catalog:", e);
-              }
-              if (typeof renderSellerPublishedCatalog === 'function') renderSellerPublishedCatalog();
-            }
-          }
-        } catch(e) {
-          console.warn("Seller catalog remote sync:", e);
-        }
-
-        // Preserve local and manual WhatsApp orders:
-        // Remote Google Sheets is a source of truth for remote orders, but local orders
-        // (like manual WhatsApp sales or new customer checkouts) must NEVER be discarded!
-        const validRemoteIds = new Set(validRemoteOrders.map(r => String(r.orderId).trim().toUpperCase()));
-        localOrders = localOrders.filter(l => {
-          if (!l || !l.orderId) return false;
-          const up = String(l.orderId).trim().toUpperCase();
-          if (purgedIds.includes(up)) return false;
-          // Always keep WhatsApp and organic orders
-          if (l.isManualWhatsApp || l.source === 'WhatsApp Organic Order') return true;
-          // If came from remote, verify it still exists on remote
-          if (l.fromRemote) return validRemoteIds.has(up);
-          return true;
-        });
-
-        validRemoteOrders.forEach(remote => {
-          const remoteUpperId = String(remote.orderId).trim().toUpperCase();
-          const isRemoteCod = isCodOrder(remote);
-          if (isRemoteCod) {
-            remote.paymentMethod = 'cod';
-          }
-          remote.fromRemote = true;
-
-          const ov = overrides[remoteUpperId];
-          const idx = localOrders.findIndex(l => String(l.orderId).trim().toUpperCase() === remoteUpperId);
-
-          if (ov && ov.status) {
-            remote.status = ov.status;
-          }
-
-          if (idx >= 0) {
-            const existing = localOrders[idx];
-            localOrders[idx] = normalizeSellerOrder({
-              ...existing,
-              ...remote,
-              timestamp: remote.timestamp || existing.timestamp,
-              createdAt: existing.createdAt || remote.createdAt,
-              dateTime: existing.dateTime || remote.dateTime || remote.date,
-              customerName: existing.customerName || remote.customerName || remote.name,
-              alternatePhone: existing.alternatePhone || remote.alternatePhone || '',
-              house: existing.house || remote.house || '',
-              area: existing.area || remote.area || '',
-              landmark: existing.landmark || remote.landmark || '',
-              town: existing.town || remote.town || '',
-              district: existing.district || remote.district || '',
-              pincode: existing.pincode || remote.pincode || '',
-              addressType: existing.addressType || remote.addressType || '',
-              fullAddress: (existing.fullAddress && existing.fullAddress.length >= String(remote.address || '').length) ? existing.fullAddress : (remote.address || existing.fullAddress),
-              address: (existing.address && existing.address.length >= String(remote.address || '').length) ? existing.address : (remote.address || existing.address),
-              items: (Array.isArray(existing.items) && existing.items.length > 0) ? existing.items : remote.items,
-              product: (existing.items && existing.items.length > 0) ? existing.product : (remote.product || existing.product),
-              subtotal: existing.subtotal || remote.subtotal,
-              discount: existing.discount || remote.discount,
-              deliveryCharge: existing.deliveryCharge ?? remote.deliveryCharge,
-              totalAmount: existing.totalAmount || remote.totalAmount || remote.amount,
-              paymentMode: existing.paymentMode || remote.paymentMode,
-              source: existing.source || remote.source
-            });
-          } else {
-            localOrders.push(normalizeSellerOrder(remote));
-          }
-        });
-
-        saveSellerOrders(localOrders);
-
-        renderSellerOrdersTable();
-        calculateBusinessMetrics();
-
-        if (syncPill) {
-          syncPill.className = 'sync-status-pill';
-          syncPill.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span>Google Sheets Synced</span>';
-        }
-        if (showToastAlert) alert("✅ Google Sheets data synchronized successfully!");
-      } else {
-        console.warn("Google Sheets sync returned unexpected payload:", data);
-        if (syncPill) {
-          syncPill.className = 'sync-status-pill syncing';
-          syncPill.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> <span>Sheets Sync Warning · Local Cache</span>';
-        }
-      }
-    })
-    .catch(err => {
-      console.error("Google Sheets sync failed:", err);
-      if (syncPill) {
-        syncPill.className = 'sync-status-pill syncing';
-        syncPill.innerHTML = '<i class="fa-solid fa-wifi"></i> <span>Sheets Offline · Local Cache</span>';
       }
     });
 }
@@ -1890,9 +1635,6 @@ function updateOrderStatusFromSeller(orderId, newStatus) {
         .catch(err => console.warn('Firestore order status update notice:', err));
     }
   } catch (e) {}
-
-  // 5. Legacy backup: Push update to Google Sheets
-  pushStatusUpdateToGoogleSheet(orderId, newStatus);
 
   alert(`✅ Order ${orderId} updated to "${newStatus}"!`);
 }
@@ -4218,8 +3960,8 @@ function renderOrderNotFoundCard(orderId, raw) {
       <h4 style="margin: 0; font-size: 14px; font-weight: 800; color: #b91c1c;">Order Not Found</h4>
       <p style="font-size: 12px; color: #64748b; margin: 4px 0 12px;">Scanned: <strong>"${raw}"</strong> (clean: ${orderId})</p>
       <div style="display: flex; gap: 6px; justify-content: center;">
-        <button type="button" onclick="syncSellerWithGoogleSheets(); setTimeout(() => handleScannedBarcodeValue('${raw}'), 800);" class="btn-hub-secondary" style="font-size: 11.5px; padding: 6px 10px;">
-          <i class="fa-solid fa-rotate"></i> Sync Sheets
+        <button type="button" onclick="syncSellerOrdersFromFirestore(); setTimeout(() => handleScannedBarcodeValue('${raw}'), 800);" class="btn-hub-secondary" style="font-size: 11.5px; padding: 6px 10px;">
+          <i class="fa-solid fa-rotate"></i> Sync Firestore
         </button>
         <button type="button" onclick="resumeSellerScanner()" class="btn-hub-primary" style="font-size: 11.5px; padding: 6px 10px;">
           <i class="fa-solid fa-camera"></i> Try Again
@@ -4287,7 +4029,7 @@ async function compressSellerPhotoFile(file, maxWidth = 600, maxHeight = 600, qu
         if (!dataUrl.startsWith('data:image/webp')) {
           dataUrl = canvas.toDataURL('image/jpeg', quality);
         }
-        // Keep well under Google Sheets 50k cell limit & fast to load
+        // Keep compressed photo data lightweight for local and Firestore storage.
         if (dataUrl.length > 48000) {
           const fallbackUrl = canvas.toDataURL('image/webp', 0.50);
           dataUrl = fallbackUrl.startsWith('data:image/webp') ? fallbackUrl : canvas.toDataURL('image/jpeg', 0.50);
@@ -4524,7 +4266,7 @@ async function handleSellerCatalogSubmit(e) {
     statusNotice.style.background = '#eff6ff';
     statusNotice.style.color = '#1d4ed8';
     statusNotice.style.border = '1px solid #bfdbfe';
-    statusNotice.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Processing images and broadcasting product to Google Sheets and live store...`;
+    statusNotice.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Processing images and publishing to the live store...`;
   }
 
   let cloudCatalogPublished = false;
@@ -4537,7 +4279,7 @@ async function handleSellerCatalogSubmit(e) {
       } catch (authErr) {
         cloudPublishError = getSellerCloudErrorMessage(authErr);
         hasFirebaseCloud = false;
-        console.warn("Firebase owner auth skipped/unavailable, continuing local & Sheets save:", authErr);
+        console.warn("Firebase owner auth skipped/unavailable; product will remain a local draft:", authErr);
       }
     }
 
@@ -4679,8 +4421,8 @@ async function handleSellerCatalogSubmit(e) {
       statusNotice.style.color = cloudCatalogPublished ? '#15803d' : '#9a3412';
       statusNotice.style.border = cloudCatalogPublished ? '1px solid #bbf7d0' : '1px solid #fed7aa';
       statusNotice.textContent = cloudCatalogPublished
-        ? `Success! "${title}" is published live with ${finalPhotos.length} photo(s), payment set to ${formatSellerPaymentModeLabel(paymentMode)}, and synced to Google Sheets.`
-        : `Cloud sync incomplete. "${title}" is saved on this device and queued for Google Sheets, but did not sync to Firestore. ${cloudPublishError || 'Firebase Cloud is unavailable.'}`;
+        ? `Success! "${title}" is published live with ${finalPhotos.length} photo(s), payment set to ${formatSellerPaymentModeLabel(paymentMode)}.`
+        : `"${title}" is saved on this device only and was not published to students. ${cloudPublishError || 'Firebase Cloud is unavailable.'}`;
       setTimeout(() => {
         if (statusNotice) statusNotice.style.display = 'none';
       }, 7000);
@@ -6304,34 +6046,6 @@ function saveSellerLocalCatalogProduct(updatedProduct, oldProduct) {
   });
 }
 
-function syncSellerProductEditToGoogleSheet(product) {
-  const data = new URLSearchParams();
-  data.append('action', 'update_product');
-  data.append('product_id', String(product.id || product.productId || ''));
-  data.append('title', product.title || product.name || '');
-  data.append('category', product.category || 'academic');
-  data.append('price', String(product.price || 0));
-  data.append('mrp', String(product.mrp || 0));
-  data.append('description', product.desc || product.description || '');
-  data.append('payment_mode', normalizeSellerPaymentMode(product.paymentMode));
-  data.append('delivery_mode', product.deliveryMode || 'standard');
-  data.append('free_delivery', product.freeDelivery ? 'true' : 'false');
-  data.append('delivery_charge', (product.deliveryCharge !== null && product.deliveryCharge !== undefined) ? String(product.deliveryCharge) : '');
-  data.append('photo1', (product.photos || [])[0] || product.image || '');
-  data.append('photo2', (product.photos || [])[1] || '');
-  data.append('photo3', (product.photos || [])[2] || '');
-  data.append('photo4', (product.photos || [])[3] || '');
-  data.append('class_level', product.classLevel || '');
-  data.append('board', product.board || '');
-  data.append('subject', product.subject || '');
-  data.append('edition', product.edition || '');
-  data.append('contents', product.contents || '');
-  data.append('stock', String(product.stock ?? 20));
-  data.append('status', product.status || 'Active');
-  fetch(SELLER_SCRIPT_URL, { method: 'POST', body: data, mode: 'no-cors' })
-    .catch(error => console.warn('Google Sheets product update could not be sent:', error));
-}
-
 async function handleSellerProductEditSubmit(event) {
   if (event) event.preventDefault();
   if (!activeSellerProductEdit) return;
@@ -6367,7 +6081,7 @@ async function handleSellerProductEditSubmit(event) {
       await ensureSellerFirebaseOwnerAuth();
       hasAuth = true;
     } catch (authErr) {
-      console.warn('Firebase auth skipped/unavailable during edit; saving locally & to Google Sheets:', authErr);
+      console.warn('Firebase auth skipped/unavailable during edit; changes will remain local only:', authErr);
     }
 
     let photos = Array.isArray(previous.photos) && previous.photos.length
@@ -6442,14 +6156,13 @@ async function handleSellerProductEditSubmit(event) {
     localStorage.setItem('jk_custom_mrps', JSON.stringify(oldMrpOverrides));
 
     saveSellerLocalCatalogProduct(updatedProduct, previous);
-    syncSellerProductEditToGoogleSheet(updatedProduct);
     if (typeof renderSellerPublishedCatalog === 'function') renderSellerPublishedCatalog();
     if (typeof renderSellerPricingTable === 'function') renderSellerPricingTable();
     closeSellerProductEditor();
     if (typeof showToast === 'function') {
       showToast(cloudSaved
         ? `✅ Updated "${newName}" (₹${newPrice}) live!`
-        : `✅ Updated "${newName}" (₹${newPrice}) locally & synced to Sheets!`);
+        : `⚠️ Updated "${newName}" locally only; Firestore sync failed.`);
     }
   } catch (err) {
     console.error('Product edit failed:', err);
@@ -6491,7 +6204,6 @@ async function quickUpdateSellerProductPaymentMode(encodedId, nextMode, selectEl
   if (selectEl) selectEl.disabled = true;
   try {
     saveSellerLocalCatalogProduct(updatedProduct, product);
-    syncSellerProductEditToGoogleSheet(updatedProduct);
 
     let firestoreSynced = false;
     if (typeof firebase !== 'undefined' && firebase.firestore && firebase.apps && firebase.apps.length) {
@@ -6509,8 +6221,8 @@ async function quickUpdateSellerProductPaymentMode(encodedId, nextMode, selectEl
     if (typeof showToast === 'function') {
       const label = formatSellerPaymentModeLabel(normalizedMode);
       showToast(firestoreSynced
-        ? `"${updatedProduct.title}" updated to ${label} (live on store & Sheets).`
-        : `"${updatedProduct.title}" set to ${label} locally & Sheets (sign in for cloud sync).`);
+        ? `"${updatedProduct.title}" updated to ${label} (live on store).`
+        : `"${updatedProduct.title}" set to ${label} locally; sign in to sync with Firestore.`);
     }
     renderSellerPublishedCatalog();
   } finally {
@@ -6561,7 +6273,6 @@ async function quickUpdateSellerProductCategory(encodedId, nextCategory, selectE
   if (selectEl) selectEl.disabled = true;
   try {
     saveSellerLocalCatalogProduct(updatedProduct, product);
-    syncSellerProductEditToGoogleSheet(updatedProduct);
     let firestoreSynced = false;
     if (typeof firebase !== 'undefined' && firebase.firestore && firebase.apps && firebase.apps.length) {
       try {
@@ -6577,8 +6288,8 @@ async function quickUpdateSellerProductCategory(encodedId, nextCategory, selectE
     if (typeof showToast === 'function') {
       const label = formatCategoryLabel(nextCategory);
       showToast(firestoreSynced
-        ? `"${updatedProduct.title}" moved to ${label} (live on store & Sheets).`
-        : `"${updatedProduct.title}" category set to ${label} locally & Sheets.`);
+        ? `"${updatedProduct.title}" moved to ${label} (live on store).`
+        : `"${updatedProduct.title}" category set to ${label} locally; sign in to sync with Firestore.`);
     }
     renderSellerPublishedCatalog();
   } finally {
@@ -6628,7 +6339,6 @@ async function setAllPublishedProductsToBothPaymentMode() {
         updatedAt: nowTs
       };
       saveSellerLocalCatalogProduct(updated, p);
-      syncSellerProductEditToGoogleSheet(updated);
       updatedCount++;
 
       if (hasFirestoreAuth) {
@@ -6652,7 +6362,7 @@ async function setAllPublishedProductsToBothPaymentMode() {
       if (updatedCount === 0) {
         showToast('All live products are already set to Both (COD 193121 + Prepaid).');
       } else if (!hasFirestoreAuth || firestoreFailures > 0) {
-        showToast(`Updated ${updatedCount} product(s) to Both (COD 193121 + Prepaid) locally & Sheet. Cloud sync needs owner sign-in.`);
+        showToast(`Updated ${updatedCount} product(s) to Both locally. Firestore sync needs owner sign-in.`);
       } else {
         showToast(`✅ Updated ${updatedCount} product(s) to Both (COD in 193121 + Prepaid everywhere).`);
       }
@@ -6764,22 +6474,6 @@ async function deleteSellerPublishedProduct(prodId, prodName) {
     remoteErrors.push('Firebase is unavailable; Firestore deletion could not be applied.');
   }
 
-  try {
-    const deleteData = new URLSearchParams({
-      action: 'delete_product',
-      product_id: String(prodId || ''),
-      product_name: String(productName || '')
-    });
-    await fetch(SELLER_SCRIPT_URL, {
-      method: 'POST',
-      body: deleteData,
-      mode: 'no-cors'
-    });
-  } catch (error) {
-    console.error('Google Sheets catalog deletion failed:', error);
-    remoteErrors.push('Google Sheets: request could not be sent.');
-  }
-
   ['jk_custom_products', 'jk_uploaded_catalog'].forEach(storageKey => {
     try {
       const products = JSON.parse(localStorage.getItem(storageKey) || '[]');
@@ -6797,7 +6491,7 @@ async function deleteSellerPublishedProduct(prodId, prodName) {
   if (typeof renderSellerPricingTable === 'function') renderSellerPricingTable();
 
   if (typeof showToast === 'function') {
-    const warning = remoteErrors.length ? ` Hidden here, but cloud cleanup needs attention (${remoteErrors.join('; ')}).` : '';
+    const warning = remoteErrors.length ? ` Hidden here, but Firestore cleanup needs attention (${remoteErrors.join('; ')}).` : '';
     showToast(`Removed "${productName}" from catalog.${warning}`);
   }
 }
@@ -7013,7 +6707,7 @@ function initSellerSupplierPanel() {
   if (typeof initSellerRealtimeOrders === 'function') initSellerRealtimeOrders();
   if (typeof initSellerRealtimePriceSync === 'function') initSellerRealtimePriceSync();
   if (typeof syncSellerPricesFromJsonFile === 'function') syncSellerPricesFromJsonFile();
-  syncSellerWithGoogleSheets(false);
+  syncSellerOrdersFromFirestore(false);
 }
 
 
