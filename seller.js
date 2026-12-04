@@ -1238,8 +1238,7 @@ function renderSellerOrdersTable() {
     if (s.includes('cancel')) cancelledCount++;
     else if (s.includes('hold')) onHoldCount++;
     else if (isOrderDeliveredStatus(o.status)) {
-      // ONLY Harris Bhatt (Haris Bhat) is kept in the delivered count
-      if (isHarisBhatOrder(o)) deliveredCount++;
+      deliveredCount++;
     }
     else if (s.includes('ready') || s.includes('dispatch') || s.includes('packed')) readyCount++;
     else if (s.includes('ship') || s.includes('way') || s.includes('out')) shippedCount++;
@@ -1284,8 +1283,7 @@ function renderSellerOrdersTable() {
     } else if (currentFulfillmentTab === 'shipped') {
       tabMatch = (s.includes('ship') || s.includes('way') || s.includes('out')) && !hasDeliveredKeyword(o.status);
     } else if (currentFulfillmentTab === 'delivered') {
-      // ONLY Harris Bhatt (Haris Bhat) order remains in the delivered section
-      tabMatch = isOrderDeliveredStatus(o.status) && isHarisBhatOrder(o);
+      tabMatch = isOrderDeliveredStatus(o.status);
     } else if (currentFulfillmentTab === 'cancelled') {
       tabMatch = s.includes('cancel');
     } else if (currentFulfillmentTab === 'on_hold') {
@@ -2158,7 +2156,9 @@ function resetAllOrdersAndMetricsToZero() {
     const existingPurged = JSON.parse(localStorage.getItem('jk_purged_order_ids') || '[]');
     const newPurged = Array.from(new Set([
       ...existingPurged,
-      ...allCurrentIds
+      ...allCurrentIds,
+      'OD1730001001',
+      'JK-WA-1001'
     ]));
     localStorage.setItem('jk_purged_order_ids', JSON.stringify(newPurged));
 
@@ -6909,7 +6909,7 @@ function initSellerRealtimeCatalog() {
 }
 
 function initSellerSupplierPanel() {
-  if (typeof seedHarisBhatDeliveredOrder === 'function') seedHarisBhatDeliveredOrder();
+  // Fresh start: do not auto-seed demo/legacy Haris Bhat order on startup
   renderSellerOrdersTable();
   calculateBusinessMetrics();
   calculatePaymentsSummary();
