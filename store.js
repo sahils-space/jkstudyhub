@@ -10492,6 +10492,11 @@ function openBookDetailsModal(bookName) {
   // Render Frequently Bought Together (Bundle & Save)
   renderFrequentlyBoughtTogether(book.name);
 
+  // Render Related Products (same category/class)
+  if (typeof renderRelatedProducts === 'function') {
+    renderRelatedProducts(book);
+  }
+
   modal.classList.add('active');
   modal.scrollTop = 0;
   const detailsCard = modal.querySelector('.book-details-card');
@@ -10576,6 +10581,125 @@ function orderDirectlyViaWhatsApp() {
     window.location.href = url;
   }
 }
+
+function renderRelatedProducts(currentBook) {
+  const section = document.getElementById('modalRelatedProductsSection');
+  const grid = document.getElementById('modalRelatedProductsGrid');
+  if (!section || !grid || !currentBook) return;
+
+  const currentName = String(currentBook.name || '').trim().toLowerCase();
+  const currentCat = String(currentBook.category || '').trim().toLowerCase();
+  const classMatch = currentName.match(/\b(10th|11th|12th|9th|8th)\b/i);
+  const currentClass = classMatch ? classMatch[1].toLowerCase() : '';
+
+  const pool = [];
+  const seen = new Set();
+
+  if (typeof PRODUCT_CATALOG !== 'undefined') {
+    Object.keys(PRODUCT_CATALOG).forEach(key => {
+      const item = PRODUCT_CATALOG[key];
+      if (!item || (typeof isDeletedCatalogProduct === 'function' && isDeletedCatalogProduct(item))) return;
+      const norm = String(item.name || key).trim().toLowerCase();
+      if (!norm || norm === currentName || seen.has(norm)) return;
+      seen.add(norm);
+      pool.push({
+        name: item.name || key,
+        price: Number(item.price) || 0,
+        mrp: Number(item.mrp) || 0,
+        category: String(item.category || '').toLowerCase(),
+        image: (Array.isArray(item.images) && item.images[0]) || item.image || 'images/icon.svg'
+      });
+    });
+  }
+
+  if (typeof CUSTOM_PRODUCTS !== 'undefined' && Array.isArray(CUSTOM_PRODUCTS)) {
+    CUSTOM_PRODUCTS.forEach(item => {
+      if (!item || (typeof isDeletedCatalogProduct === 'function' && isDeletedCatalogProduct(item))) return;
+      const pName = String(item.name || item.title || '').trim();
+      const norm = pName.toLowerCase();
+      if (!norm || norm === currentName || seen.has(norm)) return;
+      seen.add(norm);
+      pool.push({
+        name: pName,
+        price: Number(item.price) || 0,
+        mrp: Number(item.mrp) || 0,
+        category: String(item.category || '').toLowerCase(),
+        image: (Array.isArray(item.images) && item.images[0]) || item.image || 'images/icon.svg'
+      });
+    });
+  }
+
+  const scored = pool.map(item => {
+    let score = 0;
+    if (currentCat && item.category === currentCat) score += 10;
+    else if (currentCat && (item.category.includes(currentCat) || currentCat.includes(item.category))) score += 5;
+    if (currentClass && item.name.toLowerCase().includes(currentClass)) score += 6;
+    if (item.price > 0) score += 1;
+    return { item, score };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  const picks = scored.slice(0, 4).map(s => s.item);
+
+  if (!picks.length) {
+    section.style.display = 'none';
+    return;
+  }
+
+  grid.replaceChildren();
+  picks.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'jk-related-card';
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
+    card.onclick = () => openBookDetailsModal(item.name);
+    card.onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openBookDetailsModal(item.name);
+      }
+    };
+
+    const img = document.createElement('img');
+    img.className = 'jk-related-img';
+    img.src = item.image;
+    img.alt = item.name;
+    img.loading = 'lazy';
+
+    const title = document.createElement('div');
+    title.className = 'jk-related-name';
+    title.textContent = item.name;
+
+    const priceRow = document.createElement('div');
+    priceRow.className = 'jk-related-price-row';
+    const priceEl = document.createElement('span');
+    priceEl.className = 'jk-related-price';
+    priceEl.textContent = `₹${item.price}`;
+    priceRow.appendChild(priceEl);
+    if (item.mrp > item.price) {
+      const mrpEl = document.createElement('span');
+      mrpEl.className = 'jk-related-mrp';
+      mrpEl.textContent = `₹${item.mrp}`;
+      priceRow.appendChild(mrpEl);
+    }
+
+    card.append(img, title, priceRow);
+    grid.appendChild(card);
+  });
+
+  section.style.display = 'block';
+}
+
+// Delegated click handler: clicking any grid product card opens its product detail view
+document.addEventListener('click', (e) => {
+  const card = e.target && e.target.closest ? e.target.closest('.hub-store-catalog-main .product-card, .hub-store-catalog-main .book-product-card') : null;
+  if (!card) return;
+  if (e.target.closest('button, a, input, select, .wishlist-icon, .carousel-arrow')) return;
+  const titleEl = card.querySelector('.product-title');
+  if (titleEl && typeof openBookDetailsModal === 'function') {
+    openBookDetailsModal(titleEl.textContent.trim());
+  }
+});
 
 function updateModalDeliveryEstimate(district) {
   const textEl = document.getElementById('modalDeliveryEstimateText');
@@ -13523,7 +13647,6 @@ function renderDynamicStationeryProducts() {
               ${mrp > price ? `<span style="color:#16a34a; font-size:11px; font-weight:800;">Save ₹${mrp - price} • Instant Dispatch</span>` : ''}
             </div>
             <div class="product-actions" style="gap:6px;">
-              <button class="buy-btn" style="flex:1;" onclick="${checkoutHandler}">Buy Now</button>
               <button class="btn-icon" onclick="${cartHandler}" title="Add to Cart"><i class="fa-solid fa-cart-plus"></i></button>
               <button class="btn-icon" style="background:#22c55e; color:#fff; border-color:#16a34a;" onclick="${waHandler}" title="Order on WhatsApp"><i class="fa-brands fa-whatsapp"></i></button>
             </div>
@@ -13675,7 +13798,6 @@ function renderSchoolCatalogProductCard(product, sectionType) {
             </div>
           </div>
           <div class="product-actions" style="gap:6px;">
-            <button type="button" class="buy-btn" onclick="${checkoutHandler}" ${outOfStock ? 'disabled' : ''}>Buy Now</button>
             <button type="button" class="btn-icon" onclick="${cartHandler}" title="Add to Cart" ${outOfStock ? 'disabled' : ''}><i class="fa-solid fa-cart-plus"></i></button>
             <button type="button" class="btn-icon" onclick="${detailsHandler}" title="${photos.length} product photo${photos.length === 1 ? '' : 's'}"><i class="fa-solid fa-eye"></i></button>
           </div>
@@ -13975,7 +14097,6 @@ function renderDynamicNovelsInModal(products) {
               ${discount > 0 ? `<span style="color:#10b981; font-size:11.5px; font-weight:800;">Save ${discount}% Today</span>` : ''}
             </div>
             <div class="product-actions" style="gap:6px;">
-              <button class="buy-btn" style="padding:8px 14px; font-size:13px;" onclick="openCheckout('${safeName}', ${price}, 'physical', 'novels')">Buy Now</button>
               <button class="btn-icon" onclick="addToCart('${safeName}', ${price}, 'physical', 'novels')" title="Add to Cart"><i class="fa-solid fa-cart-plus"></i></button>
               <button class="btn-icon" onclick="openBookDetailsModal('${safeName}')" title="Inspect Photos & Details" style="background:#f1f5f9; color:#475569;"><i class="fa-solid fa-eye"></i></button>
             </div>
