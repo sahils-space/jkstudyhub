@@ -8022,6 +8022,9 @@ function isPwaAlreadyInstalled() {
 
 function syncInstallAppButtonsVisibility() {
   const installed = isPwaAlreadyInstalled();
+  document.querySelectorAll('.jk-welcome-install-wrap').forEach(w => {
+    w.style.display = installed ? 'none' : 'inline-flex';
+  });
   document.querySelectorAll('.jk-welcome-install-btn').forEach(b => {
     b.style.display = installed ? 'none' : 'inline-flex';
   });
@@ -8052,7 +8055,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredPWA = e;
   try { localStorage.removeItem(JK_PWA_INSTALLED_KEY); } catch (err) {}
-  document.querySelectorAll('.install-app-btn, .jk-welcome-install-btn').forEach(b => b.style.display = 'inline-flex');
+  document.querySelectorAll('.install-app-btn, .jk-welcome-install-btn, .jk-welcome-install-wrap').forEach(b => b.style.display = 'inline-flex');
 });
 
 window.addEventListener('appinstalled', () => {
