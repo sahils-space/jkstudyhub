@@ -9,8 +9,9 @@
   <meta http-equiv="Expires" content="0">
   <link rel="icon" type="image/png" href="images/favicon.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="seller.css?v=202612041041">
-  <link rel="stylesheet" href="brand-theme.css?v=202612041041">
+  <link rel="stylesheet" href="seller.css?v=202612041135">
+  <link rel="stylesheet" href="brand-theme.css?v=202612041135">
+  <link rel="stylesheet" href="seller-enterprise.css?v=202612041135">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -212,44 +213,56 @@
     <main class="supplier-main-viewport">
       <!-- Top Sticky Bar -->
       <header class="supplier-top-navbar">
-        <div style="display: flex; align-items: center; gap: 14px;">
-          <button type="button" class="btn-hub-secondary" id="sidebarToggleBtn" onclick="toggleSellerMobileSidebar()" style="display: none; padding: 6px 10px;">
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <button type="button" class="btn-hub-secondary" id="sidebarToggleBtn" onclick="toggleSellerMobileSidebar()" style="display: none; padding: 0 10px;">
             <i class="fa-solid fa-bars"></i>
           </button>
           <h1 class="top-navbar-title" id="sellerPageTitle">Orders</h1>
-        </div>
-
-        <div class="top-navbar-actions">
-          <button type="button" id="btnQuickModeSwitch" class="btn-hub-secondary" onclick="toggleSellerDeviceMode()" title="Switch between Desktop and Mobile layout" style="font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; border-color: #93c5fd; background: #eff6ff; color: #1d4ed8;">
-            <i class="fa-solid fa-mobile-screen-button"></i> <span>Mobile View</span>
-          </button>
-
           <div class="sync-status-pill" id="sellerSyncPill">
             <i class="fa-solid fa-circle-check"></i>
             <span>Google Sheets Synced</span>
           </div>
+        </div>
 
-<button type="button" class="btn-hub-secondary" onclick="openBarcodeScannerModal()" title="Open In-App Camera Barcode & QR Scanner" style="font-weight: 700; color: #0284c7; border-color: #bae6fd; background: #f0f9ff;">
-            <i class="fa-solid fa-camera"></i> Scan Barcode
-          </button>
-
-          <button type="button" class="btn-hub-secondary" onclick="exportOrdersToCSV()">
-            <i class="fa-solid fa-file-arrow-down"></i> Download Orders Data ⌵
-          </button>
-
-          <button type="button" class="btn-hub-primary" onclick="openManualWhatsAppOrderModal()" style="background: #16a34a; border-color: #15803d; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
+        <div class="top-navbar-actions">
+          <button type="button" class="btn-hub-primary" onclick="openManualWhatsAppOrderModal()">
             <i class="fa-brands fa-whatsapp"></i> + Record WhatsApp Order
           </button>
 
-          <button type="button" class="btn-hub-primary" onclick="syncSellerWithGoogleSheets(true)">
+          <button type="button" class="btn-hub-secondary" onclick="openBarcodeScannerModal()" title="Open In-App Camera Barcode & QR Scanner">
+            <i class="fa-solid fa-camera"></i> Scan Barcode
+          </button>
+
+          <button type="button" class="btn-hub-secondary" onclick="syncSellerWithGoogleSheets(true)">
             <i class="fa-solid fa-rotate"></i> Sync Live
           </button>
 
-          <button type="button" class="btn-hub-secondary" onclick="confirmResetAllToZero()" title="Reset All Orders & Analytics to 0 (Fresh Slate)" style="color: #dc2626; border-color: #fecaca; background: #fef2f2; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
-            <i class="fa-solid fa-rotate-left"></i> Reset to 0 (Fresh)
-          </button>
+          <div class="sc-more-dropdown" id="scMoreActionsDropdown">
+            <button type="button" class="btn-hub-secondary" onclick="toggleScMoreMenu(event)" aria-expanded="false">
+              <span>More Actions</span>
+              <i class="fa-solid fa-chevron-down" style="font-size: 11px;"></i>
+            </button>
+            <div class="sc-more-menu" id="scMoreActionsMenu">
+              <button type="button" class="sc-more-item" onclick="exportOrdersToCSV(); closeScMoreMenu();">
+                <i class="fa-solid fa-file-arrow-down"></i> Download Orders Data
+              </button>
+              <button type="button" class="sc-more-item" onclick="openBulkLabelModal('pending'); closeScMoreMenu();">
+                <i class="fa-solid fa-file-pdf"></i> Print A4 Labels (4 per sheet)
+              </button>
+              <button type="button" class="sc-more-item" onclick="openBoxCouponsModal('JK-WA-1001'); closeScMoreMenu();">
+                <i class="fa-solid fa-gift"></i> Box Coupons (Tarzoo Sopore)
+              </button>
+              <button type="button" id="btnQuickModeSwitch" class="sc-more-item" onclick="toggleSellerDeviceMode(); closeScMoreMenu();">
+                <i class="fa-solid fa-mobile-screen-button"></i> <span>Mobile View</span>
+              </button>
+              <div class="sc-more-divider"></div>
+              <button type="button" class="sc-more-item danger" onclick="confirmResetAllToZero(); closeScMoreMenu();">
+                <i class="fa-solid fa-rotate-left"></i> Reset to 0 (Fresh)
+              </button>
+            </div>
+          </div>
 
-          <button type="button" class="btn-hub-secondary" onclick="handleSellerSignOut()" title="Sign out of Supplier Panel" style="color: #dc2626;">
+          <button type="button" class="btn-hub-secondary" onclick="handleSellerSignOut()" title="Sign out of Supplier Panel" style="padding: 0 10px; color: #DC2626;">
             <i class="fa-solid fa-right-from-bracket"></i>
           </button>
         </div>
@@ -262,59 +275,71 @@
              VIEW 1: ORDERS FULFILLMENT
              ======================================================= -->
         <section class="seller-view-pane active" id="view-orders">
-          
-          <!-- Notice Card 1: Retry Download -->
-          <div class="hub-notice-card">
-            <div class="notice-left">
-              <img src="images/ad-3d-scooter.png" class="notice-package-icon" alt="Packaging">
-              <div>
-                <div class="notice-title">📦 JK Study Hub Fast Dispatch Engine Active</div>
-                <div class="notice-desc">All customer orders received are synchronized with Google Sheets and ready for dispatch.</div>
-              </div>
-            </div>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-              <button type="button" class="notice-action-btn" onclick="openBulkLabelModal('pending')" style="background: #2563eb; color: #ffffff; border: 1.5px solid #1d4ed8; font-weight: 800; display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; font-size: 13px; box-shadow: 0 2px 6px rgba(37,99,235,0.25);" title="Print or save all pending orders formatted 4 labels per A4 page">
-                <i class="fa-solid fa-file-pdf"></i> Download &amp; Print A4 Labels (4 per sheet)
-              </button>
-            </div>
+
+          <!-- 4-Card KPI Strip (Amazon / Flipkart Pattern) -->
+          <div class="sc-kpi-grid">
+            <button type="button" class="sc-kpi-card" onclick="setFulfillmentTab('pending', document.querySelector('.hub-tab-btn[data-status=pending]'))">
+              <div class="sc-kpi-label"><span>Pending Dispatch</span><i class="fa-regular fa-clock" style="color: #D97706;"></i></div>
+              <div class="sc-kpi-value" id="kpiPendingCount">0</div>
+            </button>
+            <button type="button" class="sc-kpi-card" onclick="setFulfillmentTab('ready_to_ship', document.querySelector('.hub-tab-btn[data-status=ready_to_ship]'))">
+              <div class="sc-kpi-label"><span>Ready to Ship</span><i class="fa-solid fa-box" style="color: #0F766E;"></i></div>
+              <div class="sc-kpi-value" id="kpiReadyCount">0</div>
+            </button>
+            <button type="button" class="sc-kpi-card" onclick="setFulfillmentTab('shipped', document.querySelector('.hub-tab-btn[data-status=shipped]'))">
+              <div class="sc-kpi-label"><span>Shipped / In Transit</span><i class="fa-solid fa-truck-fast" style="color: #2563EB;"></i></div>
+              <div class="sc-kpi-value" id="kpiShippedCount">0</div>
+            </button>
+            <button type="button" class="sc-kpi-card" onclick="setFulfillmentTab('delivered', document.querySelector('.hub-tab-btn[data-status=delivered]'))">
+              <div class="sc-kpi-label"><span>Delivered</span><i class="fa-solid fa-circle-check" style="color: #16A34A;"></i></div>
+              <div class="sc-kpi-value" id="kpiDeliveredCount">0</div>
+            </button>
           </div>
 
-          <!-- Notice Card 2: Packaging Policy -->
-          <div class="hub-policy-strip">
-            <div style="display: flex; align-items: center; gap: 10px;">
-              <i class="fa-solid fa-box-open" style="font-size: 16px;"></i>
-              <span><strong>Packaging Policy:</strong> Sealed Barcoded Packaging is standard for all student book deliveries across Kashmir.</span>
+          <!-- Compact Collapsible Dispatch & Packaging Tools -->
+          <details class="sc-dispatch-tools">
+            <summary>
+              <span><i class="fa-solid fa-boxes-packing" style="color: #0F766E; margin-right: 6px;"></i> Dispatch &amp; Packaging Tools <small style="font-weight: 500; color: #64748B; margin-left: 6px;">(A4 Labels, Box Coupons &amp; Sealed Barcode Policy)</small></span>
+              <i class="fa-solid fa-chevron-down" style="font-size: 11px; color: #64748B;"></i>
+            </summary>
+            <div class="sc-dispatch-tools-body">
+              <span style="font-size: 12.5px; color: #475569;"><strong>Packaging Policy:</strong> Sealed Barcoded Packaging is standard for all deliveries across Kashmir.</span>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="btn-hub-primary" onclick="openBulkLabelModal('pending')">
+                  <i class="fa-solid fa-file-pdf"></i> Download &amp; Print A4 Labels (4 per sheet)
+                </button>
+                <button type="button" class="btn-hub-secondary" onclick="openBoxCouponsModal('JK-WA-1001')">
+                  <i class="fa-solid fa-gift"></i> Box Coupons (Tarzoo Sopore)
+                </button>
+                <button type="button" class="btn-hub-secondary" onclick="openBarcodeScannerModal()">
+                  <i class="fa-solid fa-camera"></i> Scan Barcode Packets
+                </button>
+              </div>
             </div>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <button type="button" class="notice-action-btn" style="padding: 4px 12px; font-size: 12px; background: #fffbeb; color: #92400e; border: 1.5px solid #fde68a; font-weight: 800;" onclick="openBoxCouponsModal('JK-WA-1001')">
-                <i class="fa-solid fa-gift"></i> Box Coupons (Tarzoo Sopore)
-              </button>
-              <button type="button" class="notice-action-btn" style="padding: 4px 12px; font-size: 12px;" onclick="openBarcodeScannerModal()"><i class="fa-solid fa-camera"></i> Scan Barcode Packets</button>
-            </div>
-          </div>
+          </details>
 
           <!-- Fulfillment Tabs Strip -->
           <div class="hub-tabs-strip">
             <button type="button" class="hub-tab-btn" data-status="all" onclick="setFulfillmentTab('all', this)">
-              All Orders (<span id="countTabAll">0</span>)
+              <span>All Orders</span> <span class="sc-tab-pill" id="countTabAll">0</span>
             </button>
             <button type="button" class="hub-tab-btn active" data-status="pending" onclick="setFulfillmentTab('pending', this)">
-              Pending (<span id="countTabPending">0</span>)
+              <span>Pending</span> <span class="sc-tab-pill" id="countTabPending">0</span>
             </button>
             <button type="button" class="hub-tab-btn" data-status="ready_to_ship" onclick="setFulfillmentTab('ready_to_ship', this)">
-              Ready to Ship (<span id="countTabReady">0</span>)
+              <span>Ready to Ship</span> <span class="sc-tab-pill" id="countTabReady">0</span>
             </button>
             <button type="button" class="hub-tab-btn" data-status="shipped" onclick="setFulfillmentTab('shipped', this)">
-              Shipped (<span id="countTabShipped">0</span>)
+              <span>Shipped</span> <span class="sc-tab-pill" id="countTabShipped">0</span>
             </button>
-            <button type="button" class="hub-tab-btn" data-status="delivered" onclick="setFulfillmentTab('delivered', this)" style="color: #047857;">
-              <i class="fa-solid fa-circle-check" style="color: #10b981; margin-right: 2px;"></i> Delivered (<span id="countTabDelivered">0</span>)
+            <button type="button" class="hub-tab-btn" data-status="delivered" onclick="setFulfillmentTab('delivered', this)">
+              <span>Delivered</span> <span class="sc-tab-pill" id="countTabDelivered">0</span>
             </button>
             <button type="button" class="hub-tab-btn" data-status="on_hold" onclick="setFulfillmentTab('on_hold', this)">
-              On Hold (<span id="countTabOnHold">0</span>)
+              <span>On Hold</span> <span class="sc-tab-pill" id="countTabOnHold">0</span>
             </button>
             <button type="button" class="hub-tab-btn" data-status="cancelled" onclick="setFulfillmentTab('cancelled', this)">
-              Cancelled (<span id="countTabCancelled">0</span>)
+              <span>Cancelled</span> <span class="sc-tab-pill" id="countTabCancelled">0</span>
             </button>
           </div>
 
@@ -2034,9 +2059,24 @@
   <!-- HTML2Canvas Engine for Copying Labels & Cards as Images -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <!-- Real-Time Visitor Analytics Tracker -->
-  <script src="analytics.js?v=202612041041"></script>
+  <script src="analytics.js?v=202612041135"></script>
   <!-- External Script -->
-  <script src="ads-media.js?v=202612041041"></script>
-  <script src="seller.js?v=202612041041"></script>
+  <script src="ads-media.js?v=202612041135"></script>
+  <script src="seller.js?v=202612041135"></script>
+  <script>
+    function toggleScMoreMenu(e) {
+      if (e) e.stopPropagation();
+      var menu = document.getElementById('scMoreActionsMenu');
+      if (menu) menu.classList.toggle('open');
+    }
+    function closeScMoreMenu() {
+      var menu = document.getElementById('scMoreActionsMenu');
+      if (menu) menu.classList.remove('open');
+    }
+    document.addEventListener('click', function(e) {
+      var dd = document.getElementById('scMoreActionsDropdown');
+      if (dd && !dd.contains(e.target)) closeScMoreMenu();
+    });
+  </script>
 </body>
 </html>

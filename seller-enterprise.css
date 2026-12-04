@@ -1,0 +1,458 @@
+/* =========================================================
+   JK STUDY HUB — ENTERPRISE SELLER HUB (Amazon / Flipkart Style)
+   ========================================================= */
+
+:root {
+  --sc-bg: #F4F6F8;
+  --sc-surface: #FFFFFF;
+  --sc-surface-alt: #F8FAFC;
+  --sc-border: #E2E8F0;
+  --sc-border-strong: #CBD5E1;
+  --sc-ink: #0F172A;
+  --sc-ink-secondary: #334155;
+  --sc-muted: #64748B;
+  --sc-brand: #0F766E;
+  --sc-brand-hover: #0D9488;
+  --sc-brand-soft: #CCFBF1;
+  --sc-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --sc-shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+  --sc-radius: 10px;
+}
+
+html,
+body {
+  background: var(--sc-bg) !important;
+  color: var(--sc-ink) !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Tabular numbers across prices, IDs, dates, counts */
+.hub-table td,
+.sc-kpi-value,
+.sc-tab-pill,
+.nav-pill-badge {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 1. Clean 240px Enterprise Sidebar */
+.supplier-sidebar {
+  width: 240px !important;
+  background: var(--sc-surface) !important;
+  border-right: 1px solid var(--sc-border) !important;
+  box-shadow: none !important;
+}
+
+.sidebar-nav-link {
+  border-radius: 8px !important;
+  color: var(--sc-ink-secondary) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  padding: 9px 12px !important;
+  position: relative;
+}
+
+.sidebar-nav-link:hover {
+  background: var(--sc-surface-alt) !important;
+  color: var(--sc-ink) !important;
+}
+
+.sidebar-nav-link.active {
+  background: #F0FDFA !important;
+  color: var(--sc-brand) !important;
+  font-weight: 700 !important;
+  border-left: 3px solid var(--sc-brand) !important;
+}
+
+.sidebar-nav-link.active i {
+  color: var(--sc-brand) !important;
+}
+
+.nav-pill-badge {
+  background: #F1F5F9 !important;
+  color: #475569 !important;
+  border: 1px solid var(--sc-border) !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  padding: 2px 7px !important;
+  border-radius: 999px !important;
+}
+
+/* 2. Top Navbar — Zero Overlap, Clean Actions + More Actions Dropdown */
+.supplier-top-navbar {
+  background: var(--sc-surface) !important;
+  border-bottom: 1px solid var(--sc-border) !important;
+  padding: 12px 24px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 14px !important;
+  flex-wrap: wrap !important;
+  height: auto !important;
+  min-height: 60px !important;
+  box-shadow: var(--sc-shadow) !important;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 800 !important;
+}
+
+.top-navbar-title {
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  color: var(--sc-ink) !important;
+  margin: 0 !important;
+  white-space: nowrap !important;
+}
+
+.sync-status-pill {
+  background: #F0FDF4 !important;
+  color: #166534 !important;
+  border: 1px solid #BBF7D0 !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  white-space: nowrap !important;
+}
+
+.top-navbar-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
+}
+
+/* Disciplined Action Buttons */
+.btn-hub-primary {
+  background: var(--sc-brand) !important;
+  color: #FFFFFF !important;
+  border: 1px solid var(--sc-brand) !important;
+  border-radius: 8px !important;
+  height: 36px !important;
+  padding: 0 14px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+
+.btn-hub-primary:hover {
+  background: var(--sc-brand-hover) !important;
+}
+
+.btn-hub-secondary {
+  background: var(--sc-surface) !important;
+  color: var(--sc-ink-secondary) !important;
+  border: 1px solid var(--sc-border-strong) !important;
+  border-radius: 8px !important;
+  height: 36px !important;
+  padding: 0 12px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+
+.btn-hub-secondary:hover {
+  background: var(--sc-surface-alt) !important;
+  border-color: #94A3B8 !important;
+  color: var(--sc-ink) !important;
+}
+
+/* More Actions Dropdown */
+.sc-more-dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.sc-more-menu {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 220px;
+  background: var(--sc-surface);
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  box-shadow: var(--sc-shadow-md);
+  padding: 6px;
+  z-index: 950;
+}
+
+.sc-more-menu.open {
+  display: block;
+}
+
+.sc-more-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border: none;
+  background: transparent;
+  color: var(--sc-ink-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  text-align: left;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.sc-more-item:hover {
+  background: var(--sc-surface-alt);
+  color: var(--sc-ink);
+}
+
+.sc-more-item.danger {
+  color: #DC2626;
+}
+
+.sc-more-item.danger:hover {
+  background: #FEF2F2;
+}
+
+.sc-more-divider {
+  height: 1px;
+  background: var(--sc-border);
+  margin: 4px 6px;
+}
+
+/* 3. Compact 4-Card KPI Strip */
+.sc-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+@media (min-width: 900px) {
+  .sc-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+.sc-kpi-card {
+  background: var(--sc-surface);
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  padding: 14px 16px;
+  box-shadow: var(--sc-shadow);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sc-kpi-card:hover {
+  border-color: var(--sc-brand);
+  transform: translateY(-1px);
+}
+
+.sc-kpi-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sc-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sc-kpi-value {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--sc-ink);
+  line-height: 1.15;
+}
+
+/* 4. Collapsible Dispatch & Packaging Tools Bar */
+.sc-dispatch-tools {
+  background: var(--sc-surface);
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  margin-bottom: 14px;
+  box-shadow: var(--sc-shadow);
+}
+
+.sc-dispatch-tools summary {
+  list-style: none;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--sc-ink-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sc-dispatch-tools summary::-webkit-details-marker {
+  display: none;
+}
+
+.sc-dispatch-tools-body {
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--sc-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* 5. Status Tabs — Single Scrollable Row, No Wrapping Counters */
+.hub-tabs-strip {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  gap: 4px !important;
+  border-bottom: 1px solid var(--sc-border) !important;
+  margin-bottom: 14px !important;
+  padding-bottom: 0 !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.hub-tabs-strip::-webkit-scrollbar {
+  display: none !important;
+}
+
+.hub-tab-btn {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 10px 14px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: var(--sc-muted) !important;
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  cursor: pointer !important;
+}
+
+.hub-tab-btn:hover {
+  color: var(--sc-ink) !important;
+}
+
+.hub-tab-btn.active {
+  color: var(--sc-brand) !important;
+  font-weight: 700 !important;
+  border-bottom-color: var(--sc-brand) !important;
+}
+
+.sc-tab-pill {
+  background: #E2E8F0;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  line-height: 1.4;
+}
+
+.hub-tab-btn.active .sc-tab-pill {
+  background: var(--sc-brand-soft);
+  color: var(--sc-brand);
+}
+
+/* 6. Filter Toolbar & Structured Data Table */
+.hub-filter-bar {
+  background: var(--sc-surface) !important;
+  border: 1px solid var(--sc-border) !important;
+  border-radius: var(--sc-radius) !important;
+  padding: 12px 14px !important;
+  margin-bottom: 14px !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  box-shadow: var(--sc-shadow) !important;
+}
+
+.filter-left-group,
+.filter-search-box {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
+}
+
+.filter-select,
+.search-field-select,
+.search-input-field {
+  height: 38px !important;
+  border: 1px solid var(--sc-border-strong) !important;
+  border-radius: 8px !important;
+  font-size: 12.5px !important;
+  background: var(--sc-surface) !important;
+  color: var(--sc-ink) !important;
+}
+
+.hub-table-card,
+.dashboard-card,
+.seller-card {
+  background: var(--sc-surface) !important;
+  border: 1px solid var(--sc-border) !important;
+  border-radius: var(--sc-radius) !important;
+  box-shadow: var(--sc-shadow) !important;
+  overflow-x: auto !important;
+}
+
+.hub-table th {
+  background: var(--sc-surface-alt) !important;
+  color: var(--sc-muted) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.4px !important;
+  border-bottom: 1px solid var(--sc-border) !important;
+  position: sticky;
+  top: 0;
+}
+
+.hub-table tbody tr:hover {
+  background: var(--sc-surface-alt) !important;
+}
+
+/* Clean Empty State */
+.table-empty-box {
+  padding: 44px 20px !important;
+  text-align: center !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+.table-empty-box h3 {
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  color: var(--sc-ink) !important;
+  margin: 0 !important;
+}
+
+.table-empty-box p {
+  font-size: 13px !important;
+  color: var(--sc-muted) !important;
+  margin: 0 0 6px 0 !important;
+}

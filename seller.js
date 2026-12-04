@@ -1094,6 +1094,15 @@ function renderSellerOrdersTable() {
   if (elCancelled) elCancelled.innerText = cancelledCount;
   if (elOnHold) elOnHold.innerText = onHoldCount;
 
+  const kpiPending = document.getElementById('kpiPendingCount');
+  const kpiReady = document.getElementById('kpiReadyCount');
+  const kpiShipped = document.getElementById('kpiShippedCount');
+  const kpiDelivered = document.getElementById('kpiDeliveredCount');
+  if (kpiPending) kpiPending.innerText = pendingCount;
+  if (kpiReady) kpiReady.innerText = readyCount;
+  if (kpiShipped) kpiShipped.innerText = shippedCount;
+  if (kpiDelivered) kpiDelivered.innerText = deliveredCount;
+
   // Filter list
   const filtered = orders.filter(o => {
     const s = String(o.status || 'Confirmed').toLowerCase();
@@ -1142,9 +1151,16 @@ function renderSellerOrdersTable() {
       <tr>
         <td colspan="8">
           <div class="table-empty-box">
-            <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Cardboard%20Box.png" alt="No orders">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+              <path d="m3.3 7 8.7 5 8.7-5"></path>
+              <path d="M12 22V12"></path>
+            </svg>
             <h3>No orders in this state</h3>
             <p>You have processed all orders under the "${currentFulfillmentTab.replace('_', ' ').toUpperCase()}" tab.</p>
+            <button type="button" class="btn-hub-primary" onclick="openManualWhatsAppOrderModal()">
+              <i class="fa-brands fa-whatsapp"></i> + Record WhatsApp Order
+            </button>
           </div>
         </td>
       </tr>
