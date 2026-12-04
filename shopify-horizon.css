@@ -766,23 +766,32 @@ html body .school-catalog-product-card .buy-btn:hover {
   border-radius: 8px !important;
 }
 
-/* 8. Floating WhatsApp Widget — Bottom-Right, Never Overlaps Content */
+/* 8. Floating WhatsApp Widget — Bottom-Left, Never Overlaps Content */
 html body .floating-whatsapp-widget {
   display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
   position: fixed !important;
-  right: 18px !important;
-  bottom: 18px !important;
-  left: auto !important;
+  left: 20px !important;
+  right: auto !important;
+  bottom: 20px !important;
   top: auto !important;
-  z-index: 9990 !important;
+  z-index: 999 !important;
 }
 
 @media (max-width: 768px) {
   html body .floating-whatsapp-widget {
     display: flex !important;
-    right: 14px !important;
+    flex-direction: row !important;
+    left: 14px !important;
+    right: auto !important;
     bottom: 76px !important;
   }
+}
+
+html body footer,
+html body .site-footer {
+  padding-bottom: 84px !important;
 }
 
 /* =========================================================

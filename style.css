@@ -3522,13 +3522,13 @@ body {
 /* 1. Floating WhatsApp Quick-Chat & Order Widget (LEFT side) */
 .floating-whatsapp-widget {
   position: fixed;
-  bottom: 24px;
-  left: 24px;
+  bottom: 20px;
+  left: 20px;
   right: auto;
-  z-index: 9999;
+  z-index: 999;
   display: flex;
   align-items: center;
-  flex-direction: row-reverse;
+  flex-direction: row;
   gap: 10px;
   text-decoration: none;
   filter: drop-shadow(0 6px 18px rgba(37, 211, 102, 0.45));
