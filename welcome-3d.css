@@ -101,50 +101,51 @@
   color: #008060;
 }
 
-/* 2-Column Responsive Split Container */
+/* 2-Column Responsive Split Container (Side-by-Side on ALL screen sizes) */
 .jk-welcome-shell {
   width: 100%;
   max-width: 1120px;
   display: grid;
-  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
   align-items: center;
-  gap: 56px;
+  gap: 48px;
 }
 
-/* Text Column */
+/* Text Column (Right) */
 .jk-welcome-copy {
   text-align: left;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  min-width: 0;
 }
 
 .jk-welcome-kicker {
   font-family: 'Outfit', 'Plus Jakarta Sans', -apple-system, sans-serif;
-  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  font-size: clamp(1.25rem, 4.8vw, 4rem);
   font-weight: 800;
   color: #1A1A1A;
   letter-spacing: -0.02em;
-  line-height: 1.08;
-  margin: 0 0 16px;
+  line-height: 1.1;
+  margin: 0 0 12px;
 }
 
 .jk-welcome-title {
   font-family: 'Outfit', 'Plus Jakarta Sans', -apple-system, sans-serif;
-  font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+  font-size: clamp(0.85rem, 2.5vw, 1.35rem);
   font-weight: 700;
   color: #008060;
   letter-spacing: -0.015em;
   line-height: 1.25;
-  margin: 0 0 10px;
+  margin: 0 0 8px;
 }
 
 .jk-welcome-sub {
-  font-size: clamp(1rem, 1.5vw, 1.15rem);
+  font-size: clamp(0.72rem, 2vw, 1.05rem);
   color: #4B5563;
   font-weight: 500;
-  line-height: 1.5;
-  margin: 0 0 28px;
+  line-height: 1.45;
+  margin: 0 0 24px;
 }
 
 /* Minimal Store Icon Entry Button */
@@ -208,64 +209,63 @@
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* Mobile Layout (375px): Fits cleanly on one screen */
-@media (max-width: 820px) {
+/* Mobile Layout (375px–640px): Always side-by-side (Photo Left, Text Right) */
+@media (max-width: 640px) {
   .jk-welcome-overlay {
-    padding: 18px 20px 24px;
+    padding: 16px;
     justify-content: center;
   }
 
   .jk-welcome-menu-wrap {
-    top: 14px;
-    right: 16px;
+    top: 12px;
+    right: 12px;
   }
 
   .jk-welcome-shell {
-    grid-template-columns: 1fr;
-    gap: 18px;
-    text-align: center;
-  }
-
-  .jk-welcome-visual {
-    order: 1;
+    grid-template-columns: 42% 1fr;
+    gap: 12px;
+    align-items: center;
   }
 
   .jk-welcome-copy {
-    order: 2;
-    align-items: center;
-    text-align: center;
+    align-items: flex-start;
+    text-align: left;
   }
 
   .jk-welcome-backdrop-glow {
-    width: 220px;
-    height: 220px;
-    bottom: 8px;
+    width: 140px;
+    height: 140px;
+    bottom: 6px;
   }
 
   .jk-welcome-boy-img {
-    max-width: 220px;
-    max-height: 36vh;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
   }
 
   .jk-welcome-kicker {
-    font-size: clamp(2rem, 8.2vw, 2.5rem);
-    margin-bottom: 10px;
-  }
-
-  .jk-welcome-title {
-    font-size: 19px;
     margin-bottom: 6px;
   }
 
+  .jk-welcome-title {
+    margin-bottom: 4px;
+  }
+
   .jk-welcome-sub {
-    font-size: 14px;
-    margin-bottom: 20px;
+    margin-bottom: 14px;
   }
 
   .jk-welcome-store-btn {
-    width: 100%;
-    max-width: 260px;
-    padding: 14px 24px;
+    padding: 8px 14px;
+    font-size: 0.85rem;
+    border-radius: 9px;
+    gap: 6px;
+  }
+
+  .jk-welcome-store-btn svg {
+    width: 16px;
+    height: 16px;
   }
 }
 
