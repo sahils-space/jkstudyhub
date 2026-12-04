@@ -267,13 +267,32 @@ function handleSellerGoogleAuth() {
   }
 }
 
-async function ensureSellerFirebaseOwnerAuth() {
+async function waitForFirebaseAuthReady(auth) {
+  if (auth.currentUser) return auth.currentUser;
+  return new Promise(resolve => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) { settled = true; resolve(auth.currentUser || null); }
+    }, 1500);
+    const unsub = auth.onAuthStateChanged(u => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        try { unsub(); } catch (e) {}
+        resolve(u || null);
+      }
+    });
+  });
+}
+
+async function ensureSellerFirebaseOwnerAuth(interactive = true) {
   if (typeof firebase === 'undefined' || !firebase.auth || !firebase.apps || !firebase.apps.length) {
+    if (!interactive) return null;
     throw new Error('Firebase authentication is unavailable. Check the Firebase configuration and reload.');
   }
 
   const auth = firebase.auth();
-  let user = auth.currentUser;
+  let user = await waitForFirebaseAuthReady(auth);
   const isOwner = account => account
     && account.emailVerified === true
     && AUTHORIZED_OWNER_EMAILS.includes(String(account.email || '').trim().toLowerCase());
@@ -283,13 +302,19 @@ async function ensureSellerFirebaseOwnerAuth() {
     user = null;
   }
   if (!user) {
-    const provider = new firebase.auth.GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-    const result = await auth.signInWithPopup(provider);
-    user = result.user;
+    if (!interactive) return null;
+    if (!window._jkOwnerAuthPopupPromise) {
+      const provider = new firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      window._jkOwnerAuthPopupPromise = auth.signInWithPopup(provider)
+        .finally(() => { window._jkOwnerAuthPopupPromise = null; });
+    }
+    const result = await window._jkOwnerAuthPopupPromise;
+    user = result && result.user ? result.user : null;
   }
   if (!isOwner(user)) {
-    await auth.signOut();
+    if (user) await auth.signOut();
+    if (!interactive) return null;
     throw new Error('Sign in with a verified, authorized JK Study Hub owner Google account to publish changes.');
   }
   return user;
@@ -868,8 +893,15 @@ function syncSellerOrdersFromFirestore(showToastAlert = false) {
     return;
   }
 
-  ensureSellerFirebaseOwnerAuth()
-    .then(async () => {
+  ensureSellerFirebaseOwnerAuth(Boolean(showToastAlert))
+    .then(async (ownerUser) => {
+      if (!ownerUser) {
+        if (syncPill) {
+          syncPill.className = 'sync-status-pill';
+          syncPill.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span>Local Cache Ready</span>';
+        }
+        return;
+      }
       const db = firebase.firestore();
       const snap = await db.collection('orders').get();
       const purgedIds = JSON.parse(localStorage.getItem('jk_purged_order_ids') || '[]');
@@ -1627,11 +1659,14 @@ function updateOrderStatusFromSeller(orderId, newStatus) {
   // 4. Primary Cloud Update: Firebase Firestore
   try {
     if (typeof firebase !== 'undefined' && firebase.firestore && firebase.apps && firebase.apps.length) {
-      ensureSellerFirebaseOwnerAuth()
-        .then(() => firebase.firestore().collection('orders').doc(orderId).set({
-          status: newStatus,
-          statusUpdatedAt: new Date().toLocaleString('en-IN')
-        }, { merge: true }))
+      ensureSellerFirebaseOwnerAuth(false)
+        .then((ownerUser) => {
+          if (!ownerUser) return;
+          return firebase.firestore().collection('orders').doc(orderId).set({
+            status: newStatus,
+            statusUpdatedAt: new Date().toLocaleString('en-IN')
+          }, { merge: true });
+        })
         .catch(err => console.warn('Firestore order status update notice:', err));
     }
   } catch (e) {}
@@ -6693,8 +6728,21 @@ function initSellerRealtimeOrders() {
     }
   } catch (e) {}
 
-  ensureSellerFirebaseOwnerAuth()
-    .then(() => {
+  ensureSellerFirebaseOwnerAuth(false)
+    .then((ownerUser) => {
+      if (!ownerUser) {
+        window._jkSellerOrdersListenerStarted = false;
+        if (firebase.auth && !window._jkSellerAuthListenerAttached) {
+          window._jkSellerAuthListenerAttached = true;
+          firebase.auth().onAuthStateChanged(u => {
+            if (u && u.emailVerified && AUTHORIZED_OWNER_EMAILS.includes(String(u.email || '').trim().toLowerCase())) {
+              initSellerRealtimeOrders();
+              syncSellerOrdersFromFirestore(false);
+            }
+          });
+        }
+        return;
+      }
       const db = firebase.firestore();
       db.collection('orders').onSnapshot(snapshot => {
         const purgedIds = JSON.parse(localStorage.getItem('jk_purged_order_ids') || '[]');

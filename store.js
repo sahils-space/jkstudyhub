@@ -7102,6 +7102,27 @@ async function processOrder(txnId, customStatus) {
         mode: 'no-cors',
         keepalive: true
       }).catch(err => console.warn('Owner order notification notice:', err));
+
+      // Direct CORS-enabled Gmail email notification via FormSubmit
+      fetch('https://formsubmit.co/ajax/sahilsspace20@gmail.com', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          _subject: `New JK Study Hub Order #${orderRecord.orderId} (₹${orderRecord.totalAmount || orderRecord.amount || 0})`,
+          _template: 'table',
+          Order_ID: orderRecord.orderId,
+          Customer_Name: orderRecord.customerName || orderRecord.name || 'Customer',
+          Phone: orderRecord.phone || '',
+          Address: orderRecord.fullAddress || orderRecord.address || '',
+          Products: orderRecord.product || 'Study Hub Order',
+          Total_Amount: `₹${orderRecord.totalAmount || orderRecord.amount || 0}`,
+          Payment_Mode: orderRecord.paymentMode || (isCod ? 'COD' : 'UPI'),
+          Status: orderRecord.status || 'PENDING',
+          Delivery_OTP: orderRecord.deliveryOtp || ''
+        }),
+        keepalive: true
+      }).catch(err => console.warn('FormSubmit Gmail alert notice:', err));
+
       console.log('[Order Notification] Dispatched owner email alert for', orderRecord.orderId);
     }
   } catch (notifyErr) {
