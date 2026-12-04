@@ -1034,7 +1034,7 @@ function applyLivePriceAndMrpOverrides(incomingPrices, incomingMrps, preferIncom
 async function syncPricesFromJsonFile() {
   if (window._jkFirestorePricesLoaded) return;
   try {
-    const res = await fetch('prices.json?t=' + Date.now());
+    const res = await fetch('prices.json?t=' + Date.now(), { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
       if (data && (data.prices || data.mrps)) {
@@ -1046,13 +1046,15 @@ async function syncPricesFromJsonFile() {
   }
 }
 
-const JK_CATALOG_SYNC_VERSION = '2026-12-04-shopify-sync';
+const JK_CATALOG_SYNC_VERSION = '2026-12-04-v2';
 (function resetStaleLocalPriceCacheOnce() {
   try {
     if (localStorage.getItem('jk_catalog_sync_version') !== JK_CATALOG_SYNC_VERSION) {
       localStorage.removeItem('jk_custom_prices');
       localStorage.removeItem('jk_custom_mrps');
       localStorage.removeItem('jk_published_catalog_v1');
+      localStorage.removeItem('jk_stock_overrides');
+      localStorage.removeItem('jk_district_rates');
       localStorage.setItem('jk_catalog_sync_version', JK_CATALOG_SYNC_VERSION);
     }
   } catch(e) {}
@@ -14009,7 +14011,7 @@ function loadAdsList(storageKey, jsonFile, jsonField) {
       }
     } catch (e) {}
     try {
-      const res = await fetch(jsonFile + '?v=' + Date.now());
+      const res = await fetch(jsonFile + '?v=' + Date.now(), { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         if (data && Array.isArray(data[jsonField])) {

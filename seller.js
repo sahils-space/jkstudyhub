@@ -7095,7 +7095,7 @@ function importSellerPricesJson(fileInput) {
 
 async function syncSellerPricesFromJsonFile() {
   try {
-    const res = await fetch('prices.json?t=' + Date.now());
+    const res = await fetch('prices.json?t=' + Date.now(), { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
       if (data && (data.prices || data.mrps)) {
@@ -7919,7 +7919,7 @@ async function loadSellerReels() {
   } catch(e) {}
 
   try {
-    const res = await fetch('reels.json?v=' + Date.now());
+    const res = await fetch('reels.json?v=' + Date.now(), { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
       if (data && Array.isArray(data.reels)) {

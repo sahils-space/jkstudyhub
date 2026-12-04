@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>JK Study Hub Store - Books & School Supplies (Less Than Bookshop Rates)</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
@@ -149,10 +152,10 @@
       } catch(e) {}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="style.css?v=202612041041">
   <!-- Extra theme CSS moved to head for no layout thrash -->
-  <link rel="stylesheet" href="premium-theme.css?v=1">
-  <link rel="stylesheet" href="brand-theme.css?v=2">
+  <link rel="stylesheet" href="premium-theme.css?v=202612041041">
+  <link rel="stylesheet" href="brand-theme.css?v=202612041041">
   <!-- Font Awesome: load non-blocking, swap in after page paints -->
   <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
@@ -4808,7 +4811,7 @@
       font-weight: 800 !important;
     }
   </style>
-  <link rel="stylesheet" href="shopify-horizon.css?v=9">
+  <link rel="stylesheet" href="shopify-horizon.css?v=202612041041">
 </head>
 <body>
 
@@ -7674,9 +7677,9 @@
     </div>
   </div>
 
-  <script defer src="analytics.js?v=2"></script>
-  <script defer src="ads-media.js?v=90.0"></script>
-  <script src="store.js?v=94.00"></script>
+  <script defer src="analytics.js?v=202612041041"></script>
+  <script defer src="ads-media.js?v=202612041041"></script>
+  <script src="store.js?v=202612041041"></script>
 
   <!-- Legal Footer for Payment Gateway -->
   <footer style="background: #0f172a; padding: 20px 0; text-align: center; font-size: 13px; color: #94a3b8; margin-top: 40px;">
@@ -7695,17 +7698,10 @@
   <!-- PWA Scripts & Real-time Live Updates -->
   <script>
     if ('serviceWorker' in navigator) {
-      let swRefreshing = false;
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (swRefreshing) return;
-        swRefreshing = true;
-        window.location.reload();
-      });
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').catch(error => {
-          console.error('Service worker registration failed:', error);
-        });
-      });
+      navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister())).catch(() => {});
+    }
+    if ('caches' in window) {
+      caches.keys().then(keys => keys.forEach(k => caches.delete(k))).catch(() => {});
     }
   </script>
 
