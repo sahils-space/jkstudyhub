@@ -17,7 +17,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="style.css?v=202612041149">
+  <link rel="stylesheet" href="style.css?v=202612041206">
+  <link rel="stylesheet" href="checkout-redesign.css?v=202612041206">
   <!-- Font Awesome: load non-blocking -->
   <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
@@ -523,7 +524,7 @@
       color: #1e293b !important;
     }
   </style>
-  <link rel="stylesheet" href="brand-theme.css?v=202612041149">
+  <link rel="stylesheet" href="brand-theme.css?v=202612041206">
 
 </head>
 <body>
@@ -656,32 +657,47 @@
 
   </div>
 
-  <!-- CHECKOUT MODAL (3-STEP CHECKOUT WIZARD) -->
+  <!-- CHECKOUT MODAL (FLIPKART / AMAZON STYLE 3-STEP ACCORDION) -->
   <div class="checkout-modal" id="checkoutModal">
+    <!-- Minimal Distraction-Free Checkout Header -->
+    <header class="jk-ck-topbar" id="jkCkTopbar">
+      <div class="jk-ck-topbar-inner">
+        <a href="store.html" class="jk-ck-brand" onclick="event.preventDefault(); closeCheckout();">
+          <span class="jk-ck-brand-badge">JK</span>
+          <span>
+            <span class="jk-ck-brand-text">JK STUDY HUB</span>
+            <span class="jk-ck-brand-sub">Books, Notes &amp; School Supplies</span>
+          </span>
+        </a>
+        <div class="jk-ck-secure-pill">
+          <i class="fa-solid fa-shield-halved"></i> 100% Secure Checkout
+        </div>
+        <button type="button" class="jk-ck-back-btn" onclick="closeCheckout()">
+          <i class="fa-solid fa-arrow-left"></i> Back to Store
+        </button>
+      </div>
+    </header>
+
     <div class="checkout-card">
       <div class="checkout-header">
-        <h3 style="font-size: 17px; font-weight: 800; color: #1e293b;" id="checkoutTitle">Step 1 of 3: Contact &amp; Delivery Address</h3>
+        <h3 style="font-size: 17px; font-weight: 800; color: #1e293b;" id="checkoutTitle">1. Delivery Address</h3>
         <button onclick="closeCheckout()" style="background:none; border:none; font-size:24px; cursor:pointer; color:#64748b; line-height:1;">&times;</button>
       </div>
 
       <div class="checkout-body">
-        
-        <!-- 3-Step Visual Progress Stepper -->
+        <!-- Legacy Visual Progress Stepper (kept for modal compatibility) -->
         <div class="checkout-stepper">
           <div class="checkout-stepper-line">
             <div id="checkoutStepperProgress" class="checkout-stepper-progress"></div>
           </div>
-          
           <div class="checkout-step-tab active" id="stepperTab1" onclick="goToCheckoutStep(1)">
             <div class="step-circle">1</div>
             <span class="step-label">Address</span>
           </div>
-
           <div class="checkout-step-tab" id="stepperTab2" onclick="goToStep2()">
             <div class="step-circle">2</div>
             <span class="step-label">Summary</span>
           </div>
-
           <div class="checkout-step-tab" id="stepperTab3" onclick="goToStep3()">
             <div class="step-circle">3</div>
             <span class="step-label">Payment</span>
@@ -689,378 +705,388 @@
         </div>
 
         <form id="checkoutForm" onsubmit="return false;" novalidate>
-          
           <!-- ========================================== -->
-          <!-- STEP 1: CONTACT & DELIVERY ADDRESS         -->
+          <!-- STEP 1: DELIVERY ADDRESS (ACCORDION)       -->
           <!-- ========================================== -->
-          <div id="step1">
-            <!-- Trust Guarantee Strip -->
-            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 9px 12px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-              <div style="font-size: 12px; color: #166534; font-weight: 700; display: flex; align-items: center; gap: 6px;">
-                <i class="fa-solid fa-shield-halved" style="color: #16a34a; font-size: 14px;"></i> 
-                <span><strong>Fast Delivery</strong> &bull; Cash on Delivery Available across Kashmir</span>
+          <section class="jk-ck-step-card is-active" id="checkoutStep1Card">
+            <div class="jk-ck-step-header">
+              <div class="jk-ck-step-title-wrap">
+                <span class="jk-ck-step-num">1</span>
+                <span class="jk-ck-step-label">Delivery Address <i class="fa-solid fa-circle-check jk-ck-step-check"></i></span>
               </div>
-              <span style="background: #16a34a; color: white; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 20px;">
-                <i class="fa-solid fa-check"></i> 100% Genuine
-              </span>
+              <button type="button" class="jk-ck-change-btn" onclick="goToCheckoutStep(1)">Change</button>
             </div>
+            <div class="jk-ck-step-summary-bar" id="jkCkStep1Summary"></div>
 
-            <!-- Universal Contact Details -->
-            <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
-              <div style="flex: 1; min-width: 140px;" class="form-group">
-                <label class="form-label" style="font-weight: 700;">Full Name *</label>
-                <input type="text" id="orderName" class="form-input" placeholder="Enter your full name">
-              </div>
+            <div id="step1" class="jk-ck-step-body">
+              <!-- Saved Address Quick Card (populated from localStorage if available) -->
+              <div id="jkCkSavedAddressBox" class="jk-ck-saved-addr" style="display:none;"></div>
 
-              <div style="flex: 1; min-width: 140px;" class="form-group">
-                <label class="form-label" style="font-weight: 700;">WhatsApp Number *</label>
-                <input type="tel" id="orderPhone" class="form-input" placeholder="10-digit mobile number" title="Enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9">
-              </div>
-            </div>
-
-            <!-- Dynamic Field: Notes & PYQs -->
-            <div id="notesSpecificFields" style="display:none; background: #eff6ff; padding: 14px; border-radius: 8px; border: 1px solid #bfdbfe; margin-bottom: 14px;">
-              <h4 style="font-size: 13px; font-weight: 700; color: #1e3a8a; margin-bottom: 8px;">Notes Details (For subjects in cart)</h4>
-              <div class="form-group">
-                <label class="form-label">Select Class</label>
-                <select id="notesClass" class="form-input">
-                  <option value="Class 10th">Class 10th</option>
-                  <option value="Class 11th">Class 11th</option>
-                  <option value="Class 12th">Class 12th</option>
-                  <option value="Other">Other</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Specific Subject(s)</label>
-                <input type="text" id="notesSubject" class="form-input" placeholder="Enter subject">
-              </div>
-            </div>
-
-            <!-- Dynamic Field: Form Filling Services -->
-            <div id="formSpecificFields" style="display:none; background: #fef2f2; padding: 14px; border-radius: 8px; border: 1px solid #fecaca; margin-bottom: 14px;">
-              <h4 style="font-size: 13px; font-weight: 700; color: #991b1b; margin-bottom: 8px;">Form Filling Details</h4>
-              <div class="form-group">
-                <label class="form-label">Which Form?</label>
-                <select id="digitalFormType" class="form-input" onchange="updateChecklist()">
-                  <option value="Scholarship">Scholarship Form</option>
-                  <option value="JKBOSE Registration">JKBOSE Registration</option>
-                  <option value="College Admission">College Admission</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Attach Documents (Optional)</label>
-                <input type="file" id="formAttachments" multiple class="form-input" style="padding: 6px;">
-                <p style="font-size:11px; color:#64748b; margin-top:4px;">*You can also send documents via WhatsApp.</p>
-              </div>
-            </div>
-
-            <!-- Delivery Address -->
-            <div id="addressFields" style="background: #f8fafc; padding: 14px; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 14px;">
-              <div style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 11.5px; font-weight: 700; padding: 6px 10px; border-radius: 6px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
-                <i class="fa-solid fa-gift" style="color:#10b981; font-size:14px;"></i>
-                <span><strong>Orders ₹1,499+ qualify for free delivery across Jammu &amp; Kashmir.</strong> Enter your PIN to confirm coverage and payment options.</span>
+              <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+                <div style="flex: 1; min-width: 180px;" class="form-group">
+                  <label class="form-label" for="orderName">Full Name *</label>
+                  <input type="text" id="orderName" class="form-input" placeholder="Enter recipient full name" oninput="clearCheckoutFieldError('orderName')">
+                  <div id="errOrderName" class="jk-ck-field-error">Please enter your full name.</div>
+                </div>
+                <div style="flex: 1; min-width: 180px;" class="form-group">
+                  <label class="form-label" for="orderPhone">10-Digit Mobile / WhatsApp Number *</label>
+                  <input type="tel" id="orderPhone" class="form-input" placeholder="10-digit mobile number" maxlength="13" oninput="clearCheckoutFieldError('orderPhone')">
+                  <div id="errOrderPhone" class="jk-ck-field-error">Enter a valid 10-digit mobile number starting with 6–9.</div>
+                </div>
               </div>
 
-              <div style="display:flex; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
-                <div style="flex:1; min-width: 140px;">
-                  <label class="form-label" style="font-weight: 700;">District / Region *</label>
-                  <select id="orderCity" class="form-input" onchange="handleCheckoutDistrictChange(this.value)">
-                    <optgroup label="── Kashmir Division (Local Hub) ──">
-                      <option value="Baramulla (Pattan/Sopore/Baramulla)" selected>Baramulla District (Pattan/Sopore/Baramulla)</option>
-                      <option value="Srinagar">Srinagar District</option>
-                      <option value="Budgam">Budgam District</option>
-                      <option value="Anantnag (Islamabad)">Anantnag District (Islamabad)</option>
-                      <option value="Pulwama">Pulwama District</option>
-                      <option value="Kupwara">Kupwara District</option>
-                      <option value="Ganderbal">Ganderbal District</option>
-                      <option value="Bandipora">Bandipora District</option>
-                      <option value="Kulgam">Kulgam District</option>
-                      <option value="Shopian">Shopian District</option>
-                    </optgroup>
-                    <optgroup label="── Jammu Division ──">
-                      <option value="Jammu">Jammu District</option>
-                      <option value="Kathua">Kathua District</option>
-                      <option value="Samba">Samba District</option>
-                      <option value="Udhampur">Udhampur District</option>
-                      <option value="Reasi">Reasi District (Katra)</option>
-                      <option value="Ramban">Ramban District (Banihal)</option>
-                      <option value="Doda">Doda District (Bhaderwah)</option>
-                      <option value="Kishtwar">Kishtwar District</option>
-                      <option value="Rajouri">Rajouri District</option>
-                      <option value="Poonch">Poonch District</option>
-                    </optgroup>
-                    <optgroup label="── Other ──">
-                      <option value="Other J&amp;K Location">Other J&amp;K Location / Express</option>
-                    </optgroup>
+              <!-- Dynamic Field: Notes & PYQs -->
+              <div id="notesSpecificFields" style="display:none; background: #eff6ff; padding: 14px; border-radius: 8px; border: 1px solid #bfdbfe; margin-bottom: 14px;">
+                <h4 style="font-size: 14px; font-weight: 700; color: #1e3a8a; margin-bottom: 10px;">Select Class &amp; Subject Details</h4>
+                <div class="form-group">
+                  <label class="form-label" for="notesClass">Select Class</label>
+                  <select id="notesClass" class="form-input">
+                    <option value="Class 10th">Class 10th</option>
+                    <option value="Class 11th">Class 11th</option>
+                    <option value="Class 12th">Class 12th</option>
+                    <option value="Other">Other (College/Competitive)</option>
                   </select>
                 </div>
-                <div style="flex:1; min-width: 120px;">
-                  <label class="form-label" style="font-weight: 700;">Pincode *</label>
-                  <input type="text" id="orderPin" list="orderPinDatalist" class="form-input" placeholder="Enter 6-digit pincode" maxlength="6" value="193121" oninput="handleKashmirPincodeLookup(this.value); updateCheckoutInvoiceTotals();">
-                  <datalist id="orderPinDatalist"></datalist>
-                  <div id="pinVerifiedBadge" style="display:none; margin-top:6px; font-size:clamp(12.5px, 3.2vw, 13.5px); padding:6px 10px; border-radius:6px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; line-height:1.4;"></div>
-                  <div id="codAvailabilityNote" style="font-size: clamp(12.5px, 3.1vw, 13.5px); color: #334155; margin-top: 6px; line-height: 1.4;">
-                    <i class="fa-solid fa-circle-info" style="color: #16a34a;"></i> <strong>Cash on Delivery:</strong> Available for PIN <strong>193121</strong> (Pattan Hub). Other PINs use Prepaid Online.
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" for="notesSubject">Specific Subject</label>
+                  <input type="text" id="notesSubject" class="form-input" placeholder="Enter your subject">
+                </div>
+              </div>
+
+              <!-- Dynamic Field: Form Filling Services -->
+              <div id="formSpecificFields" style="display:none; background: #fef2f2; padding: 14px; border-radius: 8px; border: 1px solid #fecaca; margin-bottom: 14px;">
+                <h4 style="font-size: 14px; font-weight: 700; color: #991b1b; margin-bottom: 10px;">Form Filling Documentation</h4>
+                <div class="form-group">
+                  <label class="form-label" for="digitalFormType">Which Form do you want us to fill?</label>
+                  <select id="digitalFormType" class="form-input" onchange="updateChecklist()">
+                    <option value="" disabled selected>Select a Form Type...</option>
+                    <option value="Scholarship">Scholarship Form</option>
+                    <option value="JKBOSE Registration">JKBOSE Registration</option>
+                    <option value="College Admission">College Admission</option>
+                  </select>
+                </div>
+                <p style="font-size: 12px; font-weight: 600; color: #991b1b; margin-top: 10px;">Required Documents:</p>
+                <ul id="checklistItems" style="margin: 5px 0 12px 20px; color: #b91c1c; font-size: 12px;">
+                  <li>Select a form above to view required documents.</li>
+                </ul>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" for="formAttachments">Attach Documents (Images/PDFs)</label>
+                  <input type="file" id="formAttachments" multiple class="form-input" style="padding: 6px;">
+                  <p style="font-size:11px; color:#64748b; margin-top:4px;">*You can also send documents securely via WhatsApp after payment.</p>
+                </div>
+              </div>
+
+              <!-- Physical Delivery Address -->
+              <div id="addressFields" class="checkout-address-box" style="display:none;">
+                <div style="display:flex; gap:12px; margin-bottom:12px; flex-wrap:wrap;">
+                  <div style="flex:1; min-width: 180px;">
+                    <label class="form-label" for="orderCity">District / Region *</label>
+                    <select id="orderCity" class="form-input" onchange="handleCheckoutDistrictChange(this.value)">
+                      <optgroup label="── Kashmir Division (Local Hub) ──">
+                        <option value="Baramulla (Pattan/Sopore/Baramulla)" selected>Baramulla District (Pattan/Sopore/Baramulla)</option>
+                        <option value="Srinagar">Srinagar District</option>
+                        <option value="Budgam">Budgam District</option>
+                        <option value="Anantnag (Islamabad)">Anantnag District (Islamabad)</option>
+                        <option value="Pulwama">Pulwama District</option>
+                        <option value="Kupwara">Kupwara District</option>
+                        <option value="Ganderbal">Ganderbal District</option>
+                        <option value="Bandipora">Bandipora District</option>
+                        <option value="Kulgam">Kulgam District</option>
+                        <option value="Shopian">Shopian District</option>
+                      </optgroup>
+                      <optgroup label="── Jammu Division ──">
+                        <option value="Jammu">Jammu District</option>
+                        <option value="Kathua">Kathua District</option>
+                        <option value="Samba">Samba District</option>
+                        <option value="Udhampur">Udhampur District</option>
+                        <option value="Reasi">Reasi District (Katra)</option>
+                        <option value="Ramban">Ramban District (Banihal)</option>
+                        <option value="Doda">Doda District (Bhaderwah)</option>
+                        <option value="Kishtwar">Kishtwar District</option>
+                        <option value="Rajouri">Rajouri District</option>
+                        <option value="Poonch">Poonch District</option>
+                      </optgroup>
+                      <optgroup label="── Other ──">
+                        <option value="Other J&amp;K Location">Other J&amp;K Location / Express</option>
+                      </optgroup>
+                    </select>
+                  </div>
+                  <div style="flex:1; min-width: 160px;">
+                    <label class="form-label" for="orderPin">Pincode *</label>
+                    <input type="text" id="orderPin" list="orderPinDatalist" class="form-input" placeholder="6-digit pincode" maxlength="6" value="193121" oninput="clearCheckoutFieldError('orderPin'); handleKashmirPincodeLookup(this.value); updateCheckoutInvoiceTotals();">
+                    <datalist id="orderPinDatalist"></datalist>
+                    <div id="errOrderPin" class="jk-ck-field-error">Enter a valid 6-digit Pincode.</div>
                   </div>
                 </div>
-              </div>
 
-              <!-- INSTANT QUICK-SELECT TOWN & PIN PILLS -->
-              <div id="quickDistrictTownPills" style="margin-top: 4px; margin-bottom: 6px;"></div>
+                <div id="pinVerifiedBadge" style="display:none; margin-bottom:8px; font-size:12.5px; padding:7px 10px; border-radius:6px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; line-height:1.4;"></div>
+                <div id="codAvailabilityNote" style="font-size: 12.5px; color: #334155; margin-bottom: 10px; line-height: 1.4;">
+                  <i class="fa-solid fa-circle-info" style="color: #16a34a;"></i> <strong>Cash on Delivery:</strong> Available for PIN <strong>193121</strong> (Pattan Hub). Other PINs use Prepaid Online.
+                </div>
 
-              <!-- PIN CODE & AREA PICKER TRIGGER -->
-              <div style="margin-top: 2px; margin-bottom: 10px;">
-                <button type="button" class="btn-find-pincode" onclick="openDistrictPincodeSelectorModal()" 
-                        style="width: 100%; background: linear-gradient(135deg, #f0fdf4 0%, #eff6ff 100%); border: 1.5px solid #93c5fd; border-radius: 8px; padding: 7px 10px; font-size: 11.5px; font-weight: 700; color: #1e40af; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 6px; box-shadow: 0 1px 3px rgba(37,99,235,0.06);">
-                  <span style="display: flex; align-items: center; gap: 6px; text-align: left;">
-                    <i class="fa-solid fa-map-location-dot" style="font-size: 14px; color: #2563eb;"></i>
-                    <span>Don't know PIN? <strong>Tap to choose Village / Area</strong></span>
-                  </span>
-                  <span style="background: #2563eb; color: white; font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 20px;">
-                    Pick Area ▾
-                  </span>
-                </button>
-                <div id="districtPincodeQuickHint" onclick="openDistrictPincodeSelectorModal()" style="display: none; cursor: pointer; margin-top: 6px; font-size: 11px; color: #1e40af; background: #eff6ff; border: 1px dashed #93c5fd; padding: 5px 10px; border-radius: 6px; font-weight: 700; align-items: center; justify-content: space-between;">
-                  <span id="districtPincodeQuickHintText"></span>
-                  <span style="color: #2563eb; text-decoration: underline;">Open List 📍</span>
+                <!-- INSTANT QUICK-SELECT TOWN & PIN PILLS -->
+                <div id="quickDistrictTownPills" style="margin-top: 4px; margin-bottom: 8px;"></div>
+
+                <!-- PIN CODE & AREA PICKER TRIGGER -->
+                <div style="margin-bottom: 12px;">
+                  <button type="button" class="btn-find-pincode" onclick="openDistrictPincodeSelectorModal()"
+                          style="width: 100%; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 700; color: #1e40af; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                    <span style="display: flex; align-items: center; gap: 6px; text-align: left;">
+                      <i class="fa-solid fa-map-location-dot" style="font-size: 14px; color: #2874f0;"></i>
+                      <span>Don't know PIN? <strong>Choose Village / Area</strong></span>
+                    </span>
+                    <span style="background: #2874f0; color: white; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 20px;">Pick Area</span>
+                  </button>
+                  <div id="districtPincodeQuickHint" onclick="openDistrictPincodeSelectorModal()" style="display: none; cursor: pointer; margin-top: 6px; font-size: 11.5px; color: #1e40af; background: #eff6ff; border: 1px dashed #93c5fd; padding: 5px 10px; border-radius: 6px; font-weight: 700; align-items: center; justify-content: space-between;">
+                    <span id="districtPincodeQuickHintText"></span>
+                    <span style="color: #2563eb; text-decoration: underline;">Open List</span>
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" for="orderAddress">House / Mohalla / Village &amp; Landmark *</label>
+                  <input type="text" id="orderAddress" class="form-input" oninput="clearCheckoutFieldError('orderAddress'); checkAddressForKashmirArea(this.value); updateCheckoutInvoiceTotals();" placeholder="House no., mohalla / village, town &amp; landmark">
+                  <div id="errOrderAddress" class="jk-ck-field-error">Please enter your house, mohalla/village &amp; landmark.</div>
                 </div>
               </div>
 
-              <div class="form-group" style="margin-bottom:0;">
-                <label class="form-label" style="font-weight: 700;">Village / Mohalla, Street &amp; Landmark *</label>
-                <input type="text" id="orderAddress" class="form-input" oninput="checkAddressForKashmirArea(this.value); updateCheckoutInvoiceTotals();" placeholder="House no., street, village / mohalla &amp; landmark">
+              <!-- Optional Email -->
+              <div class="form-group" id="orderEmailGroup" style="margin-top: 12px; margin-bottom: 16px;">
+                <label class="form-label" for="orderEmail">Email Address <span style="font-weight: 400; color: #64748b;">(Optional — for invoice copy)</span></label>
+                <input type="email" id="orderEmail" class="form-input" placeholder="Email address (Optional)">
               </div>
-            </div>
 
-            <div class="form-group" id="orderEmailGroup" style="margin-bottom: 14px;">
-              <label class="form-label">Email Address <span style="font-weight: 400; color: #64748b;">(Optional - for invoice PDF copy)</span></label>
-              <input type="email" id="orderEmail" class="form-input" placeholder="Email address (Optional)">
-            </div>
-
-            <!-- Step 1 Primary Action -->
-            <button type="button" class="btn-primary" onclick="goToStep2()" style="width: 100%; background: #2563eb; padding: 13px; font-size: 15px; font-weight: 800; border-radius: 10px; cursor: pointer; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3); display: flex; align-items: center; justify-content: center; gap: 8px;">
-              Proceed to Order Summary <i class="fa-solid fa-arrow-right"></i>
-            </button>
-
-            <!-- WhatsApp alternative -->
-            <div style="margin-top: 10px; text-align: center;">
-              <button type="button" onclick="orderDirectlyViaWhatsApp()" style="width:100%; background:#f0fdf4; color:#166534; border:1.5px solid #86efac; border-radius:10px; padding:9px 12px; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px;">
-                <i class="fa-brands fa-whatsapp" style="font-size:16px; color:#25d366;"></i> Prefer WhatsApp? Order Cart via 1-Tap WhatsApp
+              <button type="button" class="jk-ck-cta-primary" onclick="goToStep2()">
+                Deliver Here <i class="fa-solid fa-arrow-right"></i>
               </button>
             </div>
-          </div>
+          </section>
 
           <!-- ========================================== -->
-          <!-- STEP 2: ORDER & PRICE SUMMARY (REVIEW)    -->
+          <!-- STEP 2: ORDER SUMMARY (ACCORDION)          -->
           <!-- ========================================== -->
-          <div id="step2" style="display: none;">
-            
-            <!-- Delivery Details Verification Card -->
-            <div class="checkout-review-card">
-              <div class="checkout-review-header">
-                <h4><i class="fa-solid fa-location-dot" style="color: #2563eb;"></i> Delivery &amp; Contact Details</h4>
-                <button type="button" class="btn-edit-step" onclick="backToStep1()"><i class="fa-solid fa-pen-to-square"></i> Edit</button>
+          <section class="jk-ck-step-card" id="checkoutStep2Card">
+            <div class="jk-ck-step-header">
+              <div class="jk-ck-step-title-wrap">
+                <span class="jk-ck-step-num">2</span>
+                <span class="jk-ck-step-label">Order Summary <i class="fa-solid fa-circle-check jk-ck-step-check"></i></span>
               </div>
-              <div style="display: flex; flex-direction: column; gap: 4px;">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <span id="reviewCustomerName" style="font-weight: 800; font-size: 14px; color: #0f172a;">Student Name</span>
-                  <span id="reviewCustomerPhone" style="font-size: 13px; font-weight: 700; color: #166534; display: flex; align-items: center; gap: 5px;">
-                    <i class="fa-brands fa-whatsapp" style="color: #25d366;"></i> +91 0000000000
-                  </span>
-                </div>
-                <div id="reviewCustomerAddress" style="font-size: 12.5px; color: #334155; line-height: 1.4; margin-top: 2px;">
-                  Delivery Address
-                </div>
-                <div style="background: #eff6ff; color: #1e40af; border-radius: 6px; padding: 4px 8px; font-size: 11px; font-weight: 700; margin-top: 6px; display: inline-flex; align-items: center; gap: 5px;">
-                  <i class="fa-solid fa-location-dot" style="color: #2563eb;"></i> Delivery availability and timing will be confirmed after PIN and order verification.
-                </div>
-              </div>
+              <button type="button" class="jk-ck-change-btn" onclick="goToStep2()">Change</button>
             </div>
+            <div class="jk-ck-step-summary-bar" id="jkCkStep2Summary"></div>
 
-            <!-- Item & Price Breakdown Invoice Box -->
-            <div class="invoice-box" style="margin-bottom: 14px; background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 12px 14px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin-bottom: 8px;">
-                <h4 style="font-size: 13.5px; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 6px;">
-                  <i class="fa-solid fa-receipt" style="color: #2563eb;"></i> Price Breakdown
-                </h4>
-                <span id="itemPrice" style="font-size: 13.5px; font-weight: 800; color: #0f172a;">₹0</span>
-              </div>
-              
-              <div class="invoice-row" style="font-size: 13px; margin-bottom: 4px;">
+            <div id="step2" class="jk-ck-step-body" style="display: none;">
+              <!-- Live Interactive Item Rows -->
+              <div id="checkoutStep2Items" class="jk-ck-items-list"></div>
+
+              <!-- Compact Delivery Verification Strip -->
+              <div style="background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-size: 12.5px; color: #374151; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                 <div>
-                  <span id="reviewItemName" style="font-weight: 700; color: #1e293b; display: block;">Items in Cart</span>
-                  <span id="itemName" style="display: none;">Items in Cart</span>
-                  <div id="reviewItemSubDetails" style="font-size: 11.5px; color: #64748b; margin-top: 1px;"></div>
+                  <strong id="reviewCustomerName">Student Name</strong> &bull;
+                  <span id="reviewCustomerPhone">+91 0000000000</span>
+                  <div id="reviewCustomerAddress" style="font-size: 12px; color: #6b7280; margin-top: 2px;">Delivery Address</div>
                 </div>
+                <button type="button" class="btn-edit-step" onclick="backToStep1()" style="font-size: 12px; font-weight: 700; color: #2874f0; background: none; border: none; cursor: pointer;">Edit Address</button>
               </div>
 
-              <div class="invoice-row" style="font-size: 12.5px; margin-bottom: 4px; display: flex; justify-content: space-between;">
-                <span style="color: #475569;"><i class="fa-solid fa-truck"></i> Delivery / Shipping Fee:</span>
-                <span style="color: #16a34a; font-weight: 700;" id="invoiceDeliveryFee">FREE (₹0)</span>
+              <!-- Hidden/synced invoice fields for existing JS compatibility -->
+              <div style="display: none;" aria-hidden="true">
+                <span id="itemPrice">₹0</span>
+                <span id="reviewItemName">Item Name</span>
+                <span id="itemName">Item Name</span>
+                <div id="reviewItemSubDetails"></div>
+                <span id="invoiceDeliveryFee">FREE (₹0)</span>
+                <span id="invoicePlatformFee">₹5</span>
+                <div id="invoiceRepeatDiscountRow"><span id="invoiceRepeatDiscountAmount">-₹20</span></div>
+                <div id="invoiceAutoDiscountRow"><span id="invoiceAutoDiscountAmount">-₹100</span></div>
+                <span id="totalPrice">₹0</span>
               </div>
 
-              <div class="invoice-row" style="font-size: 12.5px; color: #475569; margin-bottom: 4px; display: flex; justify-content: space-between;">
-                <span><i class="fa-solid fa-shield-check"></i> Platform &amp; Handling:</span>
-                <span id="invoicePlatformFee" style="font-weight: 700; color: #334155;">₹5</span>
-              </div>
-
-              <div class="invoice-row" id="invoiceRepeatDiscountRow" style="display: none; color: #16a34a; font-weight: 800; font-size: 12px; margin-bottom: 4px; justify-content: space-between;">
-                <span>🎓 Repeat Student Discount:</span>
-                <span id="invoiceRepeatDiscountAmount">-₹20</span>
-              </div>
-
-              <div class="invoice-row" id="invoiceAutoDiscountRow" style="display: none; color: #16a34a; font-weight: 800; font-size: 12.5px; margin-bottom: 4px; justify-content: space-between; background: #ecfdf5; padding: 4px 8px; border-radius: 4px; border: 1px dashed #86efac;">
-                <span>🎁 Mega Offer (₹3,499+ Shopping):</span>
-                <span id="invoiceAutoDiscountAmount">-₹100</span>
-              </div>
-
-              <div class="invoice-total" style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1;">
-                <span style="font-size: 13.5px; font-weight: 800; color: #334155;">Total Payable Amount:</span>
-                <span id="totalPrice" style="font-size: 21px; font-weight: 900; color: #16a34a;">₹0</span>
-              </div>
-            </div>
-
-            <!-- Guarantee Note -->
-            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; font-size: 11.5px; color: #166534; display: flex; align-items: center; gap: 8px;">
-              <i class="fa-solid fa-shield-halved" style="color: #16a34a; font-size: 16px;"></i>
-              <span>Review your order details. In the next step, select Cash on Delivery or Online Payment.</span>
-            </div>
-
-            <!-- Step 2 Actions -->
-            <div class="step-actions">
-              <button type="button" class="btn-secondary" onclick="backToStep1()" style="width: 38%;">
-                <i class="fa-solid fa-arrow-left"></i> Edit Details
-              </button>
-              <button type="button" class="btn-primary" onclick="goToStep3()" style="flex: 1; background: #2563eb; padding: 13px; font-size: 15px; font-weight: 800; border-radius: 10px; cursor: pointer; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3); display: flex; align-items: center; justify-content: center; gap: 8px;">
-                Continue to Payment <i class="fa-solid fa-arrow-right"></i>
+              <button type="button" class="jk-ck-cta-primary" onclick="goToStep3()">
+                Continue <i class="fa-solid fa-arrow-right"></i>
               </button>
             </div>
-          </div>
+          </section>
 
           <!-- ========================================== -->
-          <!-- STEP 3: PAYMENT METHOD & CONFIRMATION      -->
+          <!-- STEP 3: PAYMENT OPTIONS (ACCORDION)        -->
           <!-- ========================================== -->
-          <div id="step3" style="display: none;">
+          <section class="jk-ck-step-card" id="checkoutStep3Card">
+            <div class="jk-ck-step-header">
+              <div class="jk-ck-step-title-wrap">
+                <span class="jk-ck-step-num">3</span>
+                <span class="jk-ck-step-label">Payment Options</span>
+              </div>
+            </div>
 
-            <!-- Payment Method Choice Card -->
-            <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 12px; margin-bottom: 14px;">
-              <h4 style="font-size: 13px; font-weight: 800; color: #1e293b; margin: 0 0 8px 0; display: flex; align-items: center; gap: 6px;">
-                <i class="fa-solid fa-wallet" style="color: #16a34a;"></i> Select Payment Option:
-              </h4>
-              
-              <!-- COD Option (Default & Recommended for PIN 193121) -->
+            <div id="step3" class="jk-ck-step-body" style="display: none;">
+              <!-- 1. Cash on Delivery -->
               <label class="pay-method-card selected-cod" id="payMethodCodLabel" onclick="handleCodOptionClick(event)">
                 <input type="radio" name="paymentMethod" value="cod" checked onchange="togglePaymentMethod('cod')">
                 <div class="pay-method-info">
-                  <strong style="color: #166534;"><i class="fa-solid fa-hand-holding-dollar"></i> Cash on Delivery (Pay at Doorstep)</strong>
-                  <p id="payMethodCodDesc">Inspect your parcel before paying cash or scanning UPI</p>
+                  <strong style="color: #166534;"><i class="fa-solid fa-hand-holding-dollar"></i> Cash on Delivery (Pay on Delivery)</strong>
+                  <p id="payMethodCodDesc">Pay cash or scan UPI at your doorstep after inspecting your parcel</p>
                 </div>
                 <div class="pay-method-badge-wrap">
-                  <span id="payMethodCodBadge" style="background: #dcfce7; color: #16a34a; font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 4px; white-space: nowrap;">COD</span>
+                  <span id="payMethodCodBadge" style="background: #dcfce7; color: #15803d; font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 4px; white-space: nowrap;">COD</span>
                 </div>
               </label>
 
-              <!-- Online Payment Option -->
+              <!-- 2. UPI / Online Payment -->
               <label class="pay-method-card" id="payMethodOnlineLabel">
                 <input type="radio" name="paymentMethod" value="online" onchange="togglePaymentMethod('online')">
                 <div class="pay-method-info">
-                  <strong style="color: #1e293b;">Online Payment (UPI / QR / Cards / NetBanking)</strong>
-                  <p id="payMethodOnlineDesc">Instant confirmation &amp; priority fast dispatch</p>
+                  <strong style="color: #111827;">UPI (GPay / PhonePe / Paytm) &amp; Cards</strong>
+                  <p id="payMethodOnlineDesc">Instant payment confirmation &amp; priority dispatch across J&amp;K</p>
                 </div>
                 <div class="pay-method-badge-wrap">
                   <span id="payMethodOnlineBadge" style="background: #dcfce7; color: #15803d; font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 4px; white-space: nowrap;">₹0 Extra</span>
-                  <img src="https://upload.wikimedia.org/wikipedia/commons/e/e1/UPI-Logo-vector.svg" alt="UPI" style="height:12px;">
+                  <img src="images/upi-logo.svg" alt="UPI" style="height:12px;">
                 </div>
               </label>
 
+              <!-- 3. Quick WhatsApp Checkout -->
+              <div class="pay-method-card" onclick="orderDirectlyViaWhatsApp()" style="border-style: dashed; border-color: #86efac; background: #f0fdf4;">
+                <i class="fa-brands fa-whatsapp" style="font-size: 20px; color: #16a34a; flex-shrink: 0;"></i>
+                <div class="pay-method-info">
+                  <strong style="color: #166534;">Quick WhatsApp Checkout</strong>
+                  <p style="color: #15803d;">Send your pre-filled order directly to JK Study Hub on WhatsApp</p>
+                </div>
+                <div class="pay-method-badge-wrap">
+                  <span style="background: #16a34a; color: #ffffff; font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px; white-space: nowrap;">1-Tap Send</span>
+                </div>
+              </div>
+
               <!-- Payment Breakdown Notice in Step 3 -->
-              <div id="step3PaymentBreakdownNotice" style="margin-top: 8px; padding: 8px 10px; background: white; border: 1px dashed #cbd5e1; border-radius: 8px; font-size: 11.5px; display: flex; justify-content: space-between; align-items: center;">
+              <div id="step3PaymentBreakdownNotice" style="margin: 10px 0 12px; padding: 8px 12px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; font-size: 12px; display: flex; justify-content: space-between; align-items: center;">
                 <span id="step3BreakdownLabel" style="color: #475569;">Doorstep Cash Handling Fee:</span>
                 <span id="step3BreakdownAmount" style="font-weight: 800; color: #166534;">FREE (₹0)</span>
               </div>
-            </div>
 
-            <!-- REPEAT STUDENT REWARD (ONE-TIME 20% DISCOUNT) -->
-            <div class="repeat-student-reward-card" style="background: #f8fafc; border: 1.5px dashed #cbd5e1; border-radius: 10px; padding: 10px 12px; margin-bottom: 14px;">
-              <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; user-select: none;">
-                <input type="checkbox" id="haveOrderedBeforeCheck" onchange="toggleRepeatCustomerReward(this.checked)" style="width: 17px; height: 17px; accent-color: #2563eb; cursor: pointer; margin-top: 2px;">
-                <div style="flex: 1;">
-                  <span style="font-size: 12.5px; font-weight: 800; color: #1e293b;">
-                    🎓 Have you ordered from JK Study Hub before?
+              <!-- REPEAT STUDENT REWARD -->
+              <div class="repeat-student-reward-card" style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px;">
+                <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; user-select: none;">
+                  <input type="checkbox" id="haveOrderedBeforeCheck" onchange="toggleRepeatCustomerReward(this.checked)" style="width: 17px; height: 17px; accent-color: #2874f0; cursor: pointer; margin-top: 2px;">
+                  <div style="flex: 1;">
+                    <span style="font-size: 12.5px; font-weight: 700; color: #1e293b;">
+                      Have you ordered from JK Study Hub before?
+                    </span>
+                    <p style="font-size: 11px; color: #64748b; margin: 1px 0 0; line-height: 1.3;">
+                      Claim your verified <strong>₹20 Repeat Student Discount</strong>.
+                    </p>
+                  </div>
+                </label>
+
+                <div id="repeatCustomerFormFields" style="display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1;">
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 120px;">
+                      <label style="font-size: 10.5px; font-weight: 700; color: #475569; display: block; margin-bottom: 2px;">Previous Order ID *</label>
+                      <input type="text" id="repeatPrevOrderId" placeholder="e.g. OD179163" class="form-input" style="font-size: 12px; padding: 6px 8px; text-transform: uppercase;">
+                    </div>
+                    <div style="flex: 1; min-width: 120px;">
+                      <label style="font-size: 10.5px; font-weight: 700; color: #475569; display: block; margin-bottom: 2px;">Coupon Code *</label>
+                      <input type="text" id="repeatCouponCode" placeholder="e.g. STUDENT20" class="form-input" style="font-size: 12px; padding: 6px 8px; text-transform: uppercase;">
+                    </div>
+                  </div>
+                  <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+                    <button type="button" id="btnApplyRepeatCoupon" onclick="verifyAndApplyRepeatDiscount()" class="btn-primary" style="padding: 6px 12px; font-size: 11.5px; font-weight: 700; border-radius: 6px; cursor: pointer; width: auto;">
+                      <i class="fa-solid fa-check-circle"></i> Verify &amp; Apply ₹20 Off
+                    </button>
+                    <div id="repeatCouponMessage" style="font-size: 11px; font-weight: 700; display: none;"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Final Amount Payable Strip -->
+              <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <span style="font-size: 12px; font-weight: 700; color: #166534; display: block;">Total Payable:</span>
+                  <span id="payStepTotalSubtext" style="font-size: 11px; color: #15803d;">Free delivery &bull; No advance risk</span>
+                </div>
+                <span id="payStepTotalBadge" style="font-size: 20px; font-weight: 900; color: #15803d; font-variant-numeric: tabular-nums;">₹0</span>
+              </div>
+
+              <!-- Mandatory Terms Agreement Checkbox -->
+              <div style="background: #ffffff; border: 1px solid #d1d5db; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px;">
+                <label style="display: flex; align-items: flex-start; gap: 9px; cursor: pointer; user-select: none; font-size: 11.5px; color: #334155; line-height: 1.45;">
+                  <input type="checkbox" id="checkoutTermsAgreementCheck" required style="width: 16px; height: 16px; accent-color: #2874f0; cursor: pointer; margin-top: 2px;">
+                  <span>
+                    I agree to the <a href="terms.html" target="_blank" style="color: #2874f0; font-weight: 700; text-decoration: underline;">Terms &amp; Conditions</a>, <a href="privacy.html" target="_blank" style="color: #2874f0; font-weight: 700; text-decoration: underline;">Privacy Policy</a>, and acknowledge that customized/engraved items cannot be cancelled once production begins.
                   </span>
-                  <p style="font-size: 11px; color: #64748b; margin: 1px 0 0; line-height: 1.3;">
-                    Tick this box to claim your verified <strong>₹20 Repeat Student Discount</strong>.
-                  </p>
-                </div>
-              </label>
-
-              <!-- Expandable Verification Box -->
-              <div id="repeatCustomerFormFields" style="display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1;">
-                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                  <div style="flex: 1; min-width: 120px;">
-                    <label style="font-size: 10.5px; font-weight: 700; color: #475569; display: block; margin-bottom: 2px;">Previous Order ID <span style="font-size: 9.5px; color:#64748b; font-weight:500;">(Optional for friends)</span></label>
-                    <input type="text" id="repeatPrevOrderId" placeholder="e.g. JK-WA-1001" class="form-input" style="font-size: 12px; padding: 6px 8px; text-transform: uppercase;">
-                  </div>
-                  <div style="flex: 1; min-width: 120px;">
-                    <label style="font-size: 10.5px; font-weight: 700; color: #475569; display: block; margin-bottom: 2px;">Coupon / Referral Code *</label>
-                    <input type="text" id="repeatCouponCode" placeholder="e.g. HARISBHAT40 or HARIS50" class="form-input" style="font-size: 12px; padding: 6px 8px; text-transform: uppercase;">
-                  </div>
-                </div>
-                <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
-                  <button type="button" id="btnApplyRepeatCoupon" onclick="verifyAndApplyRepeatDiscount()" class="btn-primary" style="padding: 6px 14px; font-size: 11.5px; font-weight: 700; border-radius: 6px; cursor: pointer; width: auto;">
-                    <i class="fa-solid fa-check-circle"></i> Verify &amp; Apply Discount
-                  </button>
-                  <div id="repeatCouponMessage" style="font-size: 11px; font-weight: 700; display: none;"></div>
-                </div>
+                </label>
               </div>
-            </div>
 
-            <!-- Total Amount to Pay Badge -->
-            <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;">
-              <div>
-                <span style="font-size: 12px; font-weight: 700; color: #166534; display: block;">Final Amount Payable:</span>
-                <span id="payStepTotalSubtext" style="font-size: 11px; color: #15803d;">Free delivery &bull; No advance risk</span>
-              </div>
-              <span id="payStepTotalBadge" style="font-size: 22px; font-weight: 900; color: #16a34a;">₹0</span>
-            </div>
-
-            <!-- Mandatory Terms Agreement Checkbox (Anti-Dispute Compliance) -->
-            <div style="background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px;">
-              <label style="display: flex; align-items: flex-start; gap: 9px; cursor: pointer; user-select: none; font-size: 11.5px; color: #334155; line-height: 1.45;">
-                <input type="checkbox" id="checkoutTermsAgreementCheck" required style="width: 16px; height: 16px; accent-color: #2563eb; cursor: pointer; margin-top: 2px;">
-                <span>
-                  I agree to the <a href="terms.html" target="_blank" style="color: #2563eb; font-weight: 700; text-decoration: underline;">Terms &amp; Conditions</a>, <a href="privacy.html" target="_blank" style="color: #2563eb; font-weight: 700; text-decoration: underline;">Privacy Policy</a>, and acknowledge that customized/engraved items cannot be cancelled or returned once production begins post-approval.
-                </span>
-              </label>
-            </div>
-
-            <!-- Confirm Order Button -->
-            <button type="button" id="submitOrderBtn" class="btn-primary" onclick="handlePaymentSubmit()" style="width: 100%; background: #16a34a; padding: 14px; font-size: 15.5px; font-weight: 800; border-radius: 10px; cursor: pointer; box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35); display: flex; align-items: center; justify-content: center; gap: 8px;">
-              <i class="fa-solid fa-hand-holding-dollar"></i> Confirm Order (Cash on Delivery)
-            </button>
-
-            <!-- 1-Tap Order via WhatsApp -->
-            <div style="margin-top: 10px; text-align: center;">
-              <button type="button" onclick="orderDirectlyViaWhatsApp()" style="width:100%; background:#f0fdf4; color:#166534; border:1.5px solid #86efac; border-radius:10px; padding:9px 12px; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px;">
-                <i class="fa-brands fa-whatsapp" style="font-size:16px; color:#25d366;"></i> Prefer WhatsApp? Order via 1-Tap WhatsApp
+              <!-- Place Order Button -->
+              <button type="button" id="submitOrderBtn" class="jk-ck-cta-primary" onclick="handlePaymentSubmit()">
+                <i class="fa-solid fa-lock"></i> Place Order
               </button>
+
+              <p id="checkoutFooterNote" style="text-align: center; font-size: 11.5px; color: #15803d; margin: 10px 0 0; font-weight: 600;">
+                <i class="fa-solid fa-shield-halved"></i> 100% Genuine Books &bull; Easy 3-Day Replacement
+              </p>
             </div>
-
-            <!-- Back to Step 2 Button -->
-            <button type="button" class="btn-secondary" onclick="backToStep2()" style="width: 100%; margin-top: 10px;">
-              <i class="fa-solid fa-arrow-left"></i> Back to Order Summary
-            </button>
-
-            <!-- Doorstep Guarantee Note -->
-            <p id="checkoutFooterNote" style="text-align: center; font-size: 11.5px; color: #166534; margin: 10px 0 0; font-weight: 600;">
-              <i class="fa-solid fa-shield-halved" style="color: #16a34a;"></i> 100% Genuine Books &bull; Inspect at doorstep before paying
-            </p>
-
-          </div>
-
+          </section>
         </form>
       </div>
 
+      <!-- RIGHT COLUMN: STICKY PRICE DETAILS CARD -->
+      <aside class="checkout-page-summary" aria-labelledby="checkoutPageSummaryTitle">
+        <div class="jk-ck-price-header" id="checkoutPageSummaryTitle">Price Details</div>
+        <div class="jk-ck-price-body">
+          <div id="checkoutPageSummaryItems" class="checkout-page-summary-items" style="display:none;"></div>
+          <div class="checkout-page-totals" aria-live="polite">
+            <div class="checkout-page-total-row">
+              <span id="jkCkPriceCountLabel">Price (1 item)</span>
+              <strong id="checkoutPageSubtotal">₹0</strong>
+            </div>
+            <div class="checkout-page-total-row" id="checkoutPageDiscountRow" style="display: none;" hidden>
+              <span>Discount</span>
+              <strong id="checkoutPageDiscount" class="jk-ck-green-val">−₹0</strong>
+            </div>
+            <div class="checkout-page-total-row">
+              <span>Delivery Charges</span>
+              <strong id="checkoutPageDelivery" class="jk-ck-green-val">FREE</strong>
+            </div>
+            <div class="checkout-page-total-row">
+              <span>Platform Fee</span>
+              <strong>₹5</strong>
+            </div>
+            <div class="checkout-page-total-row" id="checkoutPageCodFeeRow" style="display: none;" hidden>
+              <span>Cash on Delivery Fee</span>
+              <strong id="checkoutPageCodFee">₹0</strong>
+            </div>
+            <div class="checkout-page-total-row">
+              <span>Payment Method</span>
+              <strong id="checkoutPagePayment">Cash on Delivery</strong>
+            </div>
+            <div class="checkout-page-total-row checkout-page-grand-total">
+              <span>Total Amount</span>
+              <strong id="checkoutPageTotal">₹0</strong>
+            </div>
+          </div>
+
+          <div id="jkCkSavingsBanner" class="jk-ck-savings-banner" style="display: none;">
+            <i class="fa-solid fa-tag"></i>
+            <span id="jkCkSavingsText">You will save ₹0 on this order</span>
+          </div>
+
+          <div class="jk-ck-trust-strip">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>Genuine Books &bull; Easy 3-Day Replacement &bull; Fast Kashmir Delivery</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Mobile Sticky Bottom Bar -->
+    <div class="jk-ck-mobile-bar" id="jkCkMobileBar">
+      <div class="jk-ck-mobile-total">
+        <span>Total Payable</span>
+        <strong id="jkCkMobileTotalVal">₹0</strong>
+      </div>
+      <button type="button" class="jk-ck-mobile-bar-btn" id="jkCkMobileActionBtn" onclick="triggerMobileCheckoutAction()">
+        Deliver Here
+      </button>
     </div>
   </div>
 
@@ -1143,8 +1169,8 @@
   </script>
 
   <!-- Real-Time Visitor Analytics Tracker -->
-  <script src="analytics.js?v=202612041149"></script>
-  <script src="store.js?v=202612041149"></script>
+  <script src="analytics.js?v=202612041206"></script>
+  <script src="store.js?v=202612041206"></script>
   <!-- PWA Service Worker Registration & Live Updates -->
   <script>
     if ('serviceWorker' in navigator) {

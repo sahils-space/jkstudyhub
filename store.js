@@ -5451,6 +5451,7 @@ function setupCheckoutModal(name, price, category, paymentMode) {
   togglePaymentMethod(codAllowed ? 'cod' : 'online');
 
   goToCheckoutStep(1);
+  if (typeof loadSavedCheckoutAddressCard === 'function') loadSavedCheckoutAddressCard();
 
   const notesFields = document.getElementById('notesSpecificFields');
   const formFields = document.getElementById('formSpecificFields');
@@ -6142,28 +6143,37 @@ function updateCheckoutInvoiceTotals() {
 
 function updateCheckoutPageSummary(deliveryInfo, discount, total, codFee) {
   const itemsContainer = document.getElementById('checkoutPageSummaryItems');
-  if (!itemsContainer) return;
   const items = isCartCheckoutSession
     ? getCart().map(item => ({
         name: item.name,
         quantity: parseInt(item.qty, 10) || 1,
-        amount: Number(item.price) * (parseInt(item.qty, 10) || 1)
+        amount: Number(item.price) * (parseInt(item.qty, 10) || 1),
+        regularAmount: (Number(item.comboRegularPrice) > Number(item.price) ? Number(item.comboRegularPrice) : Number(item.price)) * (parseInt(item.qty, 10) || 1)
       }))
-    : [{ name: currentCheckoutProduct, quantity: 1, amount: Number(currentCheckoutPrice) }];
+    : [{ name: currentCheckoutProduct, quantity: 1, amount: Number(currentCheckoutPrice), regularAmount: Number(currentCheckoutPrice) }];
 
-  itemsContainer.replaceChildren();
-  items.forEach(item => {
-    const row = document.createElement('div');
-    row.className = 'checkout-page-summary-item';
-    const name = document.createElement('span');
-    name.textContent = item.quantity > 1 ? `${item.name} × ${item.quantity}` : item.name;
-    const amount = document.createElement('strong');
-    amount.textContent = `₹${item.amount}`;
-    row.append(name, amount);
-    itemsContainer.appendChild(row);
-  });
+  if (itemsContainer) {
+    itemsContainer.replaceChildren();
+    items.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'checkout-page-summary-item';
+      const name = document.createElement('span');
+      name.textContent = item.quantity > 1 ? `${item.name} × ${item.quantity}` : item.name;
+      const amount = document.createElement('strong');
+      amount.textContent = `₹${item.amount}`;
+      row.append(name, amount);
+      itemsContainer.appendChild(row);
+    });
+  }
 
   const subtotal = items.reduce((sum, item) => sum + item.amount, 0);
+  const totalQty = items.reduce((sum, item) => sum + item.quantity, 0);
+  const mrpSavings = items.reduce((sum, item) => sum + Math.max(0, item.regularAmount - item.amount), 0);
+  const totalSavings = (Number(discount) || 0) + mrpSavings;
+
+  const countLabel = document.getElementById('jkCkPriceCountLabel');
+  if (countLabel) countLabel.textContent = `Price (${totalQty} ${totalQty === 1 ? 'item' : 'items'})`;
+
   const subtotalEl = document.getElementById('checkoutPageSubtotal');
   const discountRow = document.getElementById('checkoutPageDiscountRow');
   const discountEl = document.getElementById('checkoutPageDiscount');
@@ -6172,21 +6182,275 @@ function updateCheckoutPageSummary(deliveryInfo, discount, total, codFee) {
   const codFeeEl = document.getElementById('checkoutPageCodFee');
   const paymentEl = document.getElementById('checkoutPagePayment');
   const totalEl = document.getElementById('checkoutPageTotal');
+  const savingsBanner = document.getElementById('jkCkSavingsBanner');
+  const savingsText = document.getElementById('jkCkSavingsText');
+  const mobileTotalVal = document.getElementById('jkCkMobileTotalVal');
+
   if (subtotalEl) subtotalEl.textContent = `₹${subtotal}`;
   if (discountRow) {
     discountRow.hidden = discount <= 0;
     discountRow.style.display = discount <= 0 ? 'none' : 'flex';
   }
   if (discountEl) discountEl.textContent = `−₹${discount}`;
-  if (deliveryEl) deliveryEl.textContent = deliveryInfo.fee === 0 ? 'FREE' : `₹${deliveryInfo.fee}`;
+  if (deliveryEl) {
+    deliveryEl.textContent = deliveryInfo.fee === 0 ? 'FREE' : `₹${deliveryInfo.fee}`;
+    deliveryEl.className = deliveryInfo.fee === 0 ? 'jk-ck-green-val' : '';
+  }
   if (codFeeRow) {
     codFeeRow.hidden = codFee <= 0;
     codFeeRow.style.display = codFee <= 0 ? 'none' : 'flex';
   }
   if (codFeeEl) codFeeEl.textContent = `₹${codFee}`;
   const selectedPayment = document.querySelector('input[name="paymentMethod"]:checked')?.value;
-  if (paymentEl) paymentEl.textContent = selectedPayment === 'online' ? 'Online payment' : 'Cash on Delivery';
+  if (paymentEl) paymentEl.textContent = selectedPayment === 'online' ? 'UPI / Online' : 'Cash on Delivery';
   if (totalEl) totalEl.textContent = `₹${total}`;
+  if (mobileTotalVal) mobileTotalVal.textContent = `₹${total}`;
+
+  const submitOrderBtn = document.getElementById('submitOrderBtn');
+  if (submitOrderBtn) {
+    submitOrderBtn.innerHTML = selectedPayment === 'online'
+      ? `<i class="fa-solid fa-lock"></i> Proceed to Pay Online • ₹${total}`
+      : `<i class="fa-solid fa-hand-holding-dollar"></i> Place Order (Cash on Delivery) • ₹${total}`;
+  }
+
+  if (savingsBanner && savingsText) {
+    if (totalSavings > 0) {
+      savingsBanner.style.display = 'flex';
+      savingsText.textContent = `You will save ₹${totalSavings} on this order`;
+    } else {
+      savingsBanner.style.display = 'none';
+    }
+  }
+
+  renderCheckoutStep2Items();
+}
+
+function renderCheckoutStep2Items() {
+  const container = document.getElementById('checkoutStep2Items');
+  if (!container) return;
+  const deliveryInfo = typeof getCheckoutDeliveryInfo === 'function' ? getCheckoutDeliveryInfo() : { fee: 0 };
+  const etaText = deliveryInfo.fee === 0 ? 'Free Delivery across Kashmir' : 'Fast Delivery across J&K';
+
+  if (isCartCheckoutSession) {
+    const cart = getCart();
+    container.replaceChildren();
+    cart.forEach((item, index) => {
+      const qty = parseInt(item.qty, 10) || 1;
+      const unitPrice = Number(item.price) || 0;
+      const mrp = Number(item.comboRegularPrice) > unitPrice ? Number(item.comboRegularPrice) : 0;
+
+      const row = document.createElement('div');
+      row.className = 'jk-ck-item-row';
+
+      const img = document.createElement('img');
+      img.className = 'jk-ck-item-thumb';
+      img.src = item.image || item.img || 'images/icon.svg';
+      img.alt = item.name || 'Product';
+
+      const info = document.createElement('div');
+      info.className = 'jk-ck-item-info';
+
+      const title = document.createElement('h4');
+      title.className = 'jk-ck-item-title';
+      title.textContent = item.name || 'Store Item';
+
+      const eta = document.createElement('div');
+      eta.className = 'jk-ck-item-eta';
+      eta.innerHTML = `<i class="fa-solid fa-truck-fast"></i> ${etaText}`;
+
+      const priceRow = document.createElement('div');
+      priceRow.className = 'jk-ck-item-price-row';
+      const priceSpan = document.createElement('span');
+      priceSpan.className = 'jk-ck-item-price';
+      priceSpan.textContent = `₹${unitPrice}`;
+      priceRow.appendChild(priceSpan);
+      if (mrp > 0) {
+        const mrpSpan = document.createElement('span');
+        mrpSpan.className = 'jk-ck-item-mrp';
+        mrpSpan.textContent = `₹${mrp}`;
+        priceRow.appendChild(mrpSpan);
+      }
+
+      const actions = document.createElement('div');
+      actions.className = 'jk-ck-item-actions';
+
+      const stepper = document.createElement('div');
+      stepper.className = 'jk-ck-qty-stepper';
+      const minusBtn = document.createElement('button');
+      minusBtn.type = 'button';
+      minusBtn.className = 'jk-ck-qty-btn';
+      minusBtn.textContent = '−';
+      minusBtn.setAttribute('aria-label', `Decrease quantity of ${item.name}`);
+      minusBtn.onclick = () => updateCheckoutItemQty(index, -1);
+
+      const qtyVal = document.createElement('span');
+      qtyVal.className = 'jk-ck-qty-val';
+      qtyVal.textContent = String(qty);
+
+      const plusBtn = document.createElement('button');
+      plusBtn.type = 'button';
+      plusBtn.className = 'jk-ck-qty-btn';
+      plusBtn.textContent = '+';
+      plusBtn.setAttribute('aria-label', `Increase quantity of ${item.name}`);
+      plusBtn.onclick = () => updateCheckoutItemQty(index, 1);
+
+      stepper.append(minusBtn, qtyVal, plusBtn);
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'jk-ck-remove-btn';
+      removeBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i> Remove';
+      removeBtn.onclick = () => removeCheckoutItem(index);
+
+      actions.append(stepper, removeBtn);
+      info.append(title, eta, priceRow, actions);
+
+      const lineTotal = document.createElement('div');
+      lineTotal.className = 'jk-ck-item-line-total';
+      lineTotal.textContent = `₹${unitPrice * qty}`;
+
+      row.append(img, info, lineTotal);
+      container.appendChild(row);
+    });
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="jk-ck-item-row">
+      <img class="jk-ck-item-thumb" src="images/icon.svg" alt="Order item">
+      <div class="jk-ck-item-info">
+        <h4 class="jk-ck-item-title">${safeEscape(currentCheckoutProduct || 'Order Item')}</h4>
+        <div class="jk-ck-item-eta"><i class="fa-solid fa-truck-fast"></i> ${etaText}</div>
+        <div class="jk-ck-item-price-row">
+          <span class="jk-ck-item-price">₹${Number(currentCheckoutPrice) || 0}</span>
+        </div>
+      </div>
+      <div class="jk-ck-item-line-total">₹${Number(currentCheckoutPrice) || 0}</div>
+    </div>
+  `;
+}
+
+function updateCheckoutItemQty(index, delta) {
+  const cart = getCart();
+  if (!cart[index]) return;
+  const nextQty = (parseInt(cart[index].qty, 10) || 1) + delta;
+  if (nextQty <= 0) {
+    removeCheckoutItem(index);
+    return;
+  }
+  cart[index].qty = nextQty;
+  saveCart(cart);
+  syncCartStateIntoCheckout(cart);
+}
+
+function removeCheckoutItem(index) {
+  const cart = getCart();
+  if (!cart[index]) return;
+  cart.splice(index, 1);
+  saveCart(cart);
+  if (!cart.length) {
+    closeCheckout();
+    return;
+  }
+  syncCartStateIntoCheckout(cart);
+}
+
+function syncCartStateIntoCheckout(cart) {
+  let total = 0;
+  const names = [];
+  cart.forEach(item => {
+    const q = parseInt(item.qty, 10) || 1;
+    total += Number(item.price) * q;
+    names.push(`${item.name} (x${q})`);
+  });
+  currentCheckoutPrice = total;
+  currentCheckoutProduct = `Cart Order [${names.join(', ')}]`;
+  updateCheckoutReviewData();
+  updateCheckoutInvoiceTotals();
+}
+
+const JK_SAVED_ADDRESS_KEY = 'jk_saved_checkout_address_v1';
+
+function saveCheckoutAddressToStorage() {
+  try {
+    const payload = {
+      name: (document.getElementById('orderName')?.value || '').trim(),
+      phone: (document.getElementById('orderPhone')?.value || '').trim(),
+      city: document.getElementById('orderCity')?.value || '',
+      pin: (document.getElementById('orderPin')?.value || '').trim(),
+      address: (document.getElementById('orderAddress')?.value || '').trim(),
+      email: (document.getElementById('orderEmail')?.value || '').trim()
+    };
+    if (payload.name && payload.phone && payload.address) {
+      localStorage.setItem(JK_SAVED_ADDRESS_KEY, JSON.stringify(payload));
+    }
+  } catch (e) { /* ignore storage errors */ }
+}
+
+function loadSavedCheckoutAddressCard() {
+  const box = document.getElementById('jkCkSavedAddressBox');
+  if (!box) return;
+  try {
+    const saved = JSON.parse(localStorage.getItem(JK_SAVED_ADDRESS_KEY) || 'null');
+    if (!saved || !saved.name || !saved.phone || !saved.address) {
+      box.style.display = 'none';
+      return;
+    }
+    box.style.display = 'flex';
+    box.innerHTML = `
+      <div class="jk-ck-saved-addr-meta">
+        <div style="font-size:11px;font-weight:800;color:#2874f0;text-transform:uppercase;margin-bottom:3px;">Saved Delivery Address</div>
+        <strong>${safeEscape(saved.name)}</strong> &bull; ${safeEscape(saved.phone)}<br>
+        <span style="color:#4b5563;">${safeEscape(saved.address)}, ${safeEscape(saved.city || '')} - <strong>${safeEscape(saved.pin || '')}</strong></span>
+      </div>
+      <div class="jk-ck-saved-addr-actions">
+        <button type="button" class="jk-ck-btn-use-saved" onclick="applySavedCheckoutAddress()">Deliver Here</button>
+      </div>
+    `;
+  } catch (e) {
+    box.style.display = 'none';
+  }
+}
+
+function applySavedCheckoutAddress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(JK_SAVED_ADDRESS_KEY) || 'null');
+    if (!saved) return;
+    if (document.getElementById('orderName')) document.getElementById('orderName').value = saved.name || '';
+    if (document.getElementById('orderPhone')) document.getElementById('orderPhone').value = saved.phone || '';
+    if (document.getElementById('orderCity') && saved.city) document.getElementById('orderCity').value = saved.city;
+    if (document.getElementById('orderPin') && saved.pin) {
+      document.getElementById('orderPin').value = saved.pin;
+      if (typeof handleKashmirPincodeLookup === 'function') handleKashmirPincodeLookup(saved.pin);
+    }
+    if (document.getElementById('orderAddress')) document.getElementById('orderAddress').value = saved.address || '';
+    if (document.getElementById('orderEmail') && saved.email) document.getElementById('orderEmail').value = saved.email;
+    updateCheckoutInvoiceTotals();
+    goToStep2();
+  } catch (e) { /* ignore */ }
+}
+
+function setCheckoutFieldError(inputId, errId, show) {
+  const input = document.getElementById(inputId);
+  const err = document.getElementById(errId);
+  if (input) input.classList.toggle('jk-ck-invalid', Boolean(show));
+  if (err) err.classList.toggle('visible', Boolean(show));
+}
+
+function clearCheckoutFieldError(inputId) {
+  const map = {
+    orderName: 'errOrderName',
+    orderPhone: 'errOrderPhone',
+    orderPin: 'errOrderPin',
+    orderAddress: 'errOrderAddress'
+  };
+  setCheckoutFieldError(inputId, map[inputId], false);
+}
+
+function triggerMobileCheckoutAction() {
+  if (currentCheckoutStep === 1) goToStep2();
+  else if (currentCheckoutStep === 2) goToStep3();
+  else handlePaymentSubmit();
 }
 
 function updateChecklist() {
@@ -6238,8 +6502,13 @@ function validateCheckoutInputs() {
   const name = nameInput ? nameInput.value.trim() : '';
   const phone = phoneInput ? phoneInput.value.trim() : '';
 
+  setCheckoutFieldError('orderName', 'errOrderName', false);
+  setCheckoutFieldError('orderPhone', 'errOrderPhone', false);
+  setCheckoutFieldError('orderPin', 'errOrderPin', false);
+  setCheckoutFieldError('orderAddress', 'errOrderAddress', false);
+
   if (!name) {
-    alert("Please enter your full name.");
+    setCheckoutFieldError('orderName', 'errOrderName', true);
     goToCheckoutStep(1);
     if (nameInput) nameInput.focus();
     return false;
@@ -6253,7 +6522,7 @@ function validateCheckoutInputs() {
   }
 
   if (cleanPhone.length !== 10 || !/^[6-9]/.test(cleanPhone)) {
-    alert("Please enter a valid 10-digit mobile / WhatsApp number starting with 6, 7, 8, or 9.");
+    setCheckoutFieldError('orderPhone', 'errOrderPhone', true);
     goToCheckoutStep(1);
     if (phoneInput) phoneInput.focus();
     return false;
@@ -6264,20 +6533,20 @@ function validateCheckoutInputs() {
   if (isPhysical) {
     const addrInput = document.getElementById('orderAddress');
     const pinInput = document.getElementById('orderPin');
-    if (!addrInput || !addrInput.value.trim()) {
-      alert("Please enter your village / mohalla, street & landmark for delivery.");
-      goToCheckoutStep(1);
-      if (addrInput) addrInput.focus();
-      return false;
-    }
-    const cleanPin = pinInput ? pinInput.value.trim().replace(/[^0-9]/g, '') : '';
-    if (cleanPin.length !== 6) {
-      alert("Please enter a valid 6-digit Pincode.");
+    const cleanPinVal = pinInput ? pinInput.value.trim().replace(/[^0-9]/g, '') : '';
+    if (cleanPinVal.length !== 6) {
+      setCheckoutFieldError('orderPin', 'errOrderPin', true);
       goToCheckoutStep(1);
       if (pinInput) pinInput.focus();
       return false;
     }
-    if (pinInput) pinInput.value = cleanPin;
+    if (pinInput) pinInput.value = cleanPinVal;
+    if (!addrInput || !addrInput.value.trim()) {
+      setCheckoutFieldError('orderAddress', 'errOrderAddress', true);
+      goToCheckoutStep(1);
+      if (addrInput) addrInput.focus();
+      return false;
+    }
   }
 
   const notesFields = document.getElementById('notesSpecificFields');
@@ -6286,6 +6555,7 @@ function validateCheckoutInputs() {
     if (notesSub && notesSub.hasAttribute('required') && !notesSub.value.trim()) {
       alert("Please enter the specific subject for your notes.");
       goToCheckoutStep(1);
+  if (typeof loadSavedCheckoutAddressCard === 'function') loadSavedCheckoutAddressCard();
       notesSub.focus();
       return false;
     }
@@ -6297,6 +6567,7 @@ function validateCheckoutInputs() {
     if (formType && formType.hasAttribute('required') && !formType.value) {
       alert("Please select which form you want us to fill.");
       goToCheckoutStep(1);
+  if (typeof loadSavedCheckoutAddressCard === 'function') loadSavedCheckoutAddressCard();
       formType.focus();
       return false;
     }
@@ -6308,6 +6579,7 @@ function validateCheckoutInputs() {
 function goToCheckoutStep(step) {
   if (step === 2 || step === 3) {
     if (!validateCheckoutInputs()) return;
+    if (typeof saveCheckoutAddressToStorage === 'function') saveCheckoutAddressToStorage();
   }
 
   currentCheckoutStep = step;
@@ -6319,6 +6591,47 @@ function goToCheckoutStep(step) {
   if (s1) s1.style.display = (step === 1) ? 'block' : 'none';
   if (s2) s2.style.display = (step === 2) ? 'block' : 'none';
   if (s3) s3.style.display = (step === 3) ? 'block' : 'none';
+
+  // Flipkart / Amazon Accordion Cards
+  const card1 = document.getElementById('checkoutStep1Card');
+  const card2 = document.getElementById('checkoutStep2Card');
+  const card3 = document.getElementById('checkoutStep3Card');
+  if (card1) {
+    card1.classList.toggle('is-active', step === 1);
+    card1.classList.toggle('is-completed', step > 1);
+  }
+  if (card2) {
+    card2.classList.toggle('is-active', step === 2);
+    card2.classList.toggle('is-completed', step > 2);
+  }
+  if (card3) {
+    card3.classList.toggle('is-active', step === 3);
+    card3.classList.remove('is-completed');
+  }
+
+  // Collapsed summary bars
+  const sum1 = document.getElementById('jkCkStep1Summary');
+  if (sum1 && step > 1) {
+    const n = (document.getElementById('orderName')?.value || '').trim();
+    const p = (document.getElementById('orderPhone')?.value || '').trim();
+    const a = (document.getElementById('orderAddress')?.value || '').trim();
+    const c = (document.getElementById('orderCity')?.value || '').split('(')[0].trim();
+    const pin = (document.getElementById('orderPin')?.value || '').trim();
+    sum1.innerHTML = `<strong>${safeEscape(n)}</strong> &bull; +91 ${safeEscape(p)}<br><span style="color:#6b7280;">${safeEscape(a)}${c ? ', ' + safeEscape(c) : ''}${pin ? ' - <strong>' + safeEscape(pin) + '</strong>' : ''}</span>`;
+  }
+
+  const sum2 = document.getElementById('jkCkStep2Summary');
+  if (sum2 && step > 2) {
+    const countText = document.getElementById('jkCkPriceCountLabel')?.textContent || 'Order items';
+    const totalText = document.getElementById('checkoutPageTotal')?.textContent || '';
+    sum2.innerHTML = `<strong>${safeEscape(countText)}</strong> &bull; Total: <strong>${safeEscape(totalText)}</strong>`;
+  }
+
+  // Mobile sticky bar button label
+  const mobileBtn = document.getElementById('jkCkMobileActionBtn');
+  if (mobileBtn) {
+    mobileBtn.textContent = step === 1 ? 'Deliver Here' : step === 2 ? 'Continue' : 'Place Order';
+  }
 
   // Backward compatibility support for old progressStep elements
   const p1 = document.getElementById('progressStep1');
@@ -6358,9 +6671,9 @@ function goToCheckoutStep(step) {
   // Update modal header title
   const titleEl = document.getElementById('checkoutTitle');
   if (titleEl) {
-    if (step === 1) titleEl.innerText = "Step 1 of 3: Contact & Delivery Address";
-    else if (step === 2) titleEl.innerText = "Step 2 of 3: Order & Price Summary";
-    else if (step === 3) titleEl.innerText = "Step 3 of 3: Choose Payment Option";
+    if (step === 1) titleEl.innerText = "1. Delivery Address";
+    else if (step === 2) titleEl.innerText = "2. Order Summary";
+    else if (step === 3) titleEl.innerText = "3. Payment Options";
   }
 
   // Populate Review Details on Step 2 & 3
@@ -6440,6 +6753,7 @@ function goToStep2() {
 
 function backToStep1() {
   goToCheckoutStep(1);
+  if (typeof loadSavedCheckoutAddressCard === 'function') loadSavedCheckoutAddressCard();
 }
 
 function goToStep3() {
@@ -6992,12 +7306,12 @@ function showOrderConfirmationModal(orderRecord, isCod) {
           <i class="fa-brands fa-whatsapp" style="font-size:22px;"></i> Open WhatsApp &amp; Send Order Slip
         </a>
 
-        <div style="display:flex; gap:10px;">
-          <button type="button" onclick="printOrderReceipt('${orderRecord.orderId}'); closeOrderConfirmationModal();" style="flex:1; background:#f1f5f9; color:#1e293b; border:1px solid #cbd5e1; padding:10px; border-radius:8px; font-size:12.5px; font-weight:700; cursor:pointer;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" onclick="printOrderReceipt('${orderRecord.orderId}'); closeOrderConfirmationModal();" style="flex:1; min-width:130px; background:#f8fafc; color:#111827; border:1px solid #d1d5db; padding:11px 12px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer;">
             <i class="fa-solid fa-receipt"></i> View Invoice
           </button>
-          <button type="button" onclick="closeOrderConfirmationModal()" style="flex:1; background:#2563eb; color:white; border:none; padding:10px; border-radius:8px; font-size:12.5px; font-weight:700; cursor:pointer;">
-            Done / Continue
+          <button type="button" onclick="closeOrderConfirmationModal(); if(document.documentElement.classList.contains('checkout-page-active')) window.location.href='store.html';" style="flex:1; min-width:150px; background:#008060; color:white; border:none; padding:11px 12px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer;">
+            Continue Shopping
           </button>
         </div>
       </div>
