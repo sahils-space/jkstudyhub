@@ -7104,7 +7104,7 @@ async function processOrder(txnId, customStatus) {
       }).catch(err => console.warn('Owner order notification notice:', err));
 
       // Direct CORS-enabled Gmail email notification via FormSubmit
-      fetch('https://formsubmit.co/ajax/sahilsspace20@gmail.com', {
+      fetch('https://formsubmit.co/ajax/info.jkstudyhub@gmail.com', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify({
