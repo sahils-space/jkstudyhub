@@ -7329,7 +7329,17 @@ function processOrder(txnId, customStatus) {
     JKAnalytics.trackOrder(orderRecord.orderId, totalPaid, combinedProduct);
   }
 
-  // 2. DISPATCH TO GOOGLE SHEETS WEB APP (exact legacy column keys expected by Apps Script)
+  // 2. PRIMARY CLOUD WRITE: Save directly to Firebase Firestore (Single Source of Truth)
+  try {
+    if (typeof firebase !== 'undefined' && firebase.firestore && firebase.apps && firebase.apps.length) {
+      firebase.firestore().collection('orders').doc(orderRecord.orderId).set(orderRecord)
+        .catch(err => console.error('Firestore order save failed:', err));
+    }
+  } catch (fbErr) {
+    console.error('Firestore order dispatch error:', fbErr);
+  }
+
+  // 3. OPTIONAL LEGACY BACKUP TO GOOGLE SHEETS WEB APP (exact legacy column keys expected by Apps Script)
   const formData = new FormData();
   formData.append('name', name);
   formData.append('phone', phone);
@@ -13518,6 +13528,22 @@ function initRealtimeCatalogSync() {
         }
       }, err => {
         console.warn("Firestore real-time stock overrides notice:", err);
+      });
+      // 4. Listen for live Delivery & COD Rates from Seller Hub (Single Source of Truth)
+      db.collection('settings').doc('delivery_rates').onSnapshot(doc => {
+        if (doc && doc.exists) {
+          const data = doc.data();
+          if (data && data.rates && typeof data.rates === 'object') {
+            try {
+              localStorage.setItem('jk_district_rates', JSON.stringify(data.rates));
+              if (typeof updateCheckoutOrderSummary === 'function' && document.getElementById('checkoutModal')?.classList.contains('active')) {
+                updateCheckoutOrderSummary();
+              }
+            } catch (err) {}
+          }
+        }
+      }, err => {
+        console.warn("Firestore delivery_rates listener notice:", err);
       });
       window._jkRealtimeCatalogSyncStarted = true;
     } catch (e) {

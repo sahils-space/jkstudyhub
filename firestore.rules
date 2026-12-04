@@ -31,8 +31,17 @@ service cloud.firestore {
       allow write: if isAuthorizedOwner();
     }
 
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAuthorizedOwner();
+    }
+
     match /orders/{orderId} {
-      allow read, write: if isAuthorizedOwner();
+      allow create: if request.resource.data.keys().hasAll(['orderId', 'customerName', 'phone', 'totalAmount', 'status'])
+        && request.resource.data.status == 'PENDING';
+      allow read: if isAuthorizedOwner()
+        || (request.auth != null && resource.data.userEmail == request.auth.token.email);
+      allow update, delete: if isAuthorizedOwner();
     }
 
     match /site_analytics/summary {

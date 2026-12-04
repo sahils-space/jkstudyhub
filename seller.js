@@ -1806,7 +1806,19 @@ function updateOrderStatusFromSeller(orderId, newStatus) {
   calculateBusinessMetrics();
   calculatePaymentsSummary();
 
-  // 4. Push update to Google Sheets immediately
+  // 4. Primary Cloud Update: Firebase Firestore
+  try {
+    if (typeof firebase !== 'undefined' && firebase.firestore && firebase.apps && firebase.apps.length) {
+      ensureSellerFirebaseOwnerAuth()
+        .then(() => firebase.firestore().collection('orders').doc(orderId).set({
+          status: newStatus,
+          statusUpdatedAt: new Date().toLocaleString('en-IN')
+        }, { merge: true }))
+        .catch(err => console.warn('Firestore order status update notice:', err));
+    }
+  } catch (e) {}
+
+  // 5. Legacy backup: Push update to Google Sheets
   pushStatusUpdateToGoogleSheet(orderId, newStatus);
 
   alert(`✅ Order ${orderId} updated to "${newStatus}"!`);
@@ -2187,6 +2199,30 @@ function resetAllOrdersAndMetricsToZero() {
         activityLog: []
       }));
     }
+
+    // 4b. Clear Firestore orders collection (Single Source of Truth)
+    try {
+      if (typeof firebase !== 'undefined' && firebase.firestore && firebase.apps && firebase.apps.length) {
+        ensureSellerFirebaseOwnerAuth().then(async () => {
+          const db = firebase.firestore();
+          const snap = await db.collection('orders').get();
+          if (!snap.empty) {
+            let batch = db.batch();
+            let count = 0;
+            for (const doc of snap.docs) {
+              batch.delete(doc.ref);
+              count++;
+              if (count >= 400) {
+                await batch.commit();
+                batch = db.batch();
+                count = 0;
+              }
+            }
+            if (count > 0) await batch.commit();
+          }
+        }).catch(err => console.warn('Firestore orders clear notice:', err));
+      }
+    } catch (e) {}
 
     // 5. Re-render all views and tables to pristine zero
     renderSellerOrdersTable();
@@ -6859,6 +6895,109 @@ function initSellerRealtimeCatalog() {
   }
 }
 
+// Real-time listener for Orders & Delivery Rates from Firebase Firestore (Single Source of Truth)
+function initSellerRealtimeOrders() {
+  if (typeof firebase === 'undefined' || !firebase.firestore || !firebase.apps || !firebase.apps.length) return;
+  if (window._jkSellerOrdersListenerStarted) return;
+  window._jkSellerOrdersListenerStarted = true;
+
+  ensureSellerFirebaseOwnerAuth()
+    .then(() => {
+      const db = firebase.firestore();
+      db.collection('orders').onSnapshot(snapshot => {
+        const purgedIds = JSON.parse(localStorage.getItem('jk_purged_order_ids') || '[]');
+        const resetTs = Math.max(Number(localStorage.getItem('jk_orders_reset_timestamp') || 0), SELLER_FRESH_START_EPOCH);
+        const overrides = getSellerStatusOverrides();
+
+        const cloudOrders = [];
+        snapshot.forEach(doc => {
+          const raw = doc.data();
+          if (!raw) return;
+          const o = normalizeSellerOrder({ ...raw, orderId: raw.orderId || doc.id });
+          const up = String(o.orderId || '').trim().toUpperCase();
+          if (!up || purgedIds.includes(up)) return;
+          const epoch = getOrderEpoch(o);
+          if (resetTs > 0 && (epoch === 0 || epoch <= resetTs)) return;
+          const ov = overrides[up];
+          if (ov && ov.status) o.status = ov.status;
+          cloudOrders.push(o);
+        });
+
+        // Merge cloud orders with any local-only orders not yet in Firestore
+        const localOrders = getSellerOrders();
+        const mergedMap = new Map();
+        localOrders.forEach(lo => mergedMap.set(String(lo.orderId).trim().toUpperCase(), lo));
+        cloudOrders.forEach(co => {
+          const key = String(co.orderId).trim().toUpperCase();
+          const existing = mergedMap.get(key);
+          mergedMap.set(key, existing ? normalizeSellerOrder({ ...existing, ...co }) : co);
+        });
+
+        const mergedList = Array.from(mergedMap.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        saveSellerOrders(mergedList);
+        renderSellerOrdersTable();
+        if (typeof renderSellerHomeCommandCenter === 'function') renderSellerHomeCommandCenter();
+        calculateBusinessMetrics();
+        calculatePaymentsSummary();
+
+        const syncPill = document.getElementById('sellerSyncPill');
+        if (syncPill) {
+          syncPill.className = 'sync-status-pill';
+          syncPill.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span>Firestore Cloud Synced</span>';
+        }
+      }, err => {
+        console.warn('Firestore orders listener notice:', err);
+      });
+
+      // Also listen to settings/delivery_rates
+      db.collection('settings').doc('delivery_rates').onSnapshot(doc => {
+        if (doc && doc.exists && doc.data() && doc.data().rates) {
+          localStorage.setItem('jk_district_rates', JSON.stringify(doc.data().rates));
+          if (typeof renderDistrictRatesTable === 'function') renderDistrictRatesTable();
+        }
+      }, err => console.warn('Firestore delivery_rates listener notice:', err));
+    })
+    .catch(err => console.warn('Seller Firestore auth skipped for realtime orders:', err));
+}
+
+async function seedCatalogAndRatesToFirestore() {
+  if (typeof firebase === 'undefined' || !firebase.firestore) {
+    alert('Firebase Firestore is not loaded.');
+    return;
+  }
+  try {
+    await ensureSellerFirebaseOwnerAuth();
+    const db = firebase.firestore();
+    const rates = getSellerDistrictRates();
+    await db.collection('settings').doc('delivery_rates').set({
+      rates: rates,
+      updatedAt: Date.now()
+    }, { merge: true });
+
+    const localCat = JSON.parse(localStorage.getItem('jk_uploaded_catalog') || '[]');
+    let count = 0;
+    for (const item of localCat) {
+      if (!item || isSellerCatalogProductDeleted(item)) continue;
+      const docId = String(item.id || item.productId || '').trim() || ('PRD-' + normalizeSellerCatalogIdentity(item.name || item.title).replace(/\s+/g, '-'));
+      await db.collection('published_catalog').doc(docId).set({
+        ...item,
+        id: docId,
+        productId: docId,
+        updatedAt: Date.now()
+      }, { merge: true });
+      count++;
+    }
+    if (typeof showSellerToast === 'function') {
+      showSellerToast(`Synced ${count} catalog items & all J&K delivery rates to Firestore Cloud!`);
+    } else {
+      alert(`Synced ${count} catalog items & all J&K delivery rates to Firestore Cloud!`);
+    }
+  } catch (err) {
+    console.error('Cloud seed failed:', err);
+    alert('Please sign in with your Owner Google account first to sync to Firestore Cloud.');
+  }
+}
+
 function initSellerSupplierPanel() {
   // Fresh start: do not auto-seed demo/legacy Haris Bhat order on startup
   renderSellerOrdersTable();
@@ -6869,6 +7008,7 @@ function initSellerSupplierPanel() {
   if (typeof updateSellerDeliveryBadges === 'function') updateSellerDeliveryBadges();
   if (typeof renderSellerPublishedCatalog === 'function') renderSellerPublishedCatalog();
   if (typeof initSellerRealtimeCatalog === 'function') initSellerRealtimeCatalog();
+  if (typeof initSellerRealtimeOrders === 'function') initSellerRealtimeOrders();
   if (typeof initSellerRealtimePriceSync === 'function') initSellerRealtimePriceSync();
   if (typeof syncSellerPricesFromJsonFile === 'function') syncSellerPricesFromJsonFile();
   syncSellerWithGoogleSheets(false);
@@ -8290,6 +8430,7 @@ function saveDistrictRate(districtKey, index) {
   }
 
   localStorage.setItem('jk_district_rates', JSON.stringify(rates));
+  syncDistrictRatesToFirestore(rates);
 
   const msgEl = document.getElementById('deliveryFeedbackMessage');
   if (msgEl) {
@@ -8319,6 +8460,7 @@ function toggleDistrictFreeDelivery(districtKey) {
   }
 
   localStorage.setItem('jk_district_rates', JSON.stringify(rates));
+  syncDistrictRatesToFirestore(rates);
 
   if (typeof showToast === 'function') {
     showToast(`District ${rates[districtKey].name}: Delivery is now ${rates[districtKey].isFree ? 'FREE (₹0)' : '₹' + rates[districtKey].deliveryFee}`);
@@ -8340,6 +8482,7 @@ function setAllDistrictsFree(makeFree) {
   });
 
   localStorage.setItem('jk_district_rates', JSON.stringify(rates));
+  syncDistrictRatesToFirestore(rates);
 
   if (typeof showToast === 'function') {
     showToast(makeFree ? "🎉 FREE Delivery enabled for ALL 20 J&K districts!" : "Standard delivery charges applied to all districts.");
@@ -8348,11 +8491,25 @@ function setAllDistrictsFree(makeFree) {
   renderDistrictRatesTable();
 }
 
+function syncDistrictRatesToFirestore(rates) {
+  try {
+    if (typeof firebase !== 'undefined' && firebase.firestore && firebase.apps && firebase.apps.length) {
+      ensureSellerFirebaseOwnerAuth()
+        .then(() => firebase.firestore().collection('settings').doc('delivery_rates').set({
+          rates: rates,
+          updatedAt: Date.now()
+        }, { merge: true }))
+        .catch(err => console.warn('Firestore delivery_rates save notice:', err));
+    }
+  } catch (e) {}
+}
+
 function resetSingleDistrictRate(districtKey) {
   const rates = getSellerDistrictRates();
   if (DEFAULT_JK_DISTRICT_RATES[districtKey]) {
     rates[districtKey] = Object.assign({}, DEFAULT_JK_DISTRICT_RATES[districtKey]);
     localStorage.setItem('jk_district_rates', JSON.stringify(rates));
+  syncDistrictRatesToFirestore(rates);
     if (typeof showToast === 'function') {
       showToast(`Restored default rate for ${districtKey}`);
     }
