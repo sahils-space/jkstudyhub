@@ -1,9 +1,9 @@
 /* =========================================================
-   JK STUDY HUB — 3D WELCOME CONTROLLER
-   Session-aware first-visit intro + smooth 3D parallax
+   JK STUDY HUB — WELCOME SCREEN CONTROLLER
+   Session-aware first-visit intro + minimal menu toggle
    ========================================================= */
 
-(function initJkWelcome3D() {
+(function initJkWelcomeScreen() {
   const SESSION_KEY = 'jk_welcome_seen_v1';
 
   function getOverlay() {
@@ -22,6 +22,8 @@
   function dismissJkWelcome() {
     const overlay = getOverlay();
     if (!overlay) return;
+    const menu = document.getElementById('jkWelcomeMenuDropdown');
+    if (menu) menu.classList.remove('open');
     try {
       sessionStorage.setItem(SESSION_KEY, '1');
     } catch (e) {}
@@ -30,7 +32,7 @@
     setTimeout(() => {
       overlay.classList.remove('active', 'exiting');
       overlay.setAttribute('aria-hidden', 'true');
-    }, 450);
+    }, 400);
   }
 
   window.dismissJkWelcome = dismissJkWelcome;
@@ -41,11 +43,16 @@
     showJkWelcome();
   };
 
+  window.toggleJkWelcomeMenu = function toggleJkWelcomeMenu(evt) {
+    if (evt) evt.stopPropagation();
+    const menu = document.getElementById('jkWelcomeMenuDropdown');
+    if (menu) menu.classList.toggle('open');
+  };
+
   document.addEventListener('DOMContentLoaded', () => {
     const overlay = getOverlay();
     if (!overlay) return;
 
-    // Skip welcome if user opened a direct product/checkout link or already saw it this session
     const params = new URLSearchParams(window.location.search);
     const hasDirectRoute = params.has('product') || params.get('checkout') === '1';
     let alreadySeen = false;
@@ -57,18 +64,12 @@
       showJkWelcome();
     }
 
-    // Subtle 3D mouse-tilt parallax on desktop
-    const world = document.getElementById('jk3dWorld');
-    if (world && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      overlay.addEventListener('mousemove', (e) => {
-        if (!overlay.classList.contains('active')) return;
-        const nx = (e.clientX / window.innerWidth - 0.5) * 2;
-        const ny = (e.clientY / window.innerHeight - 0.5) * 2;
-        world.style.transform = `rotateY(${(nx * 10).toFixed(2)}deg) rotateX(${(-ny * 8).toFixed(2)}deg)`;
-      });
-      overlay.addEventListener('mouseleave', () => {
-        world.style.transform = 'rotateY(0deg) rotateX(0deg)';
-      });
-    }
+    overlay.addEventListener('click', (e) => {
+      const menu = document.getElementById('jkWelcomeMenuDropdown');
+      const wrap = document.querySelector('.jk-welcome-menu-wrap');
+      if (menu && menu.classList.contains('open') && wrap && !wrap.contains(e.target)) {
+        menu.classList.remove('open');
+      }
+    });
   });
 })();

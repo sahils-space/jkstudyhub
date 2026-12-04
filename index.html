@@ -152,10 +152,10 @@
       } catch(e) {}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=202612041419">
+  <link rel="stylesheet" href="style.css?v=202612041440">
   <!-- Extra theme CSS moved to head for no layout thrash -->
-  <link rel="stylesheet" href="premium-theme.css?v=202612041419">
-  <link rel="stylesheet" href="brand-theme.css?v=202612041419">
+  <link rel="stylesheet" href="premium-theme.css?v=202612041440">
+  <link rel="stylesheet" href="brand-theme.css?v=202612041440">
   <!-- Font Awesome: load non-blocking, swap in after page paints -->
   <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
@@ -4811,237 +4811,50 @@
       font-weight: 800 !important;
     }
   </style>
-  <link rel="stylesheet" href="shopify-horizon.css?v=202612041419">
-  <link rel="stylesheet" href="welcome-3d.css?v=202612041419">
-  <link rel="stylesheet" href="checkout-redesign.css?v=202612041419">
+  <link rel="stylesheet" href="shopify-horizon.css?v=202612041440">
+  <link rel="stylesheet" href="welcome-3d.css?v=202612041440">
+  <link rel="stylesheet" href="checkout-redesign.css?v=202612041440">
 </head>
 <body>
   <!-- 3D Cartoon Welcome Experience (First Visit per Session) -->
-  <div id="jkWelcomeOverlay" class="jk-welcome-overlay" role="dialog" aria-modal="true" aria-labelledby="jkWelcomeTitle" aria-hidden="true">
-    <button type="button" class="jk-welcome-skip" onclick="dismissJkWelcome()">Skip &rarr;</button>
-    <div class="jk-welcome-card">
-      <div class="jk-3d-stage">
-        <div class="jk-3d-world" id="jk3dWorld">
-          <!-- 3D Woodland Hills, Pine Forest & Dirt Trail -->
-          <div class="jk-chase-forest" aria-hidden="true">
-            <div class="jk-hill jk-hill-1"></div>
-            <div class="jk-hill jk-hill-2"></div>
-            <svg class="jk-tree jk-tree-1" width="54" height="92" viewBox="0 0 54 92" fill="none">
-              <rect x="23" y="64" width="8" height="26" rx="3" fill="#7C5338"/>
-              <path d="M27 6L6 42H48L27 6Z" fill="#0F766E"/>
-              <path d="M27 24L4 66H50L27 24Z" fill="#059669"/>
-            </svg>
-            <svg class="jk-tree jk-tree-2" width="48" height="84" viewBox="0 0 54 92" fill="none">
-              <rect x="23" y="64" width="8" height="26" rx="3" fill="#7C5338"/>
-              <path d="M27 8L7 44H47L27 8Z" fill="#047857"/>
-              <path d="M27 26L5 66H49L27 26Z" fill="#10B981"/>
-            </svg>
-            <svg class="jk-tree jk-tree-3" width="56" height="96" viewBox="0 0 54 92" fill="none">
-              <rect x="23" y="64" width="8" height="26" rx="3" fill="#7C5338"/>
-              <path d="M27 6L6 42H48L27 6Z" fill="#0F766E"/>
-              <path d="M27 24L4 66H50L27 24Z" fill="#059669"/>
-            </svg>
-            <svg class="jk-tree jk-tree-4" width="46" height="80" viewBox="0 0 54 92" fill="none">
-              <rect x="23" y="64" width="8" height="26" rx="3" fill="#7C5338"/>
-              <path d="M27 8L7 44H47L27 8Z" fill="#047857"/>
-              <path d="M27 26L5 66H49L27 26Z" fill="#10B981"/>
-            </svg>
-            <div class="jk-chase-path">
-              <div class="jk-path-dashes"></div>
-            </div>
-          </div>
+  <div id="jkWelcomeOverlay" class="jk-welcome-overlay" role="dialog" aria-modal="true" aria-labelledby="jkWelcomeKicker" aria-hidden="true">
+    <!-- Minimal Menu Icon in Top Corner -->
+    <div class="jk-welcome-menu-wrap">
+      <button type="button" class="jk-welcome-menu-btn" aria-label="Menu" onclick="toggleJkWelcomeMenu(event)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="4" y1="6" x2="20" y2="6"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+      </button>
+      <nav class="jk-welcome-menu-dropdown" id="jkWelcomeMenuDropdown" aria-label="Quick navigation">
+        <button type="button" onclick="dismissJkWelcome()"><i class="fa-solid fa-store"></i> Store</button>
+        <a href="hub.html" onclick="dismissJkWelcome()"><i class="fa-solid fa-book-open"></i> Free Study Hub</a>
+        <a href="cart.html" onclick="dismissJkWelcome()"><i class="fa-solid fa-bag-shopping"></i> Cart</a>
+        <a href="account.html" onclick="dismissJkWelcome()"><i class="fa-solid fa-box"></i> My Orders</a>
+      </nav>
+    </div>
 
-          <!-- Floating Study Sparkles -->
-          <span class="jk-sparkle jk-sparkle-1" aria-hidden="true">✨</span>
-          <span class="jk-sparkle jk-sparkle-2" aria-hidden="true">📚</span>
+    <div class="jk-welcome-shell">
+      <div class="jk-welcome-copy">
+        <h1 id="jkWelcomeKicker" class="jk-welcome-kicker">J&amp;K Students Ka Apna Store</h1>
+        <h2 id="jkWelcomeTitle" class="jk-welcome-title">Welcome to JK Study Hub</h2>
+        <p class="jk-welcome-sub">Order Anything, Get Home Delivery</p>
 
-          <!-- Dust Puffs -->
-          <div class="jk-dust jk-dust-1" aria-hidden="true"></div>
-          <div class="jk-dust jk-dust-2" aria-hidden="true"></div>
-          <div class="jk-dust jk-dust-3" aria-hidden="true"></div>
-
-          <!-- TAKLA LAKHA (Skinny Bald Deforester with Bouncing Trapper Hat, Yellow-Brown Jacket & Blue Sweater) -->
-          <div class="jk-char-lakha" aria-label="Takla Lakha chasing behind">
-            <span class="jk-char-tag jk-char-tag-lakha">Lakha!</span>
-            <svg class="jk-char-svg" viewBox="0 0 120 144" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <radialGradient id="lakhaBaldGrad" cx="42%" cy="30%" r="65%">
-                  <stop offset="0%" stop-color="#FFEAD5"/>
-                  <stop offset="100%" stop-color="#E5AE85"/>
-                </radialGradient>
-              </defs>
-              <!-- Sweat Drops -->
-              <circle class="jk-sweat-drop" cx="18" cy="34" r="3.5" fill="#38BDF8"/>
-              <circle class="jk-sweat-drop" cx="12" cy="44" r="2.5" fill="#7DD3FC"/>
-              <!-- Skinny Legs (Dark-Blue/Purple Jeans + Black Boots) -->
-              <g class="jk-leg-l">
-                <rect x="47" y="98" width="9" height="24" rx="4.5" fill="#312E81"/>
-                <rect x="43" y="118" width="16" height="9" rx="4" fill="#111827"/>
-              </g>
-              <g class="jk-leg-r">
-                <rect x="64" y="98" width="9" height="24" rx="4.5" fill="#1E1B4B"/>
-                <rect x="63" y="118" width="16" height="9" rx="4" fill="#111827"/>
-              </g>
-              <!-- Skinny Torso: Dark Blue Sweater + Yellowish-Brown Short Jacket -->
-              <rect x="44" y="60" width="32" height="42" rx="12" fill="#1E3A8A"/>
-              <path d="M42 62C42 58 46 56 50 56H54V92H42V62Z" fill="#C28E42"/>
-              <path d="M66 56H70C74 56 78 58 78 62V92H66V56Z" fill="#B57E34"/>
-              <rect x="52" y="56" width="16" height="9" rx="2" fill="#172554"/>
-              <!-- Waving Arms (No Weapons) -->
-              <g class="jk-arm-swing">
-                <rect x="76" y="62" width="22" height="9" rx="4.5" transform="rotate(-30 76 62)" fill="#C28E42"/>
-                <circle cx="96" cy="54" r="5" fill="#F2C09B"/>
-              </g>
-              <rect x="24" y="66" width="20" height="9" rx="4.5" transform="rotate(24 24 66)" fill="#B57E34"/>
-              <circle cx="24" cy="72" r="5" fill="#F2C09B"/>
-              <!-- Shiny Bald Head -->
-              <ellipse cx="60" cy="39" rx="19" ry="21" fill="url(#lakhaBaldGrad)"/>
-              <ellipse cx="54" cy="27" rx="7" ry="3.5" transform="rotate(-15 54 27)" fill="rgba(255,255,255,0.65)"/>
-              <!-- Bouncing Brownish Trapper Hat / Ushanka -->
-              <g class="jk-lakha-hat-bounce">
-                <path d="M40 22C40 12 49 7 60 7C71 7 80 12 80 22H40Z" fill="#78492A"/>
-                <rect x="42" y="17" width="36" height="7" rx="3" fill="#9A623B"/>
-                <path d="M39 20L35 32L43 31L45 21Z" fill="#633A20"/>
-                <path d="M81 20L85 32L77 31L75 21Z" fill="#633A20"/>
-              </g>
-              <!-- Exasperated Wide Eyes & Signature Mustache -->
-              <circle cx="54" cy="38" r="4.2" fill="#FFFFFF"/>
-              <circle cx="67" cy="38" r="4.2" fill="#FFFFFF"/>
-              <circle cx="55.5" cy="38" r="2" fill="#1A1A1A"/>
-              <circle cx="68.5" cy="38" r="2" fill="#1A1A1A"/>
-              <path d="M49 32L58 34M72 32L63 34" stroke="#451A03" stroke-width="2" stroke-linecap="round"/>
-              <path d="M48 46C53 42 58 44 60.5 47C63 44 68 42 73 46C69 49 64 49 60.5 47.5C57 49 52 49 48 46Z" fill="#1F2937"/>
-              <ellipse cx="60.5" cy="52" rx="4.5" ry="3.5" fill="#7F1D1D"/>
-            </svg>
-          </div>
-
-          <!-- BABLU (Older Bear: Reddish-Brown Fur, White Chest Crescent, Greenish Eyes, Books) -->
-          <div class="jk-char-bablu" aria-label="Bablu holding textbooks and spiral notebooks">
-            <span class="jk-char-tag">Bablu</span>
-            <svg class="jk-char-svg" viewBox="0 0 130 150" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <radialGradient id="babluFur" cx="40%" cy="30%" r="70%">
-                  <stop offset="0%" stop-color="#A84324"/>
-                  <stop offset="100%" stop-color="#6F2511"/>
-                </radialGradient>
-                <radialGradient id="babluSnout" cx="50%" cy="40%" r="65%">
-                  <stop offset="0%" stop-color="#FADAC4"/>
-                  <stop offset="100%" stop-color="#E7B18C"/>
-                </radialGradient>
-              </defs>
-              <!-- Running Legs -->
-              <g class="jk-leg-l">
-                <rect x="44" y="106" width="15" height="26" rx="7.5" fill="#6F2511"/>
-                <ellipse cx="52" cy="133" rx="10" ry="5.5" fill="#4A1609"/>
-              </g>
-              <g class="jk-leg-r">
-                <rect x="69" y="106" width="15" height="26" rx="7.5" fill="#8C351B"/>
-                <ellipse cx="77" cy="133" rx="10" ry="5.5" fill="#4A1609"/>
-              </g>
-              <!-- Ears -->
-              <circle cx="42" cy="23" r="10" fill="#7E2B14"/>
-              <circle cx="42" cy="23" r="5" fill="#E7B18C"/>
-              <circle cx="86" cy="23" r="10" fill="#7E2B14"/>
-              <circle cx="86" cy="23" r="5" fill="#E7B18C"/>
-              <!-- Body -->
-              <rect x="35" y="54" width="58" height="60" rx="28" fill="url(#babluFur)"/>
-              <!-- Signature White Crescent / Band on Chest -->
-              <path d="M47 64C53 74 75 74 81 64C79 79 49 79 47 64Z" fill="#FFFFFF"/>
-              <!-- Head -->
-              <circle cx="64" cy="40" r="24" fill="url(#babluFur)"/>
-              <!-- Big Rounded Snout & Nose -->
-              <ellipse cx="65" cy="46" rx="14" ry="11" fill="url(#babluSnout)"/>
-              <ellipse cx="65" cy="41" rx="6" ry="4" fill="#2A120A"/>
-              <path d="M58 49C62 53 69 53 73 49" stroke="#2A120A" stroke-width="2.2" stroke-linecap="round"/>
-              <!-- Greenish Eyes + Determined Eyebrows -->
-              <circle cx="53" cy="34" r="4.8" fill="#FFFFFF"/>
-              <circle cx="75" cy="34" r="4.8" fill="#FFFFFF"/>
-              <circle cx="54" cy="34" r="3" fill="#16A34A"/>
-              <circle cx="76" cy="34" r="3" fill="#16A34A"/>
-              <circle cx="54.5" cy="33" r="1.3" fill="#1A1A1A"/>
-              <circle cx="76.5" cy="33" r="1.3" fill="#1A1A1A"/>
-              <path d="M48 28L58 30M80 28L70 30" stroke="#4A1609" stroke-width="2.2" stroke-linecap="round"/>
-              <!-- Colorful Textbooks & Spiral Notebook Hugged Under Arm -->
-              <rect x="44" y="75" width="46" height="10" rx="3" fill="#2563EB"/>
-              <rect x="46" y="77" width="40" height="3" rx="1.5" fill="#DBEAFE"/>
-              <rect x="42" y="85" width="48" height="10" rx="3" fill="#008060"/>
-              <rect x="44" y="87" width="42" height="3" rx="1.5" fill="#D1FAE5"/>
-              <rect x="46" y="95" width="42" height="10" rx="3" fill="#F59E0B"/>
-              <!-- Bear Paws Hugging Books -->
-              <ellipse cx="42" cy="88" rx="8" ry="7" fill="#7E2B14"/>
-              <ellipse cx="89" cy="88" rx="8" ry="7" fill="#7E2B14"/>
-            </svg>
-          </div>
-
-          <!-- DABLU (Younger Bear: Lighter Yellowish-Brown / Golden-Tan, Chubbier, Backpack + Books + Pencils) -->
-          <div class="jk-char-dablu" aria-label="Dablu carrying books and study supplies">
-            <span class="jk-char-tag">Dablu</span>
-            <svg class="jk-char-svg" viewBox="0 0 124 138" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <radialGradient id="dabluFur" cx="40%" cy="30%" r="70%">
-                  <stop offset="0%" stop-color="#E5AA54"/>
-                  <stop offset="100%" stop-color="#B97A27"/>
-                </radialGradient>
-                <radialGradient id="dabluSnout" cx="50%" cy="40%" r="65%">
-                  <stop offset="0%" stop-color="#FFF0D6"/>
-                  <stop offset="100%" stop-color="#F1CE97"/>
-                </radialGradient>
-              </defs>
-              <!-- Backpack Hint -->
-              <rect x="82" y="56" width="16" height="34" rx="7" fill="#1D4ED8"/>
-              <!-- Stocky Running Legs -->
-              <g class="jk-leg-r">
-                <rect x="38" y="98" width="16" height="23" rx="8" fill="#A66A1E"/>
-                <ellipse cx="46" cy="122" rx="11" ry="5.5" fill="#7C4D12"/>
-              </g>
-              <g class="jk-leg-l">
-                <rect x="68" y="98" width="16" height="23" rx="8" fill="#B97A27"/>
-                <ellipse cx="76" cy="122" rx="11" ry="5.5" fill="#7C4D12"/>
-              </g>
-              <!-- Ears -->
-              <circle cx="38" cy="25" r="10" fill="#C4832E"/>
-              <circle cx="38" cy="25" r="5" fill="#F1CE97"/>
-              <circle cx="84" cy="25" r="10" fill="#C4832E"/>
-              <circle cx="84" cy="25" r="5" fill="#F1CE97"/>
-              <!-- Rounder Chubbier Body -->
-              <rect x="26" y="50" width="70" height="56" rx="28" fill="url(#dabluFur)"/>
-              <ellipse cx="61" cy="84" rx="24" ry="19" fill="#FFF0D6" opacity="0.82"/>
-              <!-- Head -->
-              <circle cx="61" cy="40" r="24" fill="url(#dabluFur)"/>
-              <ellipse cx="62" cy="46" rx="14" ry="10" fill="url(#dabluSnout)"/>
-              <ellipse cx="62" cy="42" rx="5.5" ry="3.8" fill="#4A2C0A"/>
-              <path d="M55 49C59 54 66 54 70 49" stroke="#4A2C0A" stroke-width="2.2" stroke-linecap="round"/>
-              <!-- Big Cheerful Eyes -->
-              <circle cx="50" cy="34" r="4.5" fill="#FFFFFF"/>
-              <circle cx="73" cy="34" r="4.5" fill="#FFFFFF"/>
-              <circle cx="51" cy="34" r="2.7" fill="#1A1A1A"/>
-              <circle cx="74" cy="34" r="2.7" fill="#1A1A1A"/>
-              <circle cx="52" cy="33" r="1.1" fill="#FFFFFF"/>
-              <circle cx="75" cy="33" r="1.1" fill="#FFFFFF"/>
-              <!-- Study Guide, Notebook & Pencil Held by Dablu -->
-              <rect x="40" y="68" width="42" height="29" rx="5" fill="#10B981"/>
-              <rect x="45" y="72" width="32" height="9" rx="2" fill="#ECFDF5"/>
-              <rect x="45" y="84" width="24" height="4" rx="2" fill="#D1FAE5"/>
-              <path d="M78 58L88 63L75 88L67 84L78 58Z" fill="#EC4899"/>
-              <!-- Bear Paws -->
-              <ellipse cx="37" cy="83" rx="8.5" ry="7" fill="#B97A27"/>
-              <ellipse cx="85" cy="83" rx="8.5" ry="7" fill="#B97A27"/>
-            </svg>
-          </div>
-        </div>
+        <button type="button" class="jk-welcome-store-btn" onclick="dismissJkWelcome()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 9l1.5-5h15L21 9"></path>
+            <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"></path>
+            <path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"></path>
+            <path d="M9 21v-6h6v6"></path>
+          </svg>
+          <span>Enter Store</span>
+        </button>
       </div>
 
-      <span class="jk-welcome-pill">✨ Jammu &amp; Kashmir's Student Store</span>
-      <h1 id="jkWelcomeTitle" class="jk-welcome-title">Welcome to JK Study Hub</h1>
-      <p class="jk-welcome-sub">Grab Your Books &amp; Study Material — Fast Kashmir Delivery</p>
-
-      <div class="jk-welcome-actions">
-        <button type="button" class="jk-welcome-btn-primary" onclick="dismissJkWelcome()">
-          Explore Store &rarr;
-        </button>
-        <a href="hub.html" class="jk-welcome-btn-secondary" onclick="dismissJkWelcome()">
-          Free Study Hub
-        </a>
+      <div class="jk-welcome-visual">
+        <div class="jk-welcome-backdrop-glow" aria-hidden="true"></div>
+        <img src="assets/founder-welcome.png" alt="JK Study Hub" class="jk-welcome-boy-img" width="401" height="539" decoding="async">
       </div>
     </div>
   </div>
@@ -7814,10 +7627,10 @@
     </div>
   </div>
 
-  <script defer src="analytics.js?v=202612041419"></script>
-  <script defer src="ads-media.js?v=202612041419"></script>
-  <script src="store.js?v=202612041419"></script>
-  <script src="welcome-3d.js?v=202612041419"></script>
+  <script defer src="analytics.js?v=202612041440"></script>
+  <script defer src="ads-media.js?v=202612041440"></script>
+  <script src="store.js?v=202612041440"></script>
+  <script src="welcome-3d.js?v=202612041440"></script>
 
   <!-- Legal Footer for Payment Gateway -->
   <footer style="background: #0f172a; padding: 20px 0; text-align: center; font-size: 13px; color: #94a3b8; margin-top: 40px;">
