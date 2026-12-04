@@ -578,8 +578,8 @@ window.addEventListener('storage', function(e) {
 function isCodOrder(order) {
   if (!order) return false;
 
-  // 1. Explicit paymentMethod flag
-  if (order.paymentMethod === 'cod') return true;
+  // 1. Explicit paymentMethod / paymentMode flag
+  if (order.paymentMethod === 'cod' || String(order.paymentMode || '').toUpperCase() === 'COD') return true;
 
   // 2. Check order status text for explicit Cash on Delivery markers
   const st = String(order.status || '').toLowerCase();
@@ -708,6 +708,129 @@ function getOrderEpoch(o) {
   return 0;
 }
 
+function normalizeSellerOrder(raw) {
+  if (!raw || typeof raw !== 'object') return raw;
+  const cleanStr = (v, fallback = '') => {
+    const s = (v === undefined || v === null) ? '' : String(v).trim();
+    return (!s || s === 'undefined' || s === 'null') ? fallback : s;
+  };
+  const cleanNum = (v, fallback = 0) => {
+    const n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(/[^\d.-]/g, ''));
+    return Number.isFinite(n) ? n : fallback;
+  };
+
+  const orderId = cleanStr(raw.orderId || raw.order_id, 'JK-UNKNOWN');
+  const ts = Number(raw.timestamp) || (raw.createdAt ? new Date(raw.createdAt).getTime() : 0) || Date.now();
+  const createdAt = cleanStr(raw.createdAt) || new Date(ts).toISOString();
+  const dateTime = cleanStr(raw.dateTime || raw.date) || new Date(ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + ' at ' + new Date(ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+
+  const customerName = cleanStr(raw.customerName || raw.name, 'Customer');
+  const phone = cleanStr(raw.phone);
+  const alternatePhone = cleanStr(raw.alternatePhone || raw.altPhone);
+
+  const fullAddress = cleanStr(raw.fullAddress || raw.address, 'Kashmir');
+  const pinMatch = fullAddress.match(/\b(1[89]\d{4})\b/);
+  const pincode = cleanStr(raw.pincode, pinMatch ? pinMatch[1] : '');
+  const town = cleanStr(raw.town);
+  const district = cleanStr(raw.district);
+  const house = cleanStr(raw.house);
+  const area = cleanStr(raw.area);
+  const landmark = cleanStr(raw.landmark);
+  const addressType = cleanStr(raw.addressType, 'Home');
+
+  // Parse itemized cart array if present
+  let items = [];
+  if (Array.isArray(raw.items) && raw.items.length > 0) {
+    items = raw.items.map(it => ({
+      title: cleanStr(it && (it.title || it.name), 'Study Hub Item'),
+      qty: Math.max(1, parseInt(it && (it.qty || it.quantity), 10) || 1),
+      price: cleanNum(it && it.price, 0),
+      mrp: cleanNum(it && (it.mrp || it.price), 0)
+    }));
+  } else if (typeof raw.items === 'string' && raw.items.trim().startsWith('[')) {
+    try {
+      const parsed = JSON.parse(raw.items);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        items = parsed.map(it => ({
+          title: cleanStr(it && (it.title || it.name), 'Study Hub Item'),
+          qty: Math.max(1, parseInt(it && (it.qty || it.quantity), 10) || 1),
+          price: cleanNum(it && it.price, 0),
+          mrp: cleanNum(it && (it.mrp || it.price), 0)
+        }));
+      }
+    } catch (e) {}
+  }
+
+  let rawProduct = cleanStr(raw.product, 'Study Book');
+  if (rawProduct.includes(' | Total:')) {
+    rawProduct = rawProduct.split(' | Total:')[0].trim();
+  }
+  if (items.length === 0) {
+    const fallbackQty = Math.max(1, parseInt(raw.quantity || raw.qty, 10) || 1);
+    const fallbackAmt = cleanNum(raw.totalAmount ?? raw.amount, 0);
+    items = [{
+      title: rawProduct,
+      qty: fallbackQty,
+      price: fallbackAmt,
+      mrp: fallbackAmt
+    }];
+  }
+
+  const productSummary = items.map(i => i.qty > 1 ? `${i.title} (x${i.qty})` : i.title).join(', ');
+  const totalQty = items.reduce((sum, i) => sum + (Number(i.qty) || 1), 0);
+
+  const totalAmount = cleanNum(raw.totalAmount ?? raw.amount, 0);
+  const deliveryCharge = cleanNum(raw.deliveryCharge ?? raw.deliveryFee, 0);
+  const discount = cleanNum(raw.discount, 0);
+  const codFee = cleanNum(raw.codFee, 0);
+  const platformFee = cleanNum(raw.platformFee, 0);
+  const subtotal = cleanNum(raw.subtotal, Math.max(0, totalAmount - deliveryCharge - codFee - platformFee + discount));
+
+  const isCod = isCodOrder(raw);
+  const paymentMode = cleanStr(raw.paymentMode) || (raw.isManualWhatsApp ? (isCod ? 'COD' : 'WhatsApp') : (isCod ? 'COD' : 'UPI'));
+  const paymentMethod = isCod ? 'cod' : 'prepaid';
+  const source = cleanStr(raw.source) || (raw.isManualWhatsApp ? 'Manual WhatsApp' : 'Online Store');
+  const status = cleanStr(raw.status, 'PENDING');
+
+  return {
+    ...raw,
+    orderId,
+    createdAt,
+    dateTime,
+    date: dateTime,
+    timestamp: ts,
+    customerName,
+    name: customerName,
+    phone,
+    alternatePhone,
+    house,
+    area,
+    landmark,
+    town,
+    district,
+    pincode,
+    addressType,
+    fullAddress,
+    address: fullAddress,
+    items,
+    product: productSummary || rawProduct,
+    quantity: totalQty,
+    qty: totalQty,
+    subtotal,
+    discount,
+    deliveryCharge,
+    deliveryFee: deliveryCharge,
+    codFee,
+    platformFee,
+    totalAmount,
+    amount: totalAmount,
+    paymentMode,
+    paymentMethod,
+    source,
+    status
+  };
+}
+
 function getSellerOrders() {
   try {
     const raw = localStorage.getItem('jk_orders');
@@ -744,7 +867,7 @@ function getSellerOrders() {
           o.status = ov.status;
         }
       });
-      return filtered;
+      return filtered.map(normalizeSellerOrder);
     }
     return [];
   } catch(e) {
@@ -921,15 +1044,35 @@ function syncSellerWithGoogleSheets(showToastAlert = false) {
           }
 
           if (idx >= 0) {
-            localOrders[idx] = {
-              ...localOrders[idx],
+            const existing = localOrders[idx];
+            localOrders[idx] = normalizeSellerOrder({
+              ...existing,
               ...remote,
-              timestamp: remote.timestamp || localOrders[idx].timestamp,
-              address: remote.address || localOrders[idx].address,
-              product: remote.product || localOrders[idx].product
-            };
+              timestamp: remote.timestamp || existing.timestamp,
+              createdAt: existing.createdAt || remote.createdAt,
+              dateTime: existing.dateTime || remote.dateTime || remote.date,
+              customerName: existing.customerName || remote.customerName || remote.name,
+              alternatePhone: existing.alternatePhone || remote.alternatePhone || '',
+              house: existing.house || remote.house || '',
+              area: existing.area || remote.area || '',
+              landmark: existing.landmark || remote.landmark || '',
+              town: existing.town || remote.town || '',
+              district: existing.district || remote.district || '',
+              pincode: existing.pincode || remote.pincode || '',
+              addressType: existing.addressType || remote.addressType || '',
+              fullAddress: (existing.fullAddress && existing.fullAddress.length >= String(remote.address || '').length) ? existing.fullAddress : (remote.address || existing.fullAddress),
+              address: (existing.address && existing.address.length >= String(remote.address || '').length) ? existing.address : (remote.address || existing.address),
+              items: (Array.isArray(existing.items) && existing.items.length > 0) ? existing.items : remote.items,
+              product: (existing.items && existing.items.length > 0) ? existing.product : (remote.product || existing.product),
+              subtotal: existing.subtotal || remote.subtotal,
+              discount: existing.discount || remote.discount,
+              deliveryCharge: existing.deliveryCharge ?? remote.deliveryCharge,
+              totalAmount: existing.totalAmount || remote.totalAmount || remote.amount,
+              paymentMode: existing.paymentMode || remote.paymentMode,
+              source: existing.source || remote.source
+            });
           } else {
-            localOrders.push(remote);
+            localOrders.push(normalizeSellerOrder(remote));
           }
         });
 
@@ -943,13 +1086,19 @@ function syncSellerWithGoogleSheets(showToastAlert = false) {
           syncPill.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span>Google Sheets Synced</span>';
         }
         if (showToastAlert) alert("✅ Google Sheets data synchronized successfully!");
+      } else {
+        console.warn("Google Sheets sync returned unexpected payload:", data);
+        if (syncPill) {
+          syncPill.className = 'sync-status-pill syncing';
+          syncPill.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> <span>Sheets Sync Warning · Local Cache</span>';
+        }
       }
     })
     .catch(err => {
-      console.warn("Sheet sync notice:", err);
+      console.error("Google Sheets sync failed:", err);
       if (syncPill) {
-        syncPill.className = 'sync-status-pill';
-        syncPill.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span>Local Hub Cache Ready</span>';
+        syncPill.className = 'sync-status-pill syncing';
+        syncPill.innerHTML = '<i class="fa-solid fa-wifi"></i> <span>Sheets Offline · Local Cache</span>';
       }
     });
 }
@@ -1228,6 +1377,11 @@ function renderSellerOrdersTable() {
             <img src="${o.image || 'images/logo-app.png'}" class="product-item-thumb" onerror="this.src='images/logo-app.png'" alt="Book">
             <div>
               <div class="product-item-title">${o.product || 'Study Book'}</div>
+              ${(Array.isArray(o.items) && o.items.length > 1) ? `
+                <div style="font-size: 11px; color: #334155; margin-top: 2px; line-height: 1.35;">
+                  ${o.items.map(it => `${it.title} &times; ${it.qty}`).join(' &bull; ')}
+                </div>
+              ` : ''}
               ${(o.schoolName || (o.product && o.product.includes('[School:'))) ? `
                 <div style="margin-top: 3px;">
                   <span style="background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 4px; border: 1px solid #fde68a; display: inline-flex; align-items: center; gap: 4px;">
@@ -1235,28 +1389,28 @@ function renderSellerOrdersTable() {
                   </span>
                 </div>
               ` : ''}
-              <div style="font-size: 11.5px; color: #64748b; margin-top:2px;">Qty: ${o.quantity || 1} &middot; SKU: BOK-${safeOrderId.slice(-4)}</div>
+              <div style="font-size: 11.5px; color: #64748b; margin-top:2px;">Qty: ${o.quantity || o.qty || 1} &middot; ${o.source || 'Online Store'}</div>
             </div>
           </div>
         </td>
         <td>
-          <div style="font-weight: 700; color: #0f172a;">${o.name || 'Customer'}</div>
-          <div style="font-size: 12px; color: #475569;">📞 ${o.phone || 'N/A'}</div>
-          <div style="font-size: 11.5px; color: #94a3b8; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">📍 ${o.address || 'Kashmir'}</div>
+          <div style="font-weight: 700; color: #0f172a;">${o.customerName || o.name || 'Customer'}</div>
+          <div style="font-size: 12px; color: #475569;">&#128222; ${o.phone || 'N/A'}${o.alternatePhone ? ` / ${o.alternatePhone}` : ''}</div>
+          <div style="font-size: 11.5px; color: #94a3b8; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${o.fullAddress || o.address || 'Kashmir'}">&#128205; ${o.fullAddress || o.address || 'Kashmir'}</div>
         </td>
         <td>
           ${isCod ? `
             <span style="font-size: 11.5px; font-weight: 800; color: #b45309; background: #fef3c7; padding: 3px 8px; border-radius: 4px; display: inline-block;">
-              💵 Cash on Delivery
+              &#128181; ${o.paymentMode || 'COD'}
             </span>
           ` : `
             <span style="font-size: 11.5px; font-weight: 800; color: #15803d; background: #f0fdf4; padding: 3px 8px; border-radius: 4px; display: inline-block;">
-              💳 Online Paid
+              &#128179; ${o.paymentMode || 'UPI'}
             </span>
           `}
         </td>
         <td>
-          <strong style="font-size: 15px; color: #0f172a;">₹${o.amount || 0}</strong>
+          <strong style="font-size: 15px; color: #0f172a;">&#8377;${o.totalAmount ?? o.amount ?? 0}</strong>
         </td>
         <td>
           <span class="status-badge-pill ${badgeClass}">
@@ -1394,8 +1548,11 @@ function openSellerOrderDrawer(orderId) {
 
   const safeId = order.orderId || orderId;
   const isCod = isCodOrder(order);
-  const statusStr = order.status || 'Confirmed';
+  const statusStr = order.status || 'PENDING';
   const cleanPhone = String(order.phone || '').replace(/\D/g, '').slice(-10);
+  const itemsList = Array.isArray(order.items) && order.items.length > 0
+    ? order.items
+    : [{ title: order.product || 'Study Book', qty: order.quantity || 1, price: order.totalAmount || order.amount || 0 }];
 
   if (titleEl) titleEl.innerText = `#${safeId}`;
 
@@ -1407,35 +1564,48 @@ function openSellerOrderDrawer(orderId) {
       </div>
       <div class="fk-drawer-row">
         <span class="fk-drawer-label">Date &amp; Time</span>
-        <span class="fk-drawer-val">${order.date || 'Today'}</span>
+        <span class="fk-drawer-val">${order.dateTime || order.date || 'Today'}</span>
+      </div>
+      <div class="fk-drawer-row">
+        <span class="fk-drawer-label">Source</span>
+        <span class="fk-drawer-val">${order.source || 'Online Store'}</span>
       </div>
       <div class="fk-drawer-row">
         <span class="fk-drawer-label">Payment Mode</span>
-        <span class="fk-drawer-val">${isCod ? 'Cash on Delivery (COD)' : 'Prepaid / Online'}</span>
+        <span class="fk-drawer-val">${order.paymentMode || (isCod ? 'COD' : 'UPI')}</span>
       </div>
       <div class="fk-drawer-row">
-        <span class="fk-drawer-label">Order Amount</span>
-        <span class="fk-drawer-val" style="font-size: 16px; font-weight: 800; color: #0F172A;">&#8377;${order.amount || 0}</span>
+        <span class="fk-drawer-label">Order Total</span>
+        <span class="fk-drawer-val" style="font-size: 16px; font-weight: 800; color: #0F172A;">&#8377;${order.totalAmount ?? order.amount ?? 0}</span>
       </div>
     </div>
 
     <div class="fk-drawer-section">
       <div class="fk-drawer-sec-title">Customer &amp; Delivery Address</div>
-      <div style="font-weight: 700; color: #0F172A; margin-bottom: 4px;">${order.name || 'Customer'}</div>
-      <div style="font-size: 13px; color: #334155; margin-bottom: 6px;">&#128222; ${order.phone || 'N/A'}</div>
+      <div style="font-weight: 700; color: #0F172A; margin-bottom: 4px;">${order.customerName || order.name || 'Customer'}</div>
+      <div style="font-size: 13px; color: #334155; margin-bottom: 6px;">&#128222; ${order.phone || 'N/A'}${order.alternatePhone ? ` &middot; Alt: ${order.alternatePhone}` : ''}</div>
       <div style="font-size: 13px; color: #475569; line-height: 1.5; background: #F8FAFC; padding: 10px 12px; border-radius: 6px; border: 1px solid #E2E8F0;">
-        ${order.address || 'Kashmir'}
+        ${order.fullAddress || order.address || 'Kashmir'}
+        ${(order.district || order.pincode) ? `<div style="margin-top: 4px; font-size: 12px; color: #64748B;">${[order.town, order.district, order.pincode ? 'PIN: ' + order.pincode : ''].filter(Boolean).join(' &bull; ')}</div>` : ''}
       </div>
     </div>
 
     <div class="fk-drawer-section">
-      <div class="fk-drawer-sec-title">Itemized Product Details</div>
-      <div style="display: flex; gap: 12px; align-items: center; background: #F8FAFC; padding: 10px; border-radius: 6px; border: 1px solid #E2E8F0;">
-        <img src="${order.image || 'images/logo-app.png'}" style="width: 48px; height: 60px; object-fit: cover; border-radius: 4px; border: 1px solid #E2E8F0;" onerror="this.src='images/logo-app.png'" alt="Product">
-        <div>
-          <div style="font-weight: 700; color: #0F172A; font-size: 13.5px;">${order.product || 'Study Book'}</div>
-          <div style="font-size: 12px; color: #64748B; margin-top: 3px;">Qty: ${order.quantity || 1}</div>
-        </div>
+      <div class="fk-drawer-sec-title">Itemized Products (${order.quantity || itemsList.length} items)</div>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        ${itemsList.map(it => `
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #F8FAFC; padding: 9px 12px; border-radius: 6px; border: 1px solid #E2E8F0;">
+            <div>
+              <div style="font-weight: 700; color: #0F172A; font-size: 13px;">${it.title || 'Study Book'}</div>
+              <div style="font-size: 12px; color: #64748B;">Qty: ${it.qty || 1}</div>
+            </div>
+            <div style="font-weight: 700; color: #0F172A; font-size: 13px;">&#8377;${(Number(it.price) || 0) * (Number(it.qty) || 1)}</div>
+          </div>
+        `).join('')}
+      </div>
+      <div style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed #CBD5E1; font-size: 12px; color: #475569; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
+        <span>Subtotal: &#8377;${order.subtotal ?? order.amount ?? 0} &bull; Delivery: &#8377;${order.deliveryCharge ?? order.deliveryFee ?? 0}${order.platformFee ? ` &bull; Platform Fee: &#8377;${order.platformFee}` : ''}${order.discount ? ` &bull; Discount: -&#8377;${order.discount}` : ''}</span>
+        <strong style="color: #0F172A;">Total: &#8377;${order.totalAmount ?? order.amount ?? 0}</strong>
       </div>
     </div>
 
@@ -2038,7 +2208,12 @@ function resetAllOrdersAndMetricsToZero() {
 // REAL WHATSAPP & MANUAL ORDER CREATOR
 // =========================================================
 function generateStandardOrderId() {
-  return 'OD' + Date.now() + Math.floor(100 + Math.random() * 900);
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  const rand = String(Math.floor(1000 + Math.random() * 9000));
+  return `JK-${y}${m}${d}-${rand}`;
 }
 
 function getFormattedOrderDateTime(d = new Date()) {
@@ -2161,9 +2336,14 @@ function saveManualWhatsAppOrder(e, openLabelImmediately = false) {
   const address = (document.getElementById('manualCustAddress')?.value || '').trim();
   const product = (document.getElementById('manualOrderProduct')?.value || '').trim();
   const amount = Number(document.getElementById('manualOrderAmount')?.value) || 0;
-  const paymentMethod = document.getElementById('manualOrderPayment')?.value || 'cod';
-  const status = document.getElementById('manualOrderStatus')?.value || 'Confirmed';
-  const date = (document.getElementById('manualOrderDate')?.value || '').trim() || getFormattedOrderDateTime();
+  const paymentRaw = (document.getElementById('manualOrderPayment')?.value || 'cod').toLowerCase();
+  const isCod = paymentRaw === 'cod';
+  const paymentMode = isCod ? 'COD' : (paymentRaw === 'upi' ? 'UPI' : 'WhatsApp');
+  const rawStatus = (document.getElementById('manualOrderStatus')?.value || '').trim();
+  const status = (!rawStatus || rawStatus === 'Confirmed') ? 'PENDING' : rawStatus;
+  const nowIso = new Date().toISOString();
+  const nowEpoch = Date.now();
+  const date = (document.getElementById('manualOrderDate')?.value || '').trim() || getFormattedOrderDateTime(new Date(nowEpoch));
 
   if (!name || !phone || !product) {
     alert("Please fill in Customer Name, Phone, and Book Title / Bookset.");
@@ -2174,21 +2354,44 @@ function saveManualWhatsAppOrder(e, openLabelImmediately = false) {
     return;
   }
 
-  const newOrder = {
+  const pinMatch = address.match(/\b(1[89]\d{4})\b/);
+  const items = [{ title: product, qty: 1, price: amount, mrp: amount }];
+  const newOrder = normalizeSellerOrder({
     orderId: orderId,
+    createdAt: nowIso,
+    dateTime: date,
+    date: date,
+    timestamp: nowEpoch,
+    customerName: name,
     name: name,
     phone: phone,
+    alternatePhone: '',
+    house: address,
+    area: '',
+    landmark: '',
+    town: '',
+    district: '',
+    pincode: pinMatch ? pinMatch[1] : '',
+    addressType: 'Home',
+    fullAddress: address,
     address: address,
+    items: items,
     product: product,
+    quantity: 1,
+    qty: 1,
+    subtotal: amount,
+    discount: 0,
+    deliveryCharge: 0,
+    deliveryFee: 0,
+    totalAmount: amount,
     amount: amount,
-    paymentMethod: paymentMethod,
-    status: status,
-    date: date,
-    timestamp: Date.now(),
-    source: 'WhatsApp Organic Order',
+    paymentMode: paymentMode,
+    paymentMethod: isCod ? 'cod' : 'prepaid',
+    txnId: isCod ? 'Cash on Delivery' : 'WhatsApp / UPI',
+    source: 'Manual WhatsApp',
     isManualWhatsApp: true,
-    qty: 1
-  };
+    status: status
+  });
 
   // Add to jk_orders
   let orders = [];
@@ -2227,20 +2430,29 @@ function saveManualWhatsAppOrder(e, openLabelImmediately = false) {
         body: new URLSearchParams({
           action: 'create_order',
           orderId: orderId,
+          order_id: orderId,
           name: name,
+          customerName: name,
           phone: phone,
           address: address,
+          fullAddress: address,
           product: product,
-          amount: amount,
-          paymentMode: paymentMethod,
+          items: JSON.stringify(items),
+          amount: String(amount),
+          totalAmount: String(amount),
+          paymentMode: paymentMode,
+          payment_method: isCod ? 'Cash on Delivery' : 'Prepaid Online',
           status: status,
           date: date,
-          timestamp: String(Date.now()),
+          timestamp: String(nowEpoch),
+          source: 'Manual WhatsApp',
           notes: 'Direct WhatsApp Customer Order with Full Address'
         })
-      }).catch(err => console.warn("Google Sheet sync notice:", err));
+      }).catch(err => console.error("Manual order Google Sheet sync failed:", err));
     }
-  } catch(err) {}
+  } catch(err) {
+    console.error("Manual order Google Sheet sync error:", err);
+  }
 
   closeManualWhatsAppOrderModal();
 
@@ -2254,9 +2466,9 @@ function saveManualWhatsAppOrder(e, openLabelImmediately = false) {
       renderSellerOrdersTable();
     }
   } else {
-    const allBtn = document.querySelector('.hub-tab-btn[data-status="all"]');
-    if (allBtn) {
-      setFulfillmentTab('all', allBtn);
+    const pendingBtn = document.querySelector('.hub-tab-btn[data-status="pending"]');
+    if (pendingBtn) {
+      setFulfillmentTab('pending', pendingBtn);
     } else {
       renderSellerOrdersTable();
     }

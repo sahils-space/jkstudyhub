@@ -7103,24 +7103,45 @@ function startRazorpayPayment() {
 }
 
 // --- ORDER COMPLETION & BACKEND LOGGING ---
-function processOrder(txnId, customStatus) {
-  const name = document.getElementById('orderName').value.trim();
-  const phone = document.getElementById('orderPhone').value.trim();
+function generateUnifiedOrderId() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  const rand = String(Math.floor(1000 + Math.random() * 9000));
+  return `JK-${y}${m}${d}-${rand}`;
+}
 
+function processOrder(txnId, customStatus) {
+  const name = (document.getElementById('orderName')?.value || '').trim() || 'Student';
+  const phone = (document.getElementById('orderPhone')?.value || '').trim();
+
+  let house = '';
+  let area = '';
+  let landmark = '';
+  let town = '';
+  let district = '';
+  let pincode = '';
+  let addressType = '';
+  let altPhone = '';
   let finalAddress = 'Digital Service (No physical delivery)';
-  let finalProductDesc = currentCheckoutProduct;
+  let finalProductDesc = currentCheckoutProduct || 'Study Hub Item';
 
   const isPhysical = (currentCheckoutCategory !== 'form' && currentCheckoutCategory !== 'digital');
   if (isPhysical) {
-    const pin = document.getElementById('orderPin') ? document.getElementById('orderPin').value.trim() : '193121';
+    house = (document.getElementById('orderAddress')?.value || '').trim();
+    area = (document.getElementById('orderArea')?.value || '').trim();
+    landmark = (document.getElementById('orderLandmark')?.value || '').trim();
+    pincode = (document.getElementById('orderPin')?.value || '').trim() || '193121';
     const rawCity = document.getElementById('orderCity') ? document.getElementById('orderCity').value : 'Pattan';
-    const cleanCity = getCleanCheckoutTownLabel(rawCity, pin);
+    town = getCleanCheckoutTownLabel(rawCity, pincode);
+    district = rawCity || town || 'Baramulla';
     const street = getComposedCheckoutAddressLine();
-    const addrType = document.getElementById('orderAddressType')?.value || '';
-    const altPhone = (document.getElementById('orderAltPhone')?.value || '').trim();
-    const hasCity = cleanCity && street.toLowerCase().includes(cleanCity.toLowerCase());
-    finalAddress = hasCity ? `${street} - PIN: ${pin}` : `${street}, ${cleanCity} - PIN: ${pin}`;
-    if (addrType) finalAddress += ` (${addrType})`;
+    addressType = (document.getElementById('orderAddressType')?.value || '').trim() || 'Home';
+    altPhone = (document.getElementById('orderAltPhone')?.value || '').trim();
+    const hasCity = town && street.toLowerCase().includes(town.toLowerCase());
+    finalAddress = hasCity ? `${street} - PIN: ${pincode}` : `${street}, ${town} - PIN: ${pincode}`;
+    if (addressType) finalAddress += ` (${addressType})`;
     if (altPhone) finalAddress += ` | Alt: ${altPhone}`;
 
     if (currentCheckoutCategory === 'notes' || currentCheckoutCategory === 'both') {
@@ -7136,20 +7157,46 @@ function processOrder(txnId, customStatus) {
     finalProductDesc += ` [Form: ${formSelected}, Files: ${filesCount}]`;
   }
 
+  // Build complete itemized cart array
+  let orderItems = [];
+  if (isCartCheckoutSession && typeof getCart === 'function') {
+    const cart = getCart();
+    if (Array.isArray(cart) && cart.length > 0) {
+      orderItems = cart.map(c => ({
+        title: String(c.name || c.title || 'Study Hub Item').trim(),
+        qty: Math.max(1, parseInt(c.qty, 10) || 1),
+        price: Number(c.price) || 0,
+        mrp: Number(c.comboRegularPrice || c.mrp || c.price) || 0
+      }));
+      finalProductDesc = orderItems.map(i => i.qty > 1 ? `${i.title} (x${i.qty})` : i.title).join(', ');
+    }
+  }
+  if (orderItems.length === 0) {
+    orderItems = [{
+      title: String(finalProductDesc || 'Study Hub Item').trim(),
+      qty: 1,
+      price: Number(currentCheckoutPrice) || 0,
+      mrp: Number(currentCheckoutPrice) || 0
+    }];
+  }
+  const totalQty = orderItems.reduce((sum, item) => sum + (Number(item.qty) || 1), 0);
+
   const deliveryInfo = getCheckoutDeliveryInfo();
-  const deliveryFee = deliveryInfo.fee;
+  const deliveryFee = Number(deliveryInfo.fee) || 0;
   const platformFee = 5;
   const isCod = (customStatus && customStatus.includes('Cash on Delivery')) || txnId === 'Cash on Delivery' || String(txnId).startsWith('COD') || String(txnId).toUpperCase().includes('CASH');
   const codFee = isCod ? (Number(deliveryInfo.codFee) || 0) : 0;
-  const autoDiscount = (Number(currentCheckoutPrice) >= JK_MEGA_OFFER_THRESHOLD) ? JK_MEGA_OFFER_DISCOUNT : 0;
-  const finalItemPrice = Math.max(0, currentCheckoutPrice - (activeRepeatDiscountAmount || 0) - autoDiscount);
-  const totalPaid = finalItemPrice + deliveryFee + platformFee + codFee;
+  const subtotal = Number(currentCheckoutPrice) || orderItems.reduce((s, i) => s + (i.price * i.qty), 0);
+  const autoDiscount = (subtotal >= JK_MEGA_OFFER_THRESHOLD) ? JK_MEGA_OFFER_DISCOUNT : 0;
+  const totalDiscount = (Number(activeRepeatDiscountAmount) || 0) + autoDiscount;
+  const finalItemPrice = Math.max(0, subtotal - totalDiscount);
+  const totalPaid = Math.max(0, finalItemPrice + deliveryFee + platformFee + codFee);
 
   const schoolName = '';
   const studentClass = '';
 
-  const cleanTxnId = isCod ? 'Cash on Delivery' : txnId;
-  const orderStatus = customStatus || (isCod ? 'Confirmed (Cash on Delivery)' : 'Confirmed');
+  const cleanTxnId = isCod ? 'Cash on Delivery' : (txnId || 'Prepaid Online');
+  const orderStatus = 'PENDING';
   const combinedProduct = `${finalProductDesc} | Total: ₹${totalPaid} | ${isCod ? 'Payment: Cash on Delivery (Pay at Doorstep)' : 'TXN: ' + cleanTxnId}`;
 
   // 1. SAVE LOCALLY TO ORDERS HISTORY IMMEDIATELY!
@@ -7158,8 +7205,11 @@ function processOrder(txnId, customStatus) {
   const explicitEmail = emailInput ? emailInput.value.trim().toLowerCase() : '';
   const orderEmail = explicitEmail || (user && user.email ? user.email.toLowerCase() : null);
 
-  const newOrderId = 'OD' + Date.now() + Math.floor(Math.random() * 1000);
+  const newOrderId = generateUnifiedOrderId();
   const deliveryOtp = getOrderDeliveryOtp({ orderId: newOrderId });
+  const nowIso = new Date().toISOString();
+  const nowEpoch = Date.now();
+  const readableDateTime = new Date(nowEpoch).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + ' at ' + new Date(nowEpoch).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
 
   // Check if product is attributed to Brand Ambassador
   let ambassadorAttribution = '';
@@ -7173,23 +7223,45 @@ function processOrder(txnId, customStatus) {
 
   const orderRecord = {
     orderId: newOrderId,
-    txnId: cleanTxnId,
-    paymentMethod: isCod ? 'cod' : 'prepaid',
-    deliveryOtp: deliveryOtp,
-    date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + ' at ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-    timestamp: Date.now(),
+    createdAt: nowIso,
+    dateTime: readableDateTime,
+    date: readableDateTime,
+    timestamp: nowEpoch,
+    customerName: name,
     name: name,
     phone: phone,
-    email: orderEmail,
+    alternatePhone: altPhone,
+    email: orderEmail || '',
+    house: house,
+    area: area,
+    landmark: landmark,
+    town: town,
+    district: district,
+    pincode: pincode,
+    addressType: addressType,
+    fullAddress: finalAddress,
     address: finalAddress,
+    items: orderItems,
     product: finalProductDesc,
+    quantity: totalQty,
+    qty: totalQty,
+    subtotal: subtotal,
+    discount: totalDiscount,
+    deliveryCharge: deliveryFee,
+    deliveryFee: deliveryFee,
+    codFee: codFee,
+    platformFee: platformFee,
+    totalAmount: totalPaid,
+    amount: totalPaid,
+    paymentMode: isCod ? 'COD' : 'UPI',
+    paymentMethod: isCod ? 'cod' : 'prepaid',
+    txnId: cleanTxnId,
+    deliveryOtp: deliveryOtp,
+    source: 'Online Store',
     ambassadorEmail: ambassadorAttribution || '',
     isAmbassadorOrder: Boolean(ambassadorAttribution),
     schoolName: schoolName || '',
     studentClass: studentClass || '',
-    deliveryFee: deliveryFee,
-    codFee: codFee,
-    amount: totalPaid,
     userEmail: orderEmail,
     status: orderStatus
   };
@@ -7250,7 +7322,7 @@ function processOrder(txnId, customStatus) {
     JKAnalytics.trackOrder(orderRecord.orderId, totalPaid, combinedProduct);
   }
 
-  // 2. DISPATCH TO GOOGLE SHEETS WEB APP
+  // 2. DISPATCH TO GOOGLE SHEETS WEB APP (exact legacy column keys expected by Apps Script)
   const formData = new FormData();
   formData.append('name', name);
   formData.append('phone', phone);
@@ -7258,12 +7330,12 @@ function processOrder(txnId, customStatus) {
     formData.append('email', orderEmail);
   }
   formData.append('address', finalAddress);
-  formData.append('product', combinedProduct);
+  formData.append('product', finalProductDesc);
   formData.append('order_id', orderRecord.orderId);
   formData.append('txn_id', cleanTxnId);
   formData.append('payment_method', isCod ? 'Cash on Delivery' : 'Prepaid Online');
   formData.append('delivery_otp', deliveryOtp);
-  formData.append('amount', totalPaid);
+  formData.append('amount', String(totalPaid));
   formData.append('status', orderStatus);
   if (activeRepeatDiscountAmount > 0) {
     formData.append('discount', '₹' + activeRepeatDiscountAmount);
@@ -7301,6 +7373,9 @@ function processOrder(txnId, customStatus) {
       }
 
       closeCheckout();
+      if (typeof closeCartDrawer === 'function') {
+        closeCartDrawer();
+      }
       const btn = document.getElementById('submitOrderBtn');
       if (btn) {
         btn.innerHTML = 'Pay Securely Online';
@@ -7326,6 +7401,9 @@ function processOrder(txnId, customStatus) {
     })
     .catch(err => {
       closeCheckout();
+      if (typeof closeCartDrawer === 'function') {
+        closeCartDrawer();
+      }
       setTimeout(() => {
         isOrderSubmissionInProgress = false;
         const oneClickBtn = document.querySelector('.btn-1click-cod');
