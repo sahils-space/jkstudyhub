@@ -691,6 +691,8 @@ function hasDeliveredKeyword(rawStatus) {
 }
 
 // Helper: extract numeric epoch timestamp from order
+const SELLER_FRESH_START_EPOCH = 1796386794938;
+
 function getOrderEpoch(o) {
   if (!o) return 0;
   if (o.timestamp) {
@@ -837,7 +839,7 @@ function getSellerOrders() {
     const orders = raw ? JSON.parse(raw) : [];
     const overrides = getSellerStatusOverrides();
     const purgedIds = JSON.parse(localStorage.getItem('jk_purged_order_ids') || '[]');
-    const resetTs = Number(localStorage.getItem('jk_orders_reset_timestamp') || 0);
+    const resetTs = Math.max(Number(localStorage.getItem('jk_orders_reset_timestamp') || 0), SELLER_FRESH_START_EPOCH);
 
     if (Array.isArray(orders)) {
       const filtered = orders.filter(o => {
@@ -848,12 +850,10 @@ function getSellerOrders() {
         const metaStr = String(o.address || '') + String(o.product || '') + String(o.notes || '');
         if (metaStr.includes('"productId"') || metaStr.includes('"photos"') || metaStr.includes('CATALOG_PRODUCT')) return false;
         if (purgedIds.includes(up)) return false;
-        // Always protect organic / manual WhatsApp orders from timestamp purge
-        if (o.isManualWhatsApp || o.source === 'WhatsApp Organic Order') return true;
         const epoch = getOrderEpoch(o);
         if (resetTs > 0) {
           if (epoch > 0 && epoch <= resetTs) return false;
-          if (epoch === 0) return false; // Purge legacy test orders
+          if (epoch === 0) return false; // Purge legacy untimestamped orders
         }
         return true;
       });
@@ -896,7 +896,7 @@ function syncSellerWithGoogleSheets(showToastAlert = false) {
         const overrides = getSellerStatusOverrides();
 
         const purgedIds = JSON.parse(localStorage.getItem('jk_purged_order_ids') || '[]');
-        const resetTs = Number(localStorage.getItem('jk_orders_reset_timestamp') || 0);
+        const resetTs = Math.max(Number(localStorage.getItem('jk_orders_reset_timestamp') || 0), SELLER_FRESH_START_EPOCH);
 
         // Filter valid remote orders from Google Sheets (strictly excluding catalog products and price overrides)
         const validRemoteOrders = data.orders.filter(remote => {
