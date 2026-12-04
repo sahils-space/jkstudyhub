@@ -694,8 +694,10 @@ html body .school-catalog-product-card .buy-btn:hover {
 #bookDetailsModal .book-details-card {
   background: var(--sp-surface) !important;
   color: var(--sp-ink) !important;
+  border: 1px solid var(--sp-border) !important;
   border-radius: 14px !important;
   box-shadow: var(--sp-shadow-md) !important;
+  padding: 22px 24px !important;
   max-width: 920px !important;
 }
 
@@ -710,7 +712,8 @@ html body .school-catalog-product-card .buy-btn:hover {
   font-size: 22px !important;
   font-weight: 800 !important;
   color: var(--sp-ink) !important;
-  line-height: 1.25 !important;
+  text-transform: none !important;
+  line-height: 1.28 !important;
   margin-bottom: 8px !important;
 }
 
@@ -729,12 +732,38 @@ html body .school-catalog-product-card .buy-btn:hover {
   color: var(--sp-ink) !important;
 }
 
-#bookDetailsModal .buy-btn,
-#bookDetailsModal button[onclick*="openCheckout"] {
+#bookDetailsModal .sp-modal-btn-primary,
+#bookDetailsModal #modalBuyBtn {
   background: var(--sp-emerald) !important;
   color: #FFFFFF !important;
+  border: none !important;
   border-radius: 8px !important;
-  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+#bookDetailsModal .sp-modal-btn-primary:hover,
+#bookDetailsModal #modalBuyBtn:hover {
+  background: var(--sp-emerald-hover) !important;
+}
+
+#bookDetailsModal .sp-modal-btn-secondary {
+  background: var(--sp-surface) !important;
+  color: var(--sp-ink) !important;
+  border: 1px solid var(--sp-border) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+
+#bookDetailsModal .sp-modal-btn-secondary:hover {
+  background: var(--sp-canvas) !important;
+  border-color: var(--sp-ink) !important;
+}
+
+#bookDetailsModal .sp-modal-btn-wa {
+  background: #16A34A !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 8px !important;
 }
 
 /* 8. Floating WhatsApp Widget — Bottom-Right, Never Overlaps Content */

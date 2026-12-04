@@ -9908,7 +9908,16 @@ function openBookDetailsModal(bookName) {
   document.getElementById('modalBookAuthor').innerText = book.author ? 'By ' + book.author : 'Product details';
   document.getElementById('modalBookPrice').innerText = '₹' + effectivePrice;
   document.getElementById('modalBookMrp').innerText = '₹' + effectiveMrp;
-  document.getElementById('modalBookDesc').innerText = book.desc || 'Product description not provided.';
+  const descEl = document.getElementById('modalBookDesc');
+  const descWrap = document.getElementById('modalBookDescWrap');
+  const cleanDesc = (book.desc || book.description || '').trim();
+  if (descEl) descEl.innerText = cleanDesc;
+  if (descWrap) descWrap.style.display = cleanDesc ? 'block' : 'none';
+  const lookInsideBtn = document.getElementById('modalLookInsideBtn');
+  if (lookInsideBtn) {
+    const hasPreview = typeof COMPREHENSIVE_BOOK_PREVIEWS !== 'undefined' && Boolean(COMPREHENSIVE_BOOK_PREVIEWS[book.name || book.title]);
+    lookInsideBtn.style.display = hasPreview ? 'inline-flex' : 'none';
+  }
   const editionEl = document.getElementById('modalBookEdition');
   const contentsEl = document.getElementById('modalBookContents');
   if (editionEl) editionEl.textContent = book.edition || book.condition || 'Not specified in the listing. Contact us to confirm before ordering.';
@@ -9926,11 +9935,11 @@ function openBookDetailsModal(bookName) {
     paper: book.paper || 'Not specified'
   };
 
-  document.getElementById('specLength').innerText = specs.length || 'Not specified';
-  document.getElementById('specWidth').innerText = specs.width || 'Not specified';
-  document.getElementById('specThickness').innerText = specs.thickness || 'Not specified';
-  document.getElementById('specPages').innerText = specs.pages || 'Not specified';
-  document.getElementById('specPaper').innerText = specs.paper || 'Not specified';
+  if (document.getElementById('specLength')) document.getElementById('specLength').innerText = specs.length || '';
+  if (document.getElementById('specWidth')) document.getElementById('specWidth').innerText = specs.width || '';
+  if (document.getElementById('specThickness')) document.getElementById('specThickness').innerText = specs.thickness || '';
+  if (document.getElementById('specPages')) document.getElementById('specPages').innerText = specs.pages || '';
+  if (document.getElementById('specPaper')) document.getElementById('specPaper').innerText = specs.paper || '';
 
   // Render Thumbnails
   const thumbContainer = document.getElementById('modalThumbnails');

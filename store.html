@@ -4808,7 +4808,7 @@
       font-weight: 800 !important;
     }
   </style>
-  <link rel="stylesheet" href="shopify-horizon.css?v=8">
+  <link rel="stylesheet" href="shopify-horizon.css?v=9">
 </head>
 <body>
 
@@ -7676,7 +7676,7 @@
 
   <script defer src="analytics.js?v=2"></script>
   <script defer src="ads-media.js?v=90.0"></script>
-  <script src="store.js?v=93.00"></script>
+  <script src="store.js?v=94.00"></script>
 
   <!-- Legal Footer for Payment Gateway -->
   <footer style="background: #0f172a; padding: 20px 0; text-align: center; font-size: 13px; color: #94a3b8; margin-top: 40px;">
@@ -7798,57 +7798,18 @@
             </div>
           </div>
 
-          <!-- Student Trust Badges Strip -->
-          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; font-size:11.5px;">
-            <span class="student-trust-badge" style="background:#f0fdf4; color:#166534; border-color:#bbf7d0;"><i class="fa-solid fa-list-check"></i> Check edition and condition</span>
-            <span class="student-trust-badge"><i class="fa-solid fa-truck-fast"></i> Delivery timing confirmed after order review</span>
-            <span class="student-trust-badge" style="background:#fef3c7; color:#b45309; border-color:#fde68a;"><i class="fa-solid fa-credit-card"></i> Payment options at checkout</span>
+          <div id="modalBookDescWrap" style="margin: 8px 0 14px;">
+            <h4 style="font-size:14px; font-weight:700; color:var(--sp-ink, #1A1A1A); margin:0 0 6px;">Description</h4>
+            <p id="modalBookDesc" style="font-size:13.5px; color:var(--sp-muted, #616161); line-height:1.6; margin:0;"></p>
           </div>
-
-          <h4 style="font-size:14px; font-weight:700; color:#1e293b; margin-bottom:8px;">📏 Physical Dimensions &amp; Specifications</h4>
-          <div class="specs-table-grid">
-            <div class="spec-cell">
-              <span class="spec-lbl">Height / Length</span>
-              <strong class="spec-val" id="specLength">-</strong>
-            </div>
-            <div class="spec-cell">
-              <span class="spec-lbl">Width</span>
-              <strong class="spec-val" id="specWidth">-</strong>
-            </div>
-            <div class="spec-cell">
-              <span class="spec-lbl">Thickness / Spine</span>
-              <strong class="spec-val" id="specThickness">-</strong>
-            </div>
-            <div class="spec-cell">
-              <span class="spec-lbl">Total Pages</span>
-              <strong class="spec-val" id="specPages">-</strong>
-            </div>
-            <div class="spec-cell" style="grid-column: span 2;">
-              <span class="spec-lbl">Paper &amp; Print Quality</span>
-              <strong class="spec-val" id="specPaper" style="color:#059669;">-</strong>
-            </div>
-          </div>
-
-          <section class="product-listing-details" aria-label="Edition and product contents">
-            <h4>Edition &amp; what’s included</h4>
-            <p><strong>Edition / condition:</strong> <span id="modalBookEdition">Please confirm with us if this is not specified in the listing.</span></p>
-            <p><strong>Included items:</strong> <span id="modalBookContents">Please contact us to confirm the exact contents before ordering.</span></p>
-            <a href="refund.html">Read the return and refund policy</a>
-          </section>
-
-          <!-- Frequently Bought Together (Semester Bundle & Save) -->
-          <div id="modalFrequentlyBoughtWidget"></div>
-
-          <h4 style="font-size:14px; font-weight:700; color:#1e293b; margin:16px 0 6px;">Synopsis &amp; What You'll Learn</h4>
-          <p id="modalBookDesc" style="font-size:13.5px; color:#475569; line-height:1.6; margin-bottom:14px;"></p>
 
           <!-- Customer feedback -->
-          <div class="modal-reviews-section" style="margin-top:10px; margin-bottom:18px; border-top:1px solid #e2e8f0; padding-top:12px;">
+          <div class="modal-reviews-section" style="margin-top:10px; margin-bottom:18px; border-top:1px solid var(--sp-border, #E5E7EB); padding-top:14px;">
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-              <h4 style="font-size:13.5px; font-weight:700; color:#1e293b; margin:0; display:flex; align-items:center; gap:6px;">
-                Customer reviews <span id="modalRatingAvg" style="font-size:12px; color:#59655e; font-weight:700;">No reviews yet</span>
+              <h4 style="font-size:13.5px; font-weight:700; color:var(--sp-ink, #1A1A1A); margin:0; display:flex; align-items:center; gap:6px;">
+                Customer reviews <span id="modalRatingAvg" style="font-size:12px; color:var(--sp-muted, #616161); font-weight:600;">No reviews yet</span>
               </h4>
-              <button type="button" onclick="requestProductReview()" style="font-size:11.5px; background:#edf3ef; color:#244638; border:1px solid #d6e1d8; padding:4px 10px; border-radius:6px; font-weight:700; cursor:pointer;">
+              <button type="button" onclick="requestProductReview()" style="font-size:11.5px; background:var(--sp-pill-bg, #E3F1DF); color:var(--sp-pill-ink, #005E46); border:1px solid var(--sp-border, #E5E7EB); padding:5px 10px; border-radius:8px; font-weight:700; cursor:pointer;">
                 <i class="fa-brands fa-whatsapp"></i> Share feedback
               </button>
             </div>
@@ -7858,33 +7819,18 @@
             </div>
           </div>
 
-          <section class="product-page-faq" aria-label="Shopping questions">
-            <details>
-              <summary>How much is delivery to my area?</summary>
-              <p>Enter your PIN above to check delivery availability and the exact charge. Orders of ₹1,499 or more qualify for free delivery across Jammu &amp; Kashmir.</p>
-            </details>
-            <details>
-              <summary>How do the store offers work?</summary>
-              <p>The ₹100 discount is applied automatically when eligible products in your order total ₹3,499 or more. Delivery eligibility is confirmed using your PIN at checkout.</p>
-            </details>
-            <details>
-              <summary>Can I pay when my order arrives?</summary>
-              <p>Cash on Delivery and online payment options are shown during checkout, based on the selected delivery area.</p>
-            </details>
-          </section>
-
-          <div style="display:flex; gap:10px; margin-top:auto; flex-wrap:wrap;">
-            <button type="button" onclick="openSamplePreviewModal()" class="yellow-btn" style="flex:1; min-width:140px; background:#f8fafc; color:#1e293b; border:1.5px solid #cbd5e1; padding:12px; font-size:13.5px; font-weight:700; border-radius:10px;">
+          <div class="sp-modal-actions" style="display:flex; gap:10px; margin-top:auto; flex-wrap:wrap;">
+            <button type="button" id="modalLookInsideBtn" onclick="openSamplePreviewModal()" class="sp-modal-btn-secondary" style="flex:1; min-width:120px; height:42px; padding:0 14px; font-size:13px; font-weight:600; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
               📖 Look Inside
             </button>
-            <button id="modalCartBtn" class="yellow-btn" style="flex:1; min-width:90px; background:#f1f5f9; color:#1e293b; border:1px solid #cbd5e1; padding:12px; font-size:13.5px; font-weight:700; border-radius:10px;">
+            <button id="modalCartBtn" class="sp-modal-btn-secondary" style="flex:1; min-width:96px; height:42px; padding:0 14px; font-size:13px; font-weight:600; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
               <i class="fa-solid fa-cart-plus"></i> Add
             </button>
-            <button type="button" onclick="orderCurrentBookViaWhatsApp()" class="btn-whatsapp-direct" style="flex:1.2; min-width:150px; padding:12px; font-size:13.5px; font-weight:700; border-radius:10px; justify-content:center;">
-              <i class="fa-brands fa-whatsapp" style="font-size:16px;"></i> WhatsApp
+            <button type="button" onclick="orderCurrentBookViaWhatsApp()" class="btn-whatsapp-direct sp-modal-btn-wa" style="flex:1.1; min-width:120px; height:42px; padding:0 14px; font-size:13px; font-weight:600; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
+              <i class="fa-brands fa-whatsapp" style="font-size:15px;"></i> WhatsApp
             </button>
-            <button id="modalBuyBtn" class="yellow-btn" style="flex:1.8; min-width:160px; background:#2563eb; color:white; padding:12px; font-size:14.5px; font-weight:700; border-radius:10px; box-shadow:0 4px 14px rgba(37,99,235,0.25);">
-              ⚡ Buy (COD)
+            <button id="modalBuyBtn" class="sp-modal-btn-primary" style="flex:1.6; min-width:140px; height:42px; padding:0 16px; font-size:14px; font-weight:700; border-radius:8px; border:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
+              Buy Now
             </button>
           </div>
         </div>
