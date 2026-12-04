@@ -11634,21 +11634,6 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
     "image": "images/products/spiral-copies-set-of-6.jpg"
   },
   {
-    "id": "PRD-1795537224571",
-    "name": "SPIRAL BUNDLE FOR CLASS 10TH",
-    "title": "SPIRAL BUNDLE FOR CLASS 10TH",
-    "category": "school-copies",
-    "price": 1199,
-    "mrp": 1599,
-    "classLevel": "10",
-    "badge": "🔥 Bestseller",
-    "desc": "PREMIUM SPIRAL BUNDLE FOR CLASS 10TH NOTES MAKING",
-    "photos": [
-      "images/products/spiral-bundle-class-10th.jpg"
-    ],
-    "image": "images/products/spiral-bundle-class-10th.jpg"
-  },
-  {
     "id": "PRD-1795444930762",
     "name": "CLASS 10TH BOOK SET",
     "title": "CLASS 10TH BOOK SET",
@@ -11812,40 +11797,6 @@ const DEFAULT_PUBLISHED_PRODUCTS = [
       "images/products/foundation-course-chem-10th.jpg"
     ],
     "image": "images/products/foundation-course-chem-10th.jpg"
-  },
-  {
-    "id": "PRD-1795539734398",
-    "name": "CLASS 11TH-MED NOTE MAKING COPIES",
-    "title": "CLASS 11TH-MED NOTE MAKING COPIES",
-    "category": "school-copies",
-    "price": 1299,
-    "mrp": 1599,
-    "classLevel": "11",
-    "badge": "🔥 Bestseller",
-    "desc": "BUNDLE OF SPIRAL COPIES FOR NOTES",
-    "photos": [
-      "images/products/class-11th-med-note-copies.jpg",
-      "images/products/class-11th-med-note-copies-2.jpg",
-      "images/products/class-11th-med-note-copies-3.jpg"
-    ],
-    "image": "images/products/class-11th-med-note-copies.jpg"
-  },
-  {
-    "id": "PRD-1795541254949",
-    "name": "CLASS 12TH-MED SPIRAL BUNDLE (500-pages)",
-    "title": "CLASS 12TH-MED SPIRAL BUNDLE (500-pages)",
-    "category": "school-copies",
-    "price": 1099,
-    "mrp": 1750,
-    "classLevel": "12",
-    "badge": "⚡ Fast Dispatch",
-    "desc": "BUNDLE OF SPIRAL FOR NOTES SET OF 7 CLASS 12TH",
-    "photos": [
-      "images/products/class-12th-med-spiral-bundle.jpg",
-      "images/products/class-12th-med-spiral-bundle-2.jpg",
-      "images/products/class-12th-med-spiral-bundle-3.jpg"
-    ],
-    "image": "images/products/class-12th-med-spiral-bundle.jpg"
   },
   {
     "id": "PRD-1795543976195",
