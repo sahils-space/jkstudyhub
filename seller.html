@@ -9,9 +9,9 @@
   <meta http-equiv="Expires" content="0">
   <link rel="icon" type="image/png" href="images/favicon.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="seller.css?v=202612041658">
-  <link rel="stylesheet" href="brand-theme.css?v=202612041658">
-  <link rel="stylesheet" href="seller-enterprise.css?v=202612041658">
+  <link rel="stylesheet" href="seller.css?v=202612041726">
+  <link rel="stylesheet" href="brand-theme.css?v=202612041726">
+  <link rel="stylesheet" href="seller-enterprise.css?v=202612041726">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -229,20 +229,19 @@
             <i class="fa-brands fa-whatsapp"></i> + Record WhatsApp Order
           </button>
 
-          <button type="button" class="btn-hub-secondary" onclick="openBarcodeScannerModal()" title="Open In-App Camera Barcode & QR Scanner">
-            <i class="fa-solid fa-camera"></i> Scan Barcode
-          </button>
-
           <button type="button" class="btn-hub-secondary" onclick="syncSellerWithGoogleSheets(true)">
             <i class="fa-solid fa-rotate"></i> Sync Live
           </button>
 
           <div class="sc-more-dropdown" id="scMoreActionsDropdown">
             <button type="button" class="btn-hub-secondary" onclick="toggleScMoreMenu(event)" aria-expanded="false">
-              <span>More Actions</span>
+              <span>Tools</span>
               <i class="fa-solid fa-chevron-down" style="font-size: 11px;"></i>
             </button>
             <div class="sc-more-menu" id="scMoreActionsMenu">
+              <button type="button" class="sc-more-item" onclick="openBarcodeScannerModal(); closeScMoreMenu();">
+                <i class="fa-solid fa-camera"></i> Scan Barcode
+              </button>
               <button type="button" class="sc-more-item" onclick="exportOrdersToCSV(); closeScMoreMenu();">
                 <i class="fa-solid fa-file-arrow-down"></i> Download Orders Data
               </button>
@@ -272,6 +271,88 @@
       <div class="supplier-page-body">
 
         <!-- =======================================================
+             VIEW 0: HOME COMMAND CENTER (FLIPKART SELLER HUB)
+             ======================================================= -->
+        <section class="seller-view-pane" id="view-home" style="display: none;">
+          <div class="fk-kpi-grid-5">
+            <button type="button" class="sc-kpi-card" onclick="switchSellerView('orders'); setFulfillmentTab('pending', document.querySelector('.hub-tab-btn[data-status=pending]'))">
+              <div class="sc-kpi-label"><span>Pending Dispatch</span><i class="fa-regular fa-clock" style="color: #D97706;"></i></div>
+              <div class="sc-kpi-value" id="homeKpiPending">0</div>
+              <div class="sc-kpi-sub">Needs packing &amp; label</div>
+            </button>
+            <button type="button" class="sc-kpi-card" onclick="switchSellerView('orders'); setFulfillmentTab('ready_to_ship', document.querySelector('.hub-tab-btn[data-status=ready_to_ship]'))">
+              <div class="sc-kpi-label"><span>Ready to Ship</span><i class="fa-solid fa-box" style="color: #2874F0;"></i></div>
+              <div class="sc-kpi-value" id="homeKpiReady">0</div>
+              <div class="sc-kpi-sub">Packed &amp; awaiting pickup</div>
+            </button>
+            <button type="button" class="sc-kpi-card" onclick="switchSellerView('orders'); setFulfillmentTab('delivered', document.querySelector('.hub-tab-btn[data-status=delivered]'))">
+              <div class="sc-kpi-label"><span>Delivered</span><i class="fa-solid fa-circle-check" style="color: #16A34A;"></i></div>
+              <div class="sc-kpi-value" id="homeKpiDelivered">0</div>
+              <div class="sc-kpi-sub">Completed orders</div>
+            </button>
+            <button type="button" class="sc-kpi-card" onclick="switchSellerView('dashboard')">
+              <div class="sc-kpi-label"><span>Today's Revenue</span><i class="fa-solid fa-indian-rupee-sign" style="color: #0F766E;"></i></div>
+              <div class="sc-kpi-value" id="homeKpiTodayRev">&#8377;0</div>
+              <div class="sc-kpi-sub">Gross order value today</div>
+            </button>
+            <button type="button" class="sc-kpi-card" onclick="switchSellerView('inventory')">
+              <div class="sc-kpi-label"><span>Out of Stock Items</span><i class="fa-solid fa-triangle-exclamation" style="color: #DC2626;"></i></div>
+              <div class="sc-kpi-value" id="homeKpiOutOfStock">0</div>
+              <div class="sc-kpi-sub">Catalog items to restock</div>
+            </button>
+          </div>
+
+          <div class="fk-home-grid">
+            <div class="fk-panel-card">
+              <div class="fk-panel-header">
+                <h3><i class="fa-solid fa-bolt" style="color: #2874F0; margin-right: 6px;"></i> Action Needed &amp; Quick Tasks</h3>
+                <button type="button" class="btn-hub-secondary" style="height: 28px; font-size: 12px;" onclick="syncSellerWithGoogleSheets(true)">
+                  <i class="fa-solid fa-rotate"></i> Refresh
+                </button>
+              </div>
+              <div class="fk-panel-body" id="homeActionNeededList">
+                <!-- Populated dynamically by renderSellerHomeCommandCenter() -->
+              </div>
+              <div class="fk-quick-actions-row">
+                <button type="button" class="btn-hub-primary" onclick="openManualWhatsAppOrderModal()">
+                  <i class="fa-brands fa-whatsapp"></i> + Record WhatsApp Order
+                </button>
+                <button type="button" class="btn-hub-secondary" onclick="openBulkLabelModal('pending')">
+                  <i class="fa-solid fa-file-pdf"></i> Print A4 Labels
+                </button>
+                <button type="button" class="btn-hub-secondary" onclick="openBarcodeScannerModal()">
+                  <i class="fa-solid fa-camera"></i> Scan Barcode
+                </button>
+              </div>
+            </div>
+
+            <div class="fk-panel-card">
+              <div class="fk-panel-header">
+                <h3><i class="fa-solid fa-receipt" style="color: #2874F0; margin-right: 6px;"></i> Recent Orders</h3>
+                <button type="button" class="fk-link-btn" onclick="switchSellerView('orders')">
+                  View All Orders &rarr;
+                </button>
+              </div>
+              <div class="fk-panel-body" style="padding: 0;">
+                <table class="hub-table fk-mini-table">
+                  <thead>
+                    <tr>
+                      <th>Order ID</th>
+                      <th>Customer</th>
+                      <th>Amount</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="homeRecentOrdersBody">
+                    <!-- Populated dynamically by renderSellerHomeCommandCenter() -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =======================================================
              VIEW 1: ORDERS FULFILLMENT
              ======================================================= -->
         <section class="seller-view-pane active" id="view-orders">
@@ -295,28 +376,6 @@
               <div class="sc-kpi-value" id="kpiDeliveredCount">0</div>
             </button>
           </div>
-
-          <!-- Compact Collapsible Dispatch & Packaging Tools -->
-          <details class="sc-dispatch-tools">
-            <summary>
-              <span><i class="fa-solid fa-boxes-packing" style="color: #0F766E; margin-right: 6px;"></i> Dispatch &amp; Packaging Tools <small style="font-weight: 500; color: #64748B; margin-left: 6px;">(A4 Labels, Box Coupons &amp; Sealed Barcode Policy)</small></span>
-              <i class="fa-solid fa-chevron-down" style="font-size: 11px; color: #64748B;"></i>
-            </summary>
-            <div class="sc-dispatch-tools-body">
-              <span style="font-size: 12.5px; color: #475569;"><strong>Packaging Policy:</strong> Sealed Barcoded Packaging is standard for all deliveries across Kashmir.</span>
-              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <button type="button" class="btn-hub-primary" onclick="openBulkLabelModal('pending')">
-                  <i class="fa-solid fa-file-pdf"></i> Download &amp; Print A4 Labels (4 per sheet)
-                </button>
-                <button type="button" class="btn-hub-secondary" onclick="openBoxCouponsModal('JK-WA-1001')">
-                  <i class="fa-solid fa-gift"></i> Box Coupons (Tarzoo Sopore)
-                </button>
-                <button type="button" class="btn-hub-secondary" onclick="openBarcodeScannerModal()">
-                  <i class="fa-solid fa-camera"></i> Scan Barcode Packets
-                </button>
-              </div>
-            </div>
-          </details>
 
           <!-- Fulfillment Tabs Strip -->
           <div class="hub-tabs-strip">
@@ -359,6 +418,15 @@
                 <option value="prepaid">Prepaid / Online</option>
               </select>
 
+              <select class="filter-select" id="filterDistrict" onchange="renderSellerOrdersTable()">
+                <option value="all">Town / District (All)</option>
+                <option value="pattan">Pattan (193121)</option>
+                <option value="sopore">Sopore</option>
+                <option value="baramulla">Baramulla</option>
+                <option value="srinagar">Srinagar</option>
+                <option value="other">Other J&amp;K</option>
+              </select>
+
               <select class="filter-select" id="filterDateRange" onchange="renderSellerOrdersTable()">
                 <option value="all">Order Date (All)</option>
                 <option value="today">Today</option>
@@ -373,7 +441,26 @@
                 <option value="phone">Phone</option>
                 <option value="product">Book Title</option>
               </select>
-              <input type="text" class="search-input-field" id="sellerSearchInput" placeholder="Search orders..." oninput="renderSellerOrdersTable()">
+              <input type="text" class="search-input-field" id="sellerSearchInput" placeholder="Search Order ID, Name or Phone..." oninput="renderSellerOrdersTable()">
+            </div>
+          </div>
+
+          <!-- Bulk Selection Action Bar -->
+          <div class="fk-bulk-bar" id="fkBulkActionBar" style="display: none;">
+            <span class="fk-bulk-count" id="fkBulkSelectedCount">0 selected</span>
+            <div class="fk-bulk-actions">
+              <button type="button" class="btn-hub-secondary" onclick="runBulkOrderAction('ready_to_ship')">
+                <i class="fa-solid fa-box"></i> Mark Ready to Ship
+              </button>
+              <button type="button" class="btn-hub-secondary" onclick="runBulkOrderAction('shipped')">
+                <i class="fa-solid fa-truck-fast"></i> Mark Shipped
+              </button>
+              <button type="button" class="btn-hub-primary" onclick="runBulkOrderAction('print_labels')">
+                <i class="fa-solid fa-file-pdf"></i> Print Selected A4 Labels
+              </button>
+              <button type="button" class="btn-hub-secondary" onclick="runBulkOrderAction('export_csv')">
+                <i class="fa-solid fa-file-arrow-down"></i> Export Selected
+              </button>
             </div>
           </div>
 
@@ -382,6 +469,9 @@
             <table class="hub-table" id="sellerOrdersTable">
               <thead>
                 <tr>
+                  <th style="width: 36px; text-align: center;">
+                    <input type="checkbox" id="fkSelectAllOrders" onchange="toggleSelectAllOrders(this.checked)" aria-label="Select all orders">
+                  </th>
                   <th>Order ID</th>
                   <th>Date &amp; Time</th>
                   <th>Product Details</th>
@@ -399,6 +489,110 @@
           </div>
         </section>
 
+        <!-- =======================================================
+             VIEW 1B: RETURNS & CANCELLATIONS
+             ======================================================= -->
+        <section class="seller-view-pane" id="view-returns" style="display: none;">
+          <div class="dashboard-header-bar">
+            <div>
+              <h2 class="dashboard-heading">Returns &amp; Cancellations</h2>
+              <p style="font-size: 13px; color: #64748b; margin-top: 3px;">Track cancelled, on-hold, and customer return requests</p>
+            </div>
+            <button type="button" class="btn-hub-secondary" onclick="switchSellerView('orders')">
+              <i class="fa-solid fa-arrow-left"></i> Back to Orders
+            </button>
+          </div>
+
+          <div class="sc-kpi-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+            <div class="sc-kpi-card">
+              <div class="sc-kpi-label"><span>On Hold</span><i class="fa-solid fa-pause-circle" style="color: #D97706;"></i></div>
+              <div class="sc-kpi-value" id="retKpiOnHold">0</div>
+            </div>
+            <div class="sc-kpi-card">
+              <div class="sc-kpi-label"><span>Cancelled</span><i class="fa-solid fa-ban" style="color: #DC2626;"></i></div>
+              <div class="sc-kpi-value" id="retKpiCancelled">0</div>
+            </div>
+            <div class="sc-kpi-card">
+              <div class="sc-kpi-label"><span>Return Value</span><i class="fa-solid fa-indian-rupee-sign" style="color: #475569;"></i></div>
+              <div class="sc-kpi-value" id="retKpiValue">&#8377;0</div>
+            </div>
+          </div>
+
+          <div class="hub-table-card">
+            <table class="hub-table">
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Customer</th>
+                  <th>Items</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="sellerReturnsTableBody">
+                <!-- Populated dynamically by renderSellerReturnsView() -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- =======================================================
+             VIEW 1C: WAREHOUSE & DISPATCH HUB
+             ======================================================= -->
+        <section class="seller-view-pane" id="view-warehouse" style="display: none;">
+          <div class="dashboard-header-bar">
+            <div>
+              <h2 class="dashboard-heading">Warehouse &amp; Dispatch Hub</h2>
+              <p style="font-size: 13px; color: #64748b; margin-top: 3px;">Tarzoo Sopore Main Fulfillment Center &middot; Kashmir Delivery Zones</p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="btn-hub-primary" onclick="openBulkLabelModal('pending')">
+                <i class="fa-solid fa-file-pdf"></i> Print A4 Labels
+              </button>
+              <button type="button" class="btn-hub-secondary" onclick="openBoxCouponsModal('JK-WA-1001')">
+                <i class="fa-solid fa-gift"></i> Box Coupons
+              </button>
+            </div>
+          </div>
+
+          <div class="fk-home-grid">
+            <div class="fk-panel-card">
+              <div class="fk-panel-header">
+                <h3><i class="fa-solid fa-warehouse" style="color: #2874F0; margin-right: 6px;"></i> Primary Fulfillment Center</h3>
+                <span class="fk-badge-live">ACTIVE</span>
+              </div>
+              <div class="fk-panel-body" id="warehouseSummaryBody">
+                <!-- Populated dynamically by renderSellerWarehouseView() -->
+              </div>
+            </div>
+
+            <div class="fk-panel-card">
+              <div class="fk-panel-header">
+                <h3><i class="fa-solid fa-map-location-dot" style="color: #2874F0; margin-right: 6px;"></i> Priority Dispatch Zones</h3>
+                <button type="button" class="fk-link-btn" onclick="switchSellerView('delivery')">Edit COD &amp; Rates &rarr;</button>
+              </div>
+              <div class="fk-panel-body">
+                <div class="fk-zone-row">
+                  <div><strong>Pattan (193121)</strong><small>Dedicated local zone</small></div>
+                  <span class="fk-zone-pill">Same / Next Day</span>
+                </div>
+                <div class="fk-zone-row">
+                  <div><strong>Sopore (193201)</strong><small>Tarzoo Warehouse Hub</small></div>
+                  <span class="fk-zone-pill">Same Day Dispatch</span>
+                </div>
+                <div class="fk-zone-row">
+                  <div><strong>Baramulla (193101)</strong><small>North Kashmir Express</small></div>
+                  <span class="fk-zone-pill">1–2 Days</span>
+                </div>
+                <div class="fk-zone-row">
+                  <div><strong>Srinagar &amp; Rest of J&amp;K</strong><small>Sealed Barcoded Courier</small></div>
+                  <span class="fk-zone-pill">2–3 Days</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <!-- =======================================================
              VIEW 2: BUSINESS DASHBOARD
@@ -2059,10 +2253,30 @@
   <!-- HTML2Canvas Engine for Copying Labels & Cards as Images -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <!-- Real-Time Visitor Analytics Tracker -->
-  <script src="analytics.js?v=202612041658"></script>
+  <script src="analytics.js?v=202612041726"></script>
   <!-- External Script -->
-  <script src="ads-media.js?v=202612041658"></script>
-  <script src="seller.js?v=202612041658"></script>
+  <script src="ads-media.js?v=202612041726"></script>
+  <script src="seller.js?v=202612041726"></script>
+  <!-- Order Detail Slide-Over Drawer (Flipkart Seller Hub Pattern) -->
+  <div class="fk-drawer-backdrop" id="fkOrderDrawerBackdrop" onclick="closeSellerOrderDrawer()" style="display: none;"></div>
+  <aside class="fk-drawer-panel" id="fkOrderDetailDrawer" aria-hidden="true" style="display: none;">
+    <div class="fk-drawer-header">
+      <div>
+        <div class="fk-drawer-eyebrow">Order Details</div>
+        <h3 class="fk-drawer-title" id="fkDrawerOrderId">#JK-0000</h3>
+      </div>
+      <button type="button" class="fk-drawer-close" onclick="closeSellerOrderDrawer()" aria-label="Close drawer">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="fk-drawer-body" id="fkDrawerBody">
+      <!-- Populated dynamically by openSellerOrderDrawer(orderId) -->
+    </div>
+    <div class="fk-drawer-footer" id="fkDrawerFooter">
+      <!-- Populated dynamically by openSellerOrderDrawer(orderId) -->
+    </div>
+  </aside>
+
   <script>
     function toggleScMoreMenu(e) {
       if (e) e.stopPropagation();

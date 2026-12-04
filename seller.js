@@ -979,12 +979,27 @@ function switchSellerView(viewName) {
   document.querySelectorAll('.seller-view-pane').forEach(p => p.style.display = 'none');
 
   const pageTitle = document.getElementById('sellerPageTitle');
-  if (viewName === 'orders') {
+  if (viewName === 'home') {
+    if (pageTitle) pageTitle.innerText = 'Home';
+    const pane = document.getElementById('view-home');
+    if (pane) pane.style.display = 'block';
+    renderSellerHomeCommandCenter();
+  } else if (viewName === 'orders') {
     if (pageTitle) pageTitle.innerText = 'Orders';
     const pane = document.getElementById('view-orders');
     if (pane) pane.style.display = 'block';
     renderSellerOrdersTable();
-  } else if (viewName === 'dashboard' || viewName === 'home') {
+  } else if (viewName === 'returns') {
+    if (pageTitle) pageTitle.innerText = 'Returns & Cancellations';
+    const pane = document.getElementById('view-returns');
+    if (pane) pane.style.display = 'block';
+    renderSellerReturnsView();
+  } else if (viewName === 'warehouse') {
+    if (pageTitle) pageTitle.innerText = 'Warehouse & Dispatch Hub';
+    const pane = document.getElementById('view-warehouse');
+    if (pane) pane.style.display = 'block';
+    renderSellerWarehouseView();
+  } else if (viewName === 'dashboard') {
     if (pageTitle) pageTitle.innerText = 'Business Dashboard';
     const pane = document.getElementById('view-dashboard');
     if (pane) pane.style.display = 'block';
@@ -1051,6 +1066,7 @@ function renderSellerOrdersTable() {
   const searchField = document.getElementById('searchFieldSelect') ? document.getElementById('searchFieldSelect').value : 'any';
   const searchVal = String(document.getElementById('sellerSearchInput') ? document.getElementById('sellerSearchInput').value : '').toLowerCase().trim();
   const paymentFilter = document.getElementById('filterPayment') ? document.getElementById('filterPayment').value : 'all';
+  const districtFilter = document.getElementById('filterDistrict') ? document.getElementById('filterDistrict').value : 'all';
 
   // Counts for tabs
   let allCount = orders.length;
@@ -1134,6 +1150,16 @@ function renderSellerOrdersTable() {
     if (paymentFilter === 'cod' && !isCod) return false;
     if (paymentFilter === 'prepaid' && isCod) return false;
 
+    // District / Town filter
+    if (districtFilter !== 'all') {
+      const addrStr = `${o.address || ''} ${o.town || ''} ${o.district || ''} ${o.pincode || ''}`.toLowerCase();
+      if (districtFilter === 'pattan' && !addrStr.includes('pattan') && !addrStr.includes('193121')) return false;
+      if (districtFilter === 'sopore' && !addrStr.includes('sopore') && !addrStr.includes('193201')) return false;
+      if (districtFilter === 'baramulla' && !addrStr.includes('baramulla') && !addrStr.includes('193101')) return false;
+      if (districtFilter === 'srinagar' && !addrStr.includes('srinagar') && !addrStr.includes('1900')) return false;
+      if (districtFilter === 'other' && (addrStr.includes('pattan') || addrStr.includes('sopore') || addrStr.includes('baramulla') || addrStr.includes('srinagar'))) return false;
+    }
+
     // Search query filter
     if (searchVal) {
       if (searchField === 'orderId' && !String(o.orderId || '').toLowerCase().includes(searchVal)) return false;
@@ -1151,7 +1177,7 @@ function renderSellerOrdersTable() {
   if (filtered.length === 0) {
     tableBody.innerHTML = `
       <tr>
-        <td colspan="8">
+        <td colspan="9">
           <div class="table-empty-box">
             <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
@@ -1186,7 +1212,10 @@ function renderSellerOrdersTable() {
     else if (statusLower.includes('cancel')) badgeClass = 'cancelled';
 
     rowsHtml += `
-      <tr>
+      <tr class="fk-order-row" onclick="openSellerOrderDrawer('${safeOrderId}')">
+        <td style="text-align: center;" onclick="event.stopPropagation()">
+          <input type="checkbox" class="fk-order-checkbox" value="${safeOrderId}" onchange="updateBulkSelectionBar()" aria-label="Select order ${safeOrderId}">
+        </td>
         <td>
           <span class="order-id-badge">${safeOrderId}</span>
         </td>
@@ -1234,7 +1263,7 @@ function renderSellerOrdersTable() {
             ${o.status || 'Confirmed'}
           </span>
         </td>
-        <td>
+        <td onclick="event.stopPropagation()">
           <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
             <button type="button" class="btn-hub-secondary" style="padding: 5px 9px; font-size: 11.5px;" onclick="openSellerShippingLabelModal('${safeOrderId}')" title="Print JK Study Hub Thermal Label">
               <i class="fa-solid fa-print"></i> Label
@@ -1278,6 +1307,297 @@ function renderSellerOrdersTable() {
   });
 
   tableBody.innerHTML = rowsHtml;
+  const selectAllEl = document.getElementById('fkSelectAllOrders');
+  if (selectAllEl) selectAllEl.checked = false;
+  updateBulkSelectionBar();
+}
+
+// =========================================================
+// 4B. FLIPKART SELLER HUB: BULK ACTIONS, DRAWER, HOME, RETURNS, WAREHOUSE
+// =========================================================
+
+function toggleSelectAllOrders(checked) {
+  document.querySelectorAll('.fk-order-checkbox').forEach(cb => {
+    cb.checked = !!checked;
+  });
+  updateBulkSelectionBar();
+}
+
+function getSelectedOrderIds() {
+  return Array.from(document.querySelectorAll('.fk-order-checkbox:checked')).map(cb => cb.value);
+}
+
+function updateBulkSelectionBar() {
+  const bar = document.getElementById('fkBulkActionBar');
+  const countEl = document.getElementById('fkBulkSelectedCount');
+  if (!bar) return;
+  const selected = getSelectedOrderIds();
+  if (selected.length > 0) {
+    bar.style.display = 'flex';
+    if (countEl) countEl.innerText = `${selected.length} order${selected.length > 1 ? 's' : ''} selected`;
+  } else {
+    bar.style.display = 'none';
+  }
+}
+
+function runBulkOrderAction(action) {
+  const selectedIds = getSelectedOrderIds();
+  if (selectedIds.length === 0) return;
+
+  if (action === 'ready_to_ship') {
+    selectedIds.forEach(id => updateOrderStatusFromSeller(id, 'Ready to Ship'));
+  } else if (action === 'shipped') {
+    selectedIds.forEach(id => updateOrderStatusFromSeller(id, 'Dispatched'));
+  } else if (action === 'print_labels') {
+    if (typeof openBulkLabelModal === 'function') {
+      openBulkLabelModal('all');
+    }
+  } else if (action === 'export_csv') {
+    const orders = getSellerOrders().filter(o => selectedIds.includes(String(o.orderId)));
+    const headers = ['Order ID', 'Date', 'Customer', 'Phone', 'Address', 'Product', 'Amount', 'Payment', 'Status'];
+    const csvRows = [headers.join(',')];
+    orders.forEach(o => {
+      const row = [
+        o.orderId || '',
+        o.date || '',
+        o.name || '',
+        o.phone || '',
+        o.address || '',
+        o.product || '',
+        o.amount || 0,
+        isCodOrder(o) ? 'COD' : 'Prepaid',
+        o.status || 'Confirmed'
+      ].map(v => `"${String(v).replace(/"/g, '""')}"`);
+      csvRows.push(row.join(','));
+    });
+    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `jk-selected-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+}
+
+function openSellerOrderDrawer(orderId) {
+  const orders = getSellerOrders();
+  const order = orders.find(o => String(o.orderId).trim().toUpperCase() === String(orderId).trim().toUpperCase());
+  if (!order) return;
+
+  const backdrop = document.getElementById('fkOrderDrawerBackdrop');
+  const drawer = document.getElementById('fkOrderDetailDrawer');
+  const titleEl = document.getElementById('fkDrawerOrderId');
+  const bodyEl = document.getElementById('fkDrawerBody');
+  const footerEl = document.getElementById('fkDrawerFooter');
+  if (!backdrop || !drawer || !bodyEl || !footerEl) return;
+
+  const safeId = order.orderId || orderId;
+  const isCod = isCodOrder(order);
+  const statusStr = order.status || 'Confirmed';
+  const cleanPhone = String(order.phone || '').replace(/\D/g, '').slice(-10);
+
+  if (titleEl) titleEl.innerText = `#${safeId}`;
+
+  bodyEl.innerHTML = `
+    <div class="fk-drawer-section">
+      <div class="fk-drawer-row">
+        <span class="fk-drawer-label">Order Status</span>
+        <span class="status-badge-pill">${statusStr}</span>
+      </div>
+      <div class="fk-drawer-row">
+        <span class="fk-drawer-label">Date &amp; Time</span>
+        <span class="fk-drawer-val">${order.date || 'Today'}</span>
+      </div>
+      <div class="fk-drawer-row">
+        <span class="fk-drawer-label">Payment Mode</span>
+        <span class="fk-drawer-val">${isCod ? 'Cash on Delivery (COD)' : 'Prepaid / Online'}</span>
+      </div>
+      <div class="fk-drawer-row">
+        <span class="fk-drawer-label">Order Amount</span>
+        <span class="fk-drawer-val" style="font-size: 16px; font-weight: 800; color: #0F172A;">&#8377;${order.amount || 0}</span>
+      </div>
+    </div>
+
+    <div class="fk-drawer-section">
+      <div class="fk-drawer-sec-title">Customer &amp; Delivery Address</div>
+      <div style="font-weight: 700; color: #0F172A; margin-bottom: 4px;">${order.name || 'Customer'}</div>
+      <div style="font-size: 13px; color: #334155; margin-bottom: 6px;">&#128222; ${order.phone || 'N/A'}</div>
+      <div style="font-size: 13px; color: #475569; line-height: 1.5; background: #F8FAFC; padding: 10px 12px; border-radius: 6px; border: 1px solid #E2E8F0;">
+        ${order.address || 'Kashmir'}
+      </div>
+    </div>
+
+    <div class="fk-drawer-section">
+      <div class="fk-drawer-sec-title">Itemized Product Details</div>
+      <div style="display: flex; gap: 12px; align-items: center; background: #F8FAFC; padding: 10px; border-radius: 6px; border: 1px solid #E2E8F0;">
+        <img src="${order.image || 'images/logo-app.png'}" style="width: 48px; height: 60px; object-fit: cover; border-radius: 4px; border: 1px solid #E2E8F0;" onerror="this.src='images/logo-app.png'" alt="Product">
+        <div>
+          <div style="font-weight: 700; color: #0F172A; font-size: 13.5px;">${order.product || 'Study Book'}</div>
+          <div style="font-size: 12px; color: #64748B; margin-top: 3px;">Qty: ${order.quantity || 1}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fk-drawer-section">
+      <div class="fk-drawer-sec-title">One-Click Status Progression</div>
+      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;">
+        <button type="button" class="btn-hub-secondary" onclick="updateOrderStatusFromSeller('${safeId}', 'Confirmed'); openSellerOrderDrawer('${safeId}');">Pending / Confirmed</button>
+        <button type="button" class="btn-hub-secondary" onclick="updateOrderStatusFromSeller('${safeId}', 'Ready to Ship'); openSellerOrderDrawer('${safeId}');">Ready to Ship</button>
+        <button type="button" class="btn-hub-secondary" onclick="updateOrderStatusFromSeller('${safeId}', 'Dispatched'); openSellerOrderDrawer('${safeId}');">Shipped / Dispatched</button>
+        <button type="button" class="btn-hub-primary" onclick="updateOrderStatusFromSeller('${safeId}', 'Delivered'); closeSellerOrderDrawer();">Mark Delivered</button>
+      </div>
+    </div>
+  `;
+
+  footerEl.innerHTML = `
+    <button type="button" class="btn-hub-secondary" onclick="openSellerShippingLabelModal('${safeId}')">
+      <i class="fa-solid fa-print"></i> Print Label
+    </button>
+    <a href="https://wa.me/91${cleanPhone}?text=${encodeURIComponent('Hi ' + (order.name || 'Student') + '! Update on your JK Study Hub order ' + safeId + ': Status is ' + statusStr + '.')}" target="_blank" rel="noopener" class="btn-hub-primary" style="text-decoration: none;">
+      <i class="fa-brands fa-whatsapp"></i> Message Customer on WhatsApp
+    </a>
+  `;
+
+  backdrop.style.display = 'block';
+  drawer.style.display = 'flex';
+  drawer.setAttribute('aria-hidden', 'false');
+}
+
+function closeSellerOrderDrawer() {
+  const backdrop = document.getElementById('fkOrderDrawerBackdrop');
+  const drawer = document.getElementById('fkOrderDetailDrawer');
+  if (backdrop) backdrop.style.display = 'none';
+  if (drawer) {
+    drawer.style.display = 'none';
+    drawer.setAttribute('aria-hidden', 'true');
+  }
+}
+
+function renderSellerHomeCommandCenter() {
+  const orders = getSellerOrders();
+  let pending = 0, ready = 0, delivered = 0, todayRev = 0;
+  const todayStr = new Date().toLocaleDateString('en-IN');
+
+  orders.forEach(o => {
+    const s = String(o.status || 'Confirmed').toLowerCase();
+    if (s.includes('cancel') || s.includes('hold')) return;
+    if (isOrderDeliveredStatus(o.status)) delivered++;
+    else if (s.includes('ready') || s.includes('dispatch') || s.includes('packed')) ready++;
+    else if (!s.includes('ship') && !s.includes('way') && !s.includes('out')) pending++;
+
+    const amt = parseFloat(String(o.amount || 0).replace(/[^\d.]/g, '')) || 0;
+    if (String(o.date || '').includes(todayStr) || String(o.date || '').toLowerCase().includes('today')) {
+      todayRev += amt;
+    }
+  });
+
+  let outOfStock = 0;
+  if (typeof CATALOG_ITEMS !== 'undefined' && Array.isArray(CATALOG_ITEMS)) {
+    const stockMap = JSON.parse(localStorage.getItem('jk_seller_stock_map') || '{}');
+    CATALOG_ITEMS.forEach(item => {
+      if (stockMap[item.id] === 0 || stockMap[item.id] === 'out') outOfStock++;
+    });
+  }
+
+  const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+  setTxt('homeKpiPending', pending);
+  setTxt('homeKpiReady', ready);
+  setTxt('homeKpiDelivered', delivered);
+  setTxt('homeKpiTodayRev', `₹${Math.round(todayRev)}`);
+  setTxt('homeKpiOutOfStock', outOfStock);
+
+  const actionList = document.getElementById('homeActionNeededList');
+  if (actionList) {
+    actionList.innerHTML = `
+      <div class="fk-action-row" onclick="switchSellerView('orders'); setFulfillmentTab('pending', document.querySelector('.hub-tab-btn[data-status=pending]'))">
+        <span><i class="fa-regular fa-clock" style="color: #D97706; margin-right: 8px;"></i><strong>${pending} orders</strong> waiting for packing &amp; A4 label</span>
+        <span class="fk-link-btn">Process &rarr;</span>
+      </div>
+      <div class="fk-action-row" onclick="switchSellerView('orders'); setFulfillmentTab('ready_to_ship', document.querySelector('.hub-tab-btn[data-status=ready_to_ship]'))">
+        <span><i class="fa-solid fa-box" style="color: #2874F0; margin-right: 8px;"></i><strong>${ready} packets</strong> ready for Tarzoo / Pattan handover</span>
+        <span class="fk-link-btn">Dispatch &rarr;</span>
+      </div>
+      <div class="fk-action-row" onclick="switchSellerView('inventory')">
+        <span><i class="fa-solid fa-cubes" style="color: #DC2626; margin-right: 8px;"></i><strong>${outOfStock} catalog items</strong> marked out of stock</span>
+        <span class="fk-link-btn">Restock &rarr;</span>
+      </div>
+    `;
+  }
+
+  const recentBody = document.getElementById('homeRecentOrdersBody');
+  if (recentBody) {
+    const recent = [...orders].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, 5);
+    if (recent.length === 0) {
+      recentBody.innerHTML = `<tr><td colspan="4" style="text-align: center; padding: 24px; color: #64748B;">No orders recorded yet.</td></tr>`;
+    } else {
+      recentBody.innerHTML = recent.map(o => `
+        <tr class="fk-order-row" onclick="openSellerOrderDrawer('${o.orderId || ''}')">
+          <td><span class="order-id-badge">${o.orderId || 'N/A'}</span></td>
+          <td>${o.name || 'Customer'}</td>
+          <td><strong>&#8377;${o.amount || 0}</strong></td>
+          <td><span class="status-badge-pill">${o.status || 'Confirmed'}</span></td>
+        </tr>
+      `).join('');
+    }
+  }
+}
+
+function renderSellerReturnsView() {
+  const orders = getSellerOrders();
+  const retOrders = orders.filter(o => {
+    const s = String(o.status || '').toLowerCase();
+    return s.includes('cancel') || s.includes('hold') || s.includes('return');
+  });
+
+  let onHold = 0, cancelled = 0, val = 0;
+  retOrders.forEach(o => {
+    const s = String(o.status || '').toLowerCase();
+    if (s.includes('hold')) onHold++;
+    else cancelled++;
+    val += parseFloat(String(o.amount || 0).replace(/[^\d.]/g, '')) || 0;
+  });
+
+  const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+  setTxt('retKpiOnHold', onHold);
+  setTxt('retKpiCancelled', cancelled);
+  setTxt('retKpiValue', `₹${Math.round(val)}`);
+
+  const tbody = document.getElementById('sellerReturnsTableBody');
+  if (!tbody) return;
+  if (retOrders.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 36px; color: #64748B;">No cancelled or on-hold orders.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = retOrders.map(o => `
+    <tr class="fk-order-row" onclick="openSellerOrderDrawer('${o.orderId || ''}')">
+      <td><span class="order-id-badge">${o.orderId || ''}</span></td>
+      <td><strong>${o.name || 'Customer'}</strong><div style="font-size:12px;color:#64748B;">${o.phone || ''}</div></td>
+      <td>${o.product || 'Study Book'}</td>
+      <td><strong>&#8377;${o.amount || 0}</strong></td>
+      <td><span class="status-badge-pill cancelled">${o.status || 'Cancelled'}</span></td>
+      <td onclick="event.stopPropagation()">
+        <button type="button" class="btn-hub-secondary" onclick="updateOrderStatusFromSeller('${o.orderId || ''}', 'Confirmed'); renderSellerReturnsView();">Restore to Pending</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderSellerWarehouseView() {
+  const body = document.getElementById('warehouseSummaryBody');
+  if (!body) return;
+  const orders = getSellerOrders();
+  const readyCount = orders.filter(o => {
+    const s = String(o.status || '').toLowerCase();
+    return s.includes('ready') || s.includes('dispatch') || s.includes('packed');
+  }).length;
+  body.innerHTML = `
+    <div style="font-size: 13.5px; color: #334155; line-height: 1.6;">
+      <p style="margin: 0 0 10px;"><strong>Hub Location:</strong> Tarzoo, Sopore (Baramulla, J&amp;K)</p>
+      <p style="margin: 0 0 10px;"><strong>Packaging Standard:</strong> Sealed Barcoded Packaging with JK Study Hub Box Coupons</p>
+      <p style="margin: 0;"><strong>Packets Ready for Pickup:</strong> <strong style="color: #2874F0;">${readyCount}</strong></p>
+    </div>
+  `;
 }
 
 function updateOrderStatusFromSeller(orderId, newStatus) {
