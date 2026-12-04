@@ -152,10 +152,10 @@
       } catch(e) {}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=202612041533">
+  <link rel="stylesheet" href="style.css?v=202612041539">
   <!-- Extra theme CSS moved to head for no layout thrash -->
-  <link rel="stylesheet" href="premium-theme.css?v=202612041533">
-  <link rel="stylesheet" href="brand-theme.css?v=202612041533">
+  <link rel="stylesheet" href="premium-theme.css?v=202612041539">
+  <link rel="stylesheet" href="brand-theme.css?v=202612041539">
   <!-- Font Awesome: load non-blocking, swap in after page paints -->
   <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
@@ -4811,9 +4811,9 @@
       font-weight: 800 !important;
     }
   </style>
-  <link rel="stylesheet" href="shopify-horizon.css?v=202612041533">
-  <link rel="stylesheet" href="welcome-3d.css?v=202612041533">
-  <link rel="stylesheet" href="checkout-redesign.css?v=202612041533">
+  <link rel="stylesheet" href="shopify-horizon.css?v=202612041539">
+  <link rel="stylesheet" href="welcome-3d.css?v=202612041539">
+  <link rel="stylesheet" href="checkout-redesign.css?v=202612041539">
 </head>
 <body>
   <!-- 3D Cartoon Welcome Experience (First Visit per Session) -->
@@ -4842,8 +4842,10 @@
       </div>
 
       <div class="jk-welcome-copy">
-        <h1 id="jkWelcomeKicker" class="jk-welcome-kicker">J&amp;K Students Ka Apna Store</h1>
-        <h2 id="jkWelcomeTitle" class="jk-welcome-title">Welcome to JK Study Hub</h2>
+        <h1 id="jkWelcomeKicker" class="jk-welcome-kicker" aria-label="J&amp;K Students Ka Apna Store">
+          <span class="jk-kicker-sizer" aria-hidden="true">J&amp;K Students Ka Apna Store</span>
+          <span class="jk-kicker-typed"><span id="jkTypedText">J&amp;K Students Ka Apna Store</span><span id="jkTypedCursor" class="jk-typed-cursor" aria-hidden="true">|</span></span>
+        </h1>
         <p class="jk-welcome-sub">Order Anything, Get Home Delivery</p>
 
         <div class="jk-welcome-cta-row">
@@ -4866,13 +4868,6 @@
               </svg>
               <span>Install App</span>
             </button>
-            <div class="jk-install-hint" aria-hidden="true">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 19V5"></path>
-                <path d="M5 12l7-7 7 7"></path>
-              </svg>
-              <span>Click here to download app</span>
-            </div>
           </div>
         </div>
       </div>
@@ -7647,10 +7642,10 @@
     </div>
   </div>
 
-  <script defer src="analytics.js?v=202612041533"></script>
-  <script defer src="ads-media.js?v=202612041533"></script>
-  <script src="store.js?v=202612041533"></script>
-  <script src="welcome-3d.js?v=202612041533"></script>
+  <script defer src="analytics.js?v=202612041539"></script>
+  <script defer src="ads-media.js?v=202612041539"></script>
+  <script src="store.js?v=202612041539"></script>
+  <script src="welcome-3d.js?v=202612041539"></script>
 
   <!-- Legal Footer for Payment Gateway -->
   <footer style="background: #0f172a; padding: 20px 0; text-align: center; font-size: 13px; color: #94a3b8; margin-top: 40px;">

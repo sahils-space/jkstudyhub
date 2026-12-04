@@ -10,6 +10,41 @@
     return document.getElementById('jkWelcomeOverlay');
   }
 
+  const HEADLINE_TEXT = 'J&K Students Ka Apna Store';
+  let typeTimer = null;
+
+  function startKickerTypewriter() {
+    const textEl = document.getElementById('jkTypedText');
+    const cursorEl = document.getElementById('jkTypedCursor');
+    if (!textEl) return;
+    if (typeTimer) {
+      clearInterval(typeTimer);
+      typeTimer = null;
+    }
+
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      textEl.textContent = HEADLINE_TEXT;
+      if (cursorEl) cursorEl.classList.add('is-done');
+      return;
+    }
+
+    textEl.textContent = '';
+    if (cursorEl) cursorEl.classList.remove('is-done');
+    let idx = 0;
+    typeTimer = setInterval(() => {
+      idx += 1;
+      textEl.textContent = HEADLINE_TEXT.slice(0, idx);
+      if (idx >= HEADLINE_TEXT.length) {
+        clearInterval(typeTimer);
+        typeTimer = null;
+        setTimeout(() => {
+          if (cursorEl) cursorEl.classList.add('is-done');
+        }, 700);
+      }
+    }, 52);
+  }
+
   function showJkWelcome() {
     const overlay = getOverlay();
     if (!overlay) return;
@@ -20,6 +55,7 @@
     overlay.classList.add('active');
     overlay.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    startKickerTypewriter();
   }
 
   function dismissJkWelcome() {
