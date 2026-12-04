@@ -1,5 +1,5 @@
 /* =========================================================
-   JK STUDY HUB — SHOPIFY ADMIN + STOREFRONT HYBRID (Polaris + Dawn)
+   JK STUDY HUB — MINIMAL SHOPIFY STOREFRONT (Polaris + Dawn v7)
    ========================================================= */
 
 :root {
@@ -7,9 +7,8 @@
   --sp-sidebar: #F1F2F4;
   --sp-canvas: #F6F6F7;
   --sp-surface: #FFFFFF;
-  --sp-surface-hover: #F9FAFB;
-  --sp-border: #E1E3E5;
-  --sp-ink: #202223;
+  --sp-border: #E5E7EB;
+  --sp-ink: #1A1A1A;
   --sp-muted: #616161;
   --sp-emerald: #008060;
   --sp-emerald-hover: #006E52;
@@ -22,11 +21,10 @@
 
 body.dark-mode {
   --sp-topbar: #1A1A1A;
-  --sp-sidebar: #1A1A1A;
-  --sp-canvas: #121212;
-  --sp-surface: #1E1E1E;
-  --sp-surface-hover: #262626;
-  --sp-border: #2C2C2E;
+  --sp-sidebar: #161616;
+  --sp-canvas: #111111;
+  --sp-surface: #1A1A1A;
+  --sp-border: #2A2A2A;
   --sp-ink: #F3F4F6;
   --sp-muted: #A1A1AA;
   --sp-emerald: #10B981;
@@ -37,13 +35,14 @@ body.dark-mode {
   --sp-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
+html,
 html body {
   background: var(--sp-canvas) !important;
   background-color: var(--sp-canvas) !important;
   background-image: none !important;
   color: var(--sp-ink) !important;
   font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-  padding-bottom: 88px !important;
+  overflow-x: clip !important;
   margin: 0 !important;
   -webkit-font-smoothing: antialiased;
 }
@@ -67,7 +66,7 @@ html body .zapvi-top-bar strong {
   color: #FFFFFF !important;
 }
 
-/* 2. Shopify Admin Top Bar (56px Graphite #1A1A1A) */
+/* 2. Unified Sticky Header (56px Graphite #1A1A1A) */
 html body .zapvi-store-nav,
 html body:not(.dark-mode) .zapvi-store-nav,
 html body.dark-mode .zapvi-store-nav {
@@ -93,7 +92,6 @@ html body .zapvi-nav-left {
   gap: 10px !important;
 }
 
-/* Mobile Sidebar Hamburger Toggle */
 .sp-sidebar-toggle {
   display: inline-flex;
   align-items: center;
@@ -128,58 +126,19 @@ html body .zapvi-logo-bolt {
   color: #FFFFFF !important;
 }
 
-/* Hide old center nav links on top bar (moved cleanly into Left Sidebar) */
-html body .zapvi-nav-center {
-  display: none !important;
+html body .zapvi-nav-center .zapvi-nav-link {
+  color: #E5E7EB !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  background: transparent !important;
 }
 
-/* Integrated Top-Bar Search Input */
-.sp-topbar-search {
-  flex: 1 1 320px;
-  max-width: 520px;
-  position: relative;
-  display: none;
-  align-items: center;
+html body .zapvi-nav-center .zapvi-nav-link.active {
+  color: #FFFFFF !important;
+  border-bottom: 2px solid #008060 !important;
 }
 
-@media (min-width: 768px) {
-  .sp-topbar-search {
-    display: flex;
-  }
-}
-
-.sp-topbar-search i {
-  position: absolute;
-  left: 12px;
-  color: #9CA3AF;
-  font-size: 13px;
-  pointer-events: none;
-}
-
-.sp-topbar-search input {
-  width: 100%;
-  height: 36px;
-  padding: 0 14px 0 34px;
-  border-radius: 8px;
-  border: 1px solid #3A3A3A;
-  background: #2A2A2A;
-  color: #FFFFFF;
-  font-size: 13px;
-  font-family: inherit;
-  outline: none;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.sp-topbar-search input::placeholder {
-  color: #9CA3AF;
-}
-
-.sp-topbar-search input:focus {
-  border-color: #008060;
-  background: #303030;
-}
-
-/* Clean Borderless Top Bar Icon Buttons */
+/* Clean Borderless Top Bar Icon Buttons (no orange/white boxes) */
 html body .zapvi-icon-btn,
 html body:not(.dark-mode) .zapvi-icon-btn,
 html body.dark-mode .zapvi-icon-btn {
@@ -217,12 +176,7 @@ html body:not(.dark-mode) .back-btn-pill i {
   color: #FFFFFF !important;
 }
 
-html body .back-btn-pill:hover {
-  background: #363636 !important;
-  border-color: #008060 !important;
-}
-
-/* 3. Hybrid Admin Shell: 240px Sticky Left Sidebar + Main Workspace */
+/* 3. Hybrid Admin Shell: Sticky 240px Left Sidebar + Main Workspace */
 .sp-admin-shell {
   display: flex;
   align-items: flex-start;
@@ -257,16 +211,20 @@ html body .back-btn-pill:hover {
 
 @media (max-width: 991px) {
   .sp-sidebar {
-    position: fixed;
-    left: -260px;
-    top: 0;
-    height: 100vh;
-    z-index: 980;
-    transition: left 0.22s ease;
-    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.2);
+    position: fixed !important;
+    left: -280px !important;
+    top: 0 !important;
+    height: 100vh !important;
+    z-index: 980 !important;
+    transform: none !important;
+    margin-left: 0 !important;
+    transition: left 0.22s ease !important;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.2) !important;
   }
   .sp-sidebar.open {
-    left: 0;
+    left: 0 !important;
+    transform: none !important;
+    margin-left: 0 !important;
   }
 }
 
@@ -362,16 +320,16 @@ body.dark-mode .sp-nav-count {
 html body #hubStoreCatalog {
   max-width: 1280px !important;
   margin: 0 auto !important;
-  padding: 20px 24px 36px !important;
+  padding: 20px 24px 110px !important;
 }
 
 @media (max-width: 640px) {
   html body #hubStoreCatalog {
-    padding: 14px 12px 28px !important;
+    padding: 14px 12px 110px !important;
   }
 }
 
-/* 4. Polaris Filter Toolbar Card */
+/* 4. Single Search Bar & Filter Toolbar Card */
 html body .store-search-container {
   background: var(--sp-surface) !important;
   border: 1px solid var(--sp-border) !important;
@@ -461,26 +419,70 @@ html body #storeCatalogSort {
   font-weight: 600 !important;
 }
 
-/* 5. Clean Section Headers & Polaris Novels Promo Card */
-html body .category-title,
+/* 5. Clean Section Headers, Hidden Scrollbar & Unified Bottom Sections */
+html body h2.category-title,
+html body:not(.dark-mode) h2.category-title,
 html body .section-title,
 html body #section-novels h2,
 html body #school-copies-header h2,
-html body #school-books-header h2 {
+html body #school-books-header h2,
+html body #section-academic,
+html body:not(.dark-mode) #section-academic,
+html body #section-digital,
+html body:not(.dark-mode) #section-digital,
+html body #section-reviews h2 {
   background: transparent !important;
+  background-color: transparent !important;
   background-image: none !important;
   color: var(--sp-ink) !important;
   border: none !important;
+  border-left: none !important;
   box-shadow: none !important;
   padding: 0 !important;
   font-size: 20px !important;
   font-weight: 800 !important;
+  text-align: left !important;
 }
 
 html body .category-title i,
 html body #section-novels h2 i,
-html body #school-copies-header h2 i {
+html body #school-copies-header h2 i,
+html body #section-academic i,
+html body #section-digital i {
   color: var(--sp-emerald) !important;
+}
+
+/* Hide native scrollbar on horizontal class filter pills & style active pill Emerald */
+html body .school-class-menu-strip {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+html body .school-class-menu-strip::-webkit-scrollbar {
+  display: none !important;
+}
+
+html body button.school-class-menu-btn,
+html body:not(.dark-mode) button.school-class-menu-btn,
+html body button.school-class-tab,
+html body:not(.dark-mode) button.school-class-tab {
+  background: var(--sp-surface) !important;
+  background-image: none !important;
+  color: var(--sp-ink) !important;
+  border: 1px solid var(--sp-border) !important;
+  border-radius: 999px !important;
+  font-weight: 600 !important;
+}
+
+html body button.school-class-menu-btn.active,
+html body:not(.dark-mode) button.school-class-menu-btn.active,
+html body button.school-class-tab.active,
+html body:not(.dark-mode) button.school-class-tab.active {
+  background: var(--sp-emerald) !important;
+  background-color: var(--sp-emerald) !important;
+  background-image: none !important;
+  color: #FFFFFF !important;
+  border-color: var(--sp-emerald) !important;
 }
 
 html body .novels-showcase-card {
@@ -517,7 +519,24 @@ html body .novels-showcase-card button[onclick*="openNovelsModal"]:hover {
   background: var(--sp-emerald-hover) !important;
 }
 
-/* 6. Crisp Product Grid & Polaris Cards */
+html body #section-reviews {
+  background: var(--sp-surface) !important;
+  border: 1px solid var(--sp-border) !important;
+  border-radius: var(--sp-radius) !important;
+  text-align: left !important;
+}
+
+html body #section-reviews p {
+  margin-left: 0 !important;
+  color: var(--sp-muted) !important;
+}
+
+html body #section-reviews a[href*="wa.me"] {
+  background: var(--sp-emerald) !important;
+  color: #FFFFFF !important;
+}
+
+/* 6. Minimal, Clickable Product Cards (4 clean elements, zero orange borders) */
 html body .products-grid,
 html body .product-grid,
 html body #dynamicProductsWrap,
@@ -557,7 +576,9 @@ html body .school-catalog-grid {
 }
 
 html body .product-card,
-html body .school-catalog-product-card {
+html body:not(.dark-mode) .product-card,
+html body .school-catalog-product-card,
+html body:not(.dark-mode) .school-catalog-product-card {
   background: var(--sp-surface) !important;
   background-image: none !important;
   border: 1px solid var(--sp-border) !important;
@@ -571,16 +592,21 @@ html body .school-catalog-product-card {
 }
 
 html body .product-card:hover,
-html body .school-catalog-product-card:hover {
+html body:not(.dark-mode) .product-card:hover,
+html body .school-catalog-product-card:hover,
+html body:not(.dark-mode) .school-catalog-product-card:hover {
   transform: translateY(-2px) !important;
   border-color: var(--sp-emerald) !important;
   box-shadow: var(--sp-shadow-md) !important;
 }
 
+/* Hide clutter: wishlist icon, description, extra badges, secondary cart/eye icons */
 html body .product-card .wishlist-icon,
 html body .product-card .product-desc,
 html body .school-catalog-product-card .product-desc,
-html body .product-card .product-badge {
+html body .product-card .product-badge,
+html body .product-card .product-actions .btn-icon,
+html body .school-catalog-product-card .product-actions .btn-icon {
   display: none !important;
 }
 
@@ -595,6 +621,7 @@ html body .product-card img.product-img {
   background: #F6F6F7 !important;
   padding: 10px !important;
   border-bottom: 1px solid var(--sp-border) !important;
+  cursor: pointer !important;
 }
 
 html body .product-card .product-info,
@@ -606,17 +633,20 @@ html body .school-catalog-product-card .product-info {
   flex: 1 !important;
 }
 
+/* Normal title case, clamped to 2 lines */
 html body .product-card .product-title,
 html body .school-catalog-product-card .product-title {
   font-size: 13.5px !important;
   font-weight: 600 !important;
   color: var(--sp-ink) !important;
   line-height: 1.38 !important;
+  text-transform: none !important;
   margin: 2px 0 6px 0 !important;
   display: -webkit-box !important;
-  -webkit-line-clamp: 3 !important;
+  -webkit-line-clamp: 2 !important;
   -webkit-box-orient: vertical !important;
   overflow: hidden !important;
+  cursor: pointer !important;
 }
 
 html body .product-card .product-price,
@@ -637,39 +667,27 @@ html body .school-catalog-product-card .product-footer {
 html body .product-card .product-actions,
 html body .school-catalog-product-card .product-actions {
   display: flex !important;
-  align-items: center !important;
-  gap: 6px !important;
   width: 100% !important;
 }
 
 html body .product-card .buy-btn,
 html body .school-catalog-product-card .buy-btn {
+  width: 100% !important;
   background: var(--sp-emerald) !important;
   color: #FFFFFF !important;
   border: none !important;
   border-radius: 8px !important;
-  font-size: 12.5px !important;
+  font-size: 13px !important;
   font-weight: 600 !important;
-  padding: 8px 12px !important;
+  padding: 9px 12px !important;
   white-space: nowrap !important;
   box-shadow: none !important;
-  min-width: 0 !important;
+  cursor: pointer !important;
 }
 
 html body .product-card .buy-btn:hover,
 html body .school-catalog-product-card .buy-btn:hover {
   background: var(--sp-emerald-hover) !important;
-}
-
-html body .product-card .btn-icon,
-html body .school-catalog-product-card .btn-icon {
-  flex-shrink: 0 !important;
-  width: 34px !important;
-  height: 34px !important;
-  border-radius: 8px !important;
-  border: 1px solid var(--sp-border) !important;
-  background: var(--sp-surface) !important;
-  color: var(--sp-ink) !important;
 }
 
 /* 7. Clean Product Details Modal */

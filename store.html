@@ -4808,7 +4808,7 @@
       font-weight: 800 !important;
     }
   </style>
-  <link rel="stylesheet" href="shopify-horizon.css?v=6">
+  <link rel="stylesheet" href="shopify-horizon.css?v=8">
 </head>
 <body>
 
@@ -4830,12 +4830,6 @@
         <span>JK STUDY HUB</span>
         <span class="zapvi-logo-bolt"><i class="fa-solid fa-bolt"></i></span>
       </a>
-    </div>
-
-    <!-- Integrated Top-Bar Search -->
-    <div class="sp-topbar-search">
-      <i class="fa-solid fa-magnifying-glass"></i>
-      <input type="text" id="spTopbarSearchInput" placeholder="Search books, stationery and study supplies..." oninput="syncTopbarSearch(this.value)" autocomplete="off">
     </div>
 
     <!-- Center Navigation Links -->
@@ -4903,10 +4897,6 @@
 
     <!-- Right Icons Cluster -->
     <div class="zapvi-nav-right">
-      <button type="button" class="zapvi-icon-btn" onclick="focusStoreSearch()" title="Search books">
-        <i class="fa-solid fa-magnifying-glass"></i>
-      </button>
-
       <!-- Night Study Dark Mode Toggle -->
       <button type="button" class="zapvi-icon-btn" id="nightStudyToggleBtn" onclick="toggleNightStudyMode()" title="Night Study Dark Mode">
         <i class="fa-solid fa-moon"></i>
@@ -4946,7 +4936,7 @@
       <div class="sp-sidebar-group-title">Collections</div>
       <button type="button" class="sp-nav-item active" onclick="navigateSpSection(this, 'hubStoreCatalog', true)">
         <span class="sp-nav-item-left"><i class="fa-solid fa-border-all"></i><span>All Products</span></span>
-        <span class="sp-nav-count">70+</span>
+        <span class="sp-nav-count" id="spAllProductsCount">99</span>
       </button>
       <button type="button" class="sp-nav-item" onclick="navigateSpSection(this, 'section-novels')">
         <span class="sp-nav-item-left"><i class="fa-solid fa-book-open"></i><span>Bestselling Novels</span></span>
@@ -5790,10 +5780,10 @@
     <div id="school-copies-header" style="display:flex; justify-content:space-between; align-items:flex-end; margin-top:20px; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
       <div>
         <h2 class="category-title" id="section-copies" style="margin:0; padding:0; border:none;">
-          <i class="fa-solid fa-book" style="color:#2563eb;"></i> School Copies &amp; Registers (Less Than Bookshop Rates &amp; Less Than MRP)
+          <i class="fa-solid fa-book" style="color:#008060;"></i> School Copies &amp; Registers
         </h2>
-        <p style="font-size:13px; color:#64748b; margin:4px 0 0;">
-          Premium 70–80 GSM smooth white paper &middot; Thick durable covers &middot; Single &amp; Value Packs at Less Than Bookshop Rates &amp; Less Than MRP
+        <p style="font-size:13px; color:#616161; margin:4px 0 0;">
+          Premium 70–80 GSM smooth white paper &middot; Strictly below MRP
         </p>
       </div>
     </div>
@@ -7124,6 +7114,32 @@
         handleStoreLiveSearch(val);
       }
     }
+    function syncSidebarProductCount() {
+      var headerCount = document.getElementById('storeCatalogCount');
+      var sidebarCount = document.getElementById('spAllProductsCount');
+      if (headerCount && sidebarCount) {
+        var m = String(headerCount.textContent || '').match(/\d+/);
+        if (m) sidebarCount.textContent = m[0];
+      }
+    }
+    (function initSidebarCountSync() {
+      var headerCount = document.getElementById('storeCatalogCount');
+      if (headerCount && typeof MutationObserver !== 'undefined') {
+        new MutationObserver(syncSidebarProductCount).observe(headerCount, { childList: true, characterData: true, subtree: true });
+      }
+      setTimeout(syncSidebarProductCount, 500);
+    })();
+    document.addEventListener('click', function(e) {
+      var img = e.target && e.target.closest ? e.target.closest('.product-card img.product-img') : null;
+      if (!img) return;
+      if (img.getAttribute('onclick')) return;
+      var card = img.closest('.product-card');
+      var titleEl = card ? card.querySelector('.product-title') : null;
+      var title = titleEl ? titleEl.textContent.trim() : '';
+      if (title && typeof openBookDetailsModal === 'function') {
+        openBookDetailsModal(title);
+      }
+    });
   </script>
 
   <!-- CHECKOUT MODAL (3-STEP CHECKOUT WIZARD) -->
