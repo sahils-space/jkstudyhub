@@ -364,6 +364,36 @@
   color: var(--jk-ck-emerald);
 }
 
+/* Address Type Selector Pills */
+.jk-ck-addr-type-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.jk-ck-addr-type-pill {
+  padding: 7px 14px;
+  background: #ffffff;
+  border: 1.5px solid #d1d5db;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #374151;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.jk-ck-addr-type-pill:hover {
+  border-color: var(--jk-ck-blue);
+  background: #f8fafc;
+}
+
+.jk-ck-addr-type-pill.is-selected {
+  border-color: var(--jk-ck-emerald);
+  background: var(--jk-ck-emerald-soft);
+  color: var(--jk-ck-emerald);
+}
+
 /* Saved Address Card */
 .jk-ck-saved-addr {
   display: flex;

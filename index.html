@@ -152,10 +152,10 @@
       } catch(e) {}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=202612041232">
+  <link rel="stylesheet" href="style.css?v=202612041239">
   <!-- Extra theme CSS moved to head for no layout thrash -->
-  <link rel="stylesheet" href="premium-theme.css?v=202612041232">
-  <link rel="stylesheet" href="brand-theme.css?v=202612041232">
+  <link rel="stylesheet" href="premium-theme.css?v=202612041239">
+  <link rel="stylesheet" href="brand-theme.css?v=202612041239">
   <!-- Font Awesome: load non-blocking, swap in after page paints -->
   <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
@@ -4811,9 +4811,9 @@
       font-weight: 800 !important;
     }
   </style>
-  <link rel="stylesheet" href="shopify-horizon.css?v=202612041232">
-  <link rel="stylesheet" href="welcome-3d.css?v=202612041232">
-  <link rel="stylesheet" href="checkout-redesign.css?v=202612041232">
+  <link rel="stylesheet" href="shopify-horizon.css?v=202612041239">
+  <link rel="stylesheet" href="welcome-3d.css?v=202612041239">
+  <link rel="stylesheet" href="checkout-redesign.css?v=202612041239">
 </head>
 <body>
   <!-- 3D Cartoon Welcome Experience (First Visit per Session) -->
@@ -7324,17 +7324,45 @@
                   </div>
                 </div>
 
-                <div class="form-group" style="margin-bottom:0;">
-                  <label class="form-label" for="orderAddress">House / Mohalla / Village &amp; Landmark *</label>
-                  <input type="text" id="orderAddress" class="form-input" oninput="clearCheckoutFieldError('orderAddress'); checkAddressForKashmirArea(this.value); updateCheckoutInvoiceTotals();" placeholder="House no., mohalla / village &amp; landmark">
-                  <div id="errOrderAddress" class="jk-ck-field-error">Please enter your house, mohalla/village &amp; landmark.</div>
+                <div class="form-group" style="margin-bottom:16px;">
+                  <label class="form-label" for="orderAddress">House / Building / Mohalla / Village *</label>
+                  <input type="text" id="orderAddress" class="form-input" oninput="clearCheckoutFieldError('orderAddress'); checkAddressForKashmirArea(this.value); updateCheckoutInvoiceTotals();" placeholder="e.g., House No. 12, Khanday Mohalla">
+                  <div id="errOrderAddress" class="jk-ck-field-error">Please enter your house, building, mohalla, or village.</div>
+                </div>
+
+                <div class="jk-ck-grid-2">
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label" for="orderArea">Road / Area / Ward / Colony *</label>
+                    <input type="text" id="orderArea" class="form-input" oninput="clearCheckoutFieldError('orderArea');" placeholder="e.g., Ward No. 12, Main Road">
+                    <div id="errOrderArea" class="jk-ck-field-error">Please enter your road, area, ward, or colony.</div>
+                  </div>
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label" for="orderLandmark">Landmark <span style="font-weight: 400; color: #64748b;">(Optional)</span></label>
+                    <input type="text" id="orderLandmark" class="form-input" placeholder="e.g., Near Masjid Sharif, Bus Stand">
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:16px;">
+                  <label class="form-label">Address Type <span style="font-weight: 400; color: #64748b;">(Optional)</span></label>
+                  <input type="hidden" id="orderAddressType" value="Home">
+                  <div class="jk-ck-addr-type-pills" id="jkCkAddrTypePills">
+                    <button type="button" class="jk-ck-addr-type-pill is-selected" data-type="Home" onclick="selectCheckoutAddressType('Home')">Home</button>
+                    <button type="button" class="jk-ck-addr-type-pill" data-type="Hostel / PG" onclick="selectCheckoutAddressType('Hostel / PG')">Hostel / PG</button>
+                    <button type="button" class="jk-ck-addr-type-pill" data-type="School / Coaching" onclick="selectCheckoutAddressType('School / Coaching')">School / Coaching</button>
+                    <button type="button" class="jk-ck-addr-type-pill" data-type="Other" onclick="selectCheckoutAddressType('Other')">Other</button>
+                  </div>
                 </div>
               </div>
 
-              <!-- Optional Email -->
-              <div class="form-group" id="orderEmailGroup" style="margin-top: 16px; margin-bottom: 18px;">
-                <label class="form-label" for="orderEmail">Email Address <span style="font-weight: 400; color: #64748b;">(Optional — for invoice copy)</span></label>
-                <input type="email" id="orderEmail" class="form-input" placeholder="Email address (Optional)">
+              <div class="jk-ck-grid-2" id="orderOptionalContactRow" style="margin-top: 4px; margin-bottom: 18px;">
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" for="orderAltPhone">Alternate Phone <span style="font-weight: 400; color: #64748b;">(Optional)</span></label>
+                  <input type="tel" id="orderAltPhone" class="form-input" maxlength="13" placeholder="Optional 10-digit phone">
+                </div>
+                <div class="form-group" id="orderEmailGroup" style="margin-bottom:0;">
+                  <label class="form-label" for="orderEmail">Email Address <span style="font-weight: 400; color: #64748b;">(Optional)</span></label>
+                  <input type="email" id="orderEmail" class="form-input" placeholder="Email for invoice copy">
+                </div>
               </div>
 
               <button type="button" class="jk-ck-cta-primary" onclick="goToStep2()">
@@ -7671,10 +7699,10 @@
     </div>
   </div>
 
-  <script defer src="analytics.js?v=202612041232"></script>
-  <script defer src="ads-media.js?v=202612041232"></script>
-  <script src="store.js?v=202612041232"></script>
-  <script src="welcome-3d.js?v=202612041232"></script>
+  <script defer src="analytics.js?v=202612041239"></script>
+  <script defer src="ads-media.js?v=202612041239"></script>
+  <script src="store.js?v=202612041239"></script>
+  <script src="welcome-3d.js?v=202612041239"></script>
 
   <!-- Legal Footer for Payment Gateway -->
   <footer style="background: #0f172a; padding: 20px 0; text-align: center; font-size: 13px; color: #94a3b8; margin-top: 40px;">

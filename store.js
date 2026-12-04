@@ -441,6 +441,21 @@ function getCleanCheckoutTownLabel(rawCity, pin) {
   return String(rawCity || 'Pattan').split('(')[0].trim() || 'Pattan';
 }
 
+function selectCheckoutAddressType(type) {
+  const hidden = document.getElementById('orderAddressType');
+  if (hidden) hidden.value = type || 'Home';
+  document.querySelectorAll('.jk-ck-addr-type-pill').forEach(btn => {
+    btn.classList.toggle('is-selected', btn.getAttribute('data-type') === (type || 'Home'));
+  });
+}
+
+function getComposedCheckoutAddressLine() {
+  const house = (document.getElementById('orderAddress')?.value || '').trim();
+  const area = (document.getElementById('orderArea')?.value || '').trim();
+  const landmark = (document.getElementById('orderLandmark')?.value || '').trim();
+  return [house, area, landmark].filter(Boolean).join(', ');
+}
+
 function isValidPincodeForDistrict(districtVal, pin) {
   const cleanPin = String(pin || '').replace(/[^0-9]/g, '');
   if (!/^\d{6}$/.test(cleanPin)) return false;
@@ -6474,6 +6489,10 @@ function saveCheckoutAddressToStorage() {
       city: document.getElementById('orderCity')?.value || '',
       pin: (document.getElementById('orderPin')?.value || '').trim(),
       address: (document.getElementById('orderAddress')?.value || '').trim(),
+      area: (document.getElementById('orderArea')?.value || '').trim(),
+      landmark: (document.getElementById('orderLandmark')?.value || '').trim(),
+      altPhone: (document.getElementById('orderAltPhone')?.value || '').trim(),
+      addressType: document.getElementById('orderAddressType')?.value || 'Home',
       email: (document.getElementById('orderEmail')?.value || '').trim()
     };
     if (payload.name && payload.phone && payload.address) {
@@ -6491,12 +6510,15 @@ function loadSavedCheckoutAddressCard() {
       box.style.display = 'none';
       return;
     }
+    const addrParts = [saved.address, saved.area, saved.landmark].filter(Boolean).join(', ');
+    const cleanTown = getCleanCheckoutTownLabel(saved.city, saved.pin);
+    const typeTag = saved.addressType ? ` <span style="background:#e5e7eb;color:#374151;font-size:10px;padding:1px 6px;border-radius:4px;margin-left:4px;">${safeEscape(saved.addressType)}</span>` : '';
     box.style.display = 'flex';
     box.innerHTML = `
       <div class="jk-ck-saved-addr-meta">
-        <div style="font-size:11px;font-weight:800;color:#2874f0;text-transform:uppercase;margin-bottom:3px;">Saved Delivery Address</div>
+        <div style="font-size:11px;font-weight:800;color:#2874f0;text-transform:uppercase;margin-bottom:3px;">Saved Delivery Address${typeTag}</div>
         <strong>${safeEscape(saved.name)}</strong> &bull; ${safeEscape(saved.phone)}<br>
-        <span style="color:#4b5563;">${safeEscape(saved.address)}, ${safeEscape(saved.city || '')} - <strong>${safeEscape(saved.pin || '')}</strong></span>
+        <span style="color:#4b5563;">${safeEscape(addrParts)}${cleanTown ? ', ' + safeEscape(cleanTown) : ''} - <strong>${safeEscape(saved.pin || '')}</strong></span>
       </div>
       <div class="jk-ck-saved-addr-actions">
         <button type="button" class="jk-ck-btn-use-saved" onclick="applySavedCheckoutAddress()">Deliver Here</button>
@@ -6519,6 +6541,10 @@ function applySavedCheckoutAddress() {
       if (typeof handleKashmirPincodeLookup === 'function') handleKashmirPincodeLookup(saved.pin);
     }
     if (document.getElementById('orderAddress')) document.getElementById('orderAddress').value = saved.address || '';
+    if (document.getElementById('orderArea')) document.getElementById('orderArea').value = saved.area || '';
+    if (document.getElementById('orderLandmark')) document.getElementById('orderLandmark').value = saved.landmark || '';
+    if (document.getElementById('orderAltPhone')) document.getElementById('orderAltPhone').value = saved.altPhone || '';
+    if (typeof selectCheckoutAddressType === 'function') selectCheckoutAddressType(saved.addressType || 'Home');
     if (document.getElementById('orderEmail') && saved.email) document.getElementById('orderEmail').value = saved.email;
     updateCheckoutInvoiceTotals();
     goToStep2();
@@ -6537,7 +6563,8 @@ function clearCheckoutFieldError(inputId) {
     orderName: 'errOrderName',
     orderPhone: 'errOrderPhone',
     orderPin: 'errOrderPin',
-    orderAddress: 'errOrderAddress'
+    orderAddress: 'errOrderAddress',
+    orderArea: 'errOrderArea'
   };
   setCheckoutFieldError(inputId, map[inputId], false);
 }
@@ -6601,6 +6628,7 @@ function validateCheckoutInputs() {
   setCheckoutFieldError('orderPhone', 'errOrderPhone', false);
   setCheckoutFieldError('orderPin', 'errOrderPin', false);
   setCheckoutFieldError('orderAddress', 'errOrderAddress', false);
+  setCheckoutFieldError('orderArea', 'errOrderArea', false);
 
   if (!name) {
     setCheckoutFieldError('orderName', 'errOrderName', true);
@@ -6639,6 +6667,13 @@ function validateCheckoutInputs() {
       setCheckoutFieldError('orderAddress', 'errOrderAddress', true);
       goToCheckoutStep(1);
       if (addrInput) addrInput.focus();
+      return false;
+    }
+    const areaInput = document.getElementById('orderArea');
+    if (areaInput && !areaInput.value.trim()) {
+      setCheckoutFieldError('orderArea', 'errOrderArea', true);
+      goToCheckoutStep(1);
+      areaInput.focus();
       return false;
     }
   }
@@ -6708,12 +6743,13 @@ function goToCheckoutStep(step) {
   if (sum1 && step > 1) {
     const n = (document.getElementById('orderName')?.value || '').trim();
     const p = (document.getElementById('orderPhone')?.value || '').trim();
-    const a = (document.getElementById('orderAddress')?.value || '').trim();
+    const a = getComposedCheckoutAddressLine();
     const pin = (document.getElementById('orderPin')?.value || '').trim();
     const c = getCleanCheckoutTownLabel(document.getElementById('orderCity')?.value, pin);
+    const addrType = document.getElementById('orderAddressType')?.value || 'Home';
     const hasCity = c && a.toLowerCase().includes(c.toLowerCase());
     const addrText = hasCity ? a : `${a}${c ? ', ' + c : ''}`;
-    sum1.innerHTML = `<strong>${safeEscape(n)}</strong> &bull; +91 ${safeEscape(p)}<br><span style="color:#6b7280;">${safeEscape(addrText)}${pin ? ' - <strong>' + safeEscape(pin) + '</strong>' : ''}</span>`;
+    sum1.innerHTML = `<strong>${safeEscape(n)}</strong> &bull; +91 ${safeEscape(p)} <span style="background:#f3f4f6;color:#374151;font-size:11px;font-weight:700;padding:1px 7px;border-radius:4px;margin-left:6px;">${safeEscape(addrType)}</span><br><span style="color:#6b7280;">${safeEscape(addrText)}${pin ? ' - <strong>' + safeEscape(pin) + '</strong>' : ''}</span>`;
   }
 
   const sum2 = document.getElementById('jkCkStep2Summary');
@@ -6801,10 +6837,10 @@ function updateCheckoutReviewData() {
   if (rAddr) {
     const isPhysical = (currentCheckoutCategory !== 'form' && currentCheckoutCategory !== 'digital');
     if (isPhysical) {
-      let street = addrInput ? addrInput.value.trim() : '';
+      let street = getComposedCheckoutAddressLine();
       const rawCity = citySelect ? citySelect.value : '';
       const pin = pinInput ? pinInput.value.trim() : '';
-      const cleanCity = rawCity.split('(')[0].trim();
+      const cleanCity = getCleanCheckoutTownLabel(rawCity, pin);
 
       // Avoid duplicating district or PIN if already present in street text
       if (pin) {
@@ -7090,9 +7126,13 @@ function processOrder(txnId, customStatus) {
     const pin = document.getElementById('orderPin') ? document.getElementById('orderPin').value.trim() : '193121';
     const rawCity = document.getElementById('orderCity') ? document.getElementById('orderCity').value : 'Pattan';
     const cleanCity = getCleanCheckoutTownLabel(rawCity, pin);
-    const street = document.getElementById('orderAddress') ? document.getElementById('orderAddress').value.trim() : '';
+    const street = getComposedCheckoutAddressLine();
+    const addrType = document.getElementById('orderAddressType')?.value || '';
+    const altPhone = (document.getElementById('orderAltPhone')?.value || '').trim();
     const hasCity = cleanCity && street.toLowerCase().includes(cleanCity.toLowerCase());
     finalAddress = hasCity ? `${street} - PIN: ${pin}` : `${street}, ${cleanCity} - PIN: ${pin}`;
+    if (addrType) finalAddress += ` (${addrType})`;
+    if (altPhone) finalAddress += ` | Alt: ${altPhone}`;
 
     if (currentCheckoutCategory === 'notes' || currentCheckoutCategory === 'both') {
       const cls = document.getElementById('notesClass') ? document.getElementById('notesClass').value : '';
@@ -10438,9 +10478,11 @@ function orderDirectlyViaWhatsApp() {
 
   const name = nameInput ? nameInput.value.trim() : '';
   const phone = phoneInput ? phoneInput.value.trim() : '';
-  const city = citySelect ? citySelect.value : 'Baramulla';
+  const city = getCleanCheckoutTownLabel(citySelect ? citySelect.value : 'Pattan', pinInput ? pinInput.value.trim() : '');
   const pin = pinInput ? pinInput.value.trim() : '';
-  const addr = addrInput ? addrInput.value.trim() : '';
+  const addr = getComposedCheckoutAddressLine();
+  const addrType = document.getElementById('orderAddressType')?.value || 'Home';
+  const altPhone = (document.getElementById('orderAltPhone')?.value || '').trim();
   const prod = currentCheckoutProduct || 'Study Books / Notes';
   if (!/^\d{6}$/.test(pin)) {
     alert('Please enter a valid 6-digit PIN code before requesting an order total.');
@@ -10469,9 +10511,9 @@ function orderDirectlyViaWhatsApp() {
     `Estimated total: ₹${total}`,
     '',
     `Name: ${name || 'Student'}`,
-    `Phone: ${phone || 'N/A'}`,
+    `Phone: ${phone || 'N/A'}${altPhone ? ' (Alt: ' + altPhone + ')' : ''}`,
     `PIN: ${pin}`,
-    `Address: ${addr ? addr + ', ' + city : city}`,
+    `Address (${addrType}): ${addr ? addr + ', ' + city : city}`,
     '',
     'Please confirm availability and the final amount before dispatch.'
   ].join('\n');
