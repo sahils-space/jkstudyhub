@@ -1,38 +1,293 @@
 /* =========================================================
-   SHOPIFY HORIZON CLEAN STOREFRONT THEME (v3)
-   Matches Shopify Horizon Store Grid + Clean Product View
+   JK STUDY HUB — EDITORIAL BOOKSTORE DESIGN SYSTEM (v4)
+   Cohesive light & dark tokens, clean typography, zero clutter
    ========================================================= */
 
-html body,
-html body:not(.dark-mode) {
-  background: #ffffff !important;
-  background-color: #ffffff !important;
+:root {
+  --jk-bg: #F8F9FA;
+  --jk-surface: #FFFFFF;
+  --jk-surface-subtle: #F1F5F9;
+  --jk-border: #E5E7EB;
+  --jk-ink: #0F172A;
+  --jk-ink-secondary: #334155;
+  --jk-muted: #64748B;
+  --jk-brand: #0F766E;
+  --jk-brand-hover: #0D9488;
+  --jk-brand-soft: #CCFBF1;
+  --jk-accent: #D97706;
+  --jk-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --jk-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --jk-radius-card: 14px;
+  --jk-radius-btn: 10px;
+}
+
+body.dark-mode {
+  --jk-bg: #0B1120;
+  --jk-surface: #111827;
+  --jk-surface-subtle: #1E293B;
+  --jk-border: #1F2937;
+  --jk-ink: #F8FAFC;
+  --jk-ink-secondary: #E2E8F0;
+  --jk-muted: #94A3B8;
+  --jk-brand: #14B8A6;
+  --jk-brand-hover: #2DD4BF;
+  --jk-brand-soft: rgba(20, 184, 166, 0.16);
+  --jk-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --jk-shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+html body {
+  background: var(--jk-bg) !important;
+  background-color: var(--jk-bg) !important;
   background-image: none !important;
-  color: #111827 !important;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  color: var(--jk-ink) !important;
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  padding-bottom: 88px !important;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Clean White Header */
-html body header,
+/* 1. Announcement Bar (Sleek 34px Strip in BOTH Light & Dark Mode) */
+html body .zapvi-top-bar,
+html body:not(.dark-mode) .zapvi-top-bar,
+html body.dark-mode .zapvi-top-bar {
+  background: #0F172A !important;
+  background-color: #0F172A !important;
+  background-image: none !important;
+  color: #CBD5E1 !important;
+  min-height: 34px !important;
+  height: auto !important;
+  padding: 6px 16px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.2px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+html body .zapvi-top-bar strong,
+html body:not(.dark-mode) .zapvi-top-bar strong {
+  color: #FFFFFF !important;
+}
+
+/* 2. Refined Minimal Navbar */
+html body .zapvi-store-nav,
+html body:not(.dark-mode) .zapvi-store-nav,
+html body.dark-mode .zapvi-store-nav,
 html body .navbar,
-html body .site-header {
-  background: #ffffff !important;
-  border-bottom: 1px solid #e5e7eb !important;
-  box-shadow: none !important;
+html body:not(.dark-mode) .navbar {
+  background: var(--jk-surface) !important;
+  background-color: var(--jk-surface) !important;
+  background-image: none !important;
+  border-bottom: 1px solid var(--jk-border) !important;
+  box-shadow: var(--jk-shadow-sm) !important;
+  padding: 10px 20px !important;
 }
 
-/* Clean Section Titles */
-html body:not(.dark-mode) .section-title,
-html body:not(.dark-mode) .section-header h2 {
+html body .zapvi-logo,
+html body:not(.dark-mode) .zapvi-logo {
+  color: var(--jk-ink) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.3px !important;
+}
+
+html body .zapvi-logo-bolt,
+html body:not(.dark-mode) .zapvi-logo-bolt {
+  background: var(--jk-brand) !important;
+  color: #FFFFFF !important;
+}
+
+html body .zapvi-nav-link,
+html body:not(.dark-mode) .zapvi-nav-link {
+  color: var(--jk-ink-secondary) !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
   background: transparent !important;
-  color: #111827 !important;
+}
+
+html body .zapvi-nav-link.active,
+html body:not(.dark-mode) .zapvi-nav-link.active {
+  color: var(--jk-brand) !important;
+  border-bottom: 2px solid var(--jk-accent) !important;
+  border-radius: 0 !important;
+}
+
+/* Remove boxy white borders around navbar icon buttons */
+html body .zapvi-icon-btn,
+html body:not(.dark-mode) .zapvi-icon-btn,
+html body.dark-mode .zapvi-icon-btn {
+  background: transparent !important;
+  background-color: transparent !important;
   border: none !important;
   box-shadow: none !important;
-  padding-left: 0 !important;
-  font-weight: 800 !important;
+  color: var(--jk-ink-secondary) !important;
+  border-radius: 8px !important;
+  transition: background 0.15s ease, color 0.15s ease !important;
 }
 
-/* 2-col Mobile / 4-col Desktop Shopify Horizon Grid */
+html body .zapvi-icon-btn:hover,
+html body:not(.dark-mode) .zapvi-icon-btn:hover {
+  background: var(--jk-surface-subtle) !important;
+  color: var(--jk-brand) !important;
+}
+
+/* Clean Ghost/Pill <- Hub Button */
+html body .back-btn-pill,
+html body:not(.dark-mode) .back-btn-pill,
+html body.dark-mode .back-btn-pill {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: var(--jk-ink) !important;
+  border: 1px solid var(--jk-border) !important;
+  border-radius: 999px !important;
+  padding: 6px 14px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+html body:not(.dark-mode) .back-btn-pill i {
+  color: var(--jk-ink) !important;
+}
+
+html body .back-btn-pill:hover,
+html body:not(.dark-mode) .back-btn-pill:hover {
+  background: var(--jk-surface-subtle) !important;
+  border-color: var(--jk-brand) !important;
+  color: var(--jk-brand) !important;
+}
+
+/* 3. Store Header & Responsive Search + Sort Row */
+html body .store-search-container {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 12px 0 20px 0 !important;
+  margin-bottom: 8px !important;
+  border-bottom: 1px solid var(--jk-border) !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px 16px !important;
+}
+
+html body .hub-store-catalog-heading {
+  width: 100% !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: baseline !important;
+  margin-bottom: 4px !important;
+}
+
+html body .hub-store-catalog-eyebrow {
+  color: var(--jk-brand) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 1.2px !important;
+}
+
+html body .hub-store-catalog-heading h2 {
+  color: var(--jk-ink) !important;
+  font-size: 26px !important;
+  font-weight: 800 !important;
+  margin: 2px 0 0 0 !important;
+}
+
+html body .hub-store-catalog-count {
+  color: var(--jk-muted) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+html body .store-search-box {
+  flex: 1 1 320px !important;
+  margin: 0 !important;
+  background: var(--jk-surface) !important;
+  border: 1px solid var(--jk-border) !important;
+  border-radius: var(--jk-radius-btn) !important;
+  box-shadow: var(--jk-shadow-sm) !important;
+}
+
+html body .store-search-box:focus-within {
+  border-color: var(--jk-brand) !important;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14) !important;
+}
+
+html body #storeSearchInput {
+  color: var(--jk-ink) !important;
+  background: transparent !important;
+}
+
+html body .store-catalog-meta-row {
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+}
+
+html body .store-catalog-sort-control {
+  color: var(--jk-muted) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+html body #storeCatalogSort {
+  background: var(--jk-surface) !important;
+  color: var(--jk-ink) !important;
+  border: 1px solid var(--jk-border) !important;
+  border-radius: var(--jk-radius-btn) !important;
+  padding: 9px 12px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+/* 4. Editorial Collection Headers (No Yellow-Bordered Dark Pills) */
+html body .category-title,
+html body .section-title,
+html body #section-novels h2,
+html body #school-copies-header h2,
+html body #school-books-header h2 {
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--jk-ink) !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  font-size: 21px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.2px !important;
+}
+
+html body .category-title i,
+html body #section-novels h2 i,
+html body #school-copies-header h2 i {
+  color: var(--jk-brand) !important;
+}
+
+/* 5. Refined Novels Promo Banner */
+html body .novels-showcase-card {
+  background: linear-gradient(135deg, #0F172A 0%, #134E4A 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--jk-shadow-md) !important;
+  padding: 24px 28px !important;
+}
+
+html body .novels-showcase-card button[onclick*="openNovelsModal"] {
+  background: var(--jk-brand) !important;
+  background-image: none !important;
+  color: #FFFFFF !important;
+  border-radius: var(--jk-radius-btn) !important;
+  box-shadow: 0 4px 14px rgba(15, 118, 110, 0.35) !important;
+}
+
+html body .novels-showcase-card button[onclick*="openNovelsModal"]:hover {
+  background: var(--jk-brand-hover) !important;
+}
+
+/* 6. Product Grid & Cards */
 html body .products-grid,
 html body .product-grid,
 html body #dynamicProductsWrap,
@@ -62,65 +317,61 @@ html body .school-catalog-grid {
   }
 }
 
-/* Pure White Minimal Product Card */
-html body:not(.dark-mode) .product-card,
-html body:not(.dark-mode) .school-catalog-product-card {
-  background: #ffffff !important;
+html body .product-card,
+html body .school-catalog-product-card {
+  background: var(--jk-surface) !important;
   background-image: none !important;
-  border: 1px solid #f1f5f9 !important;
-  border-radius: 8px !important;
-  box-shadow: none !important;
+  border: 1px solid var(--jk-border) !important;
+  border-radius: var(--jk-radius-card) !important;
+  box-shadow: var(--jk-shadow-sm) !important;
   padding: 0 !important;
   overflow: hidden !important;
   display: flex !important;
   flex-direction: column !important;
-  transition: transform 0.18s ease, border-color 0.18s ease !important;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease !important;
 }
 
-html body:not(.dark-mode) .product-card:hover,
-html body:not(.dark-mode) .school-catalog-product-card:hover {
+html body .product-card:hover,
+html body .school-catalog-product-card:hover {
   transform: translateY(-2px) !important;
-  border-color: #cbd5e1 !important;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06) !important;
+  border-color: var(--jk-brand) !important;
+  box-shadow: var(--jk-shadow-md) !important;
 }
 
-/* Hide extra card clutter so grid matches Shopify Horizon cleanly */
-html body:not(.dark-mode) .product-card .wishlist-icon,
-html body:not(.dark-mode) .product-card .product-desc,
-html body:not(.dark-mode) .school-catalog-product-card .product-desc,
-html body:not(.dark-mode) .product-card .product-badge {
+html body .product-card .wishlist-icon,
+html body .product-card .product-desc,
+html body .school-catalog-product-card .product-desc,
+html body .product-card .product-badge {
   display: none !important;
 }
 
-/* Square 1:1 Crisp White Image */
-html body:not(.dark-mode) .product-card .product-img,
-html body:not(.dark-mode) .school-catalog-product-card .product-img,
-html body:not(.dark-mode) .product-card img.product-img {
+html body .product-card .product-img,
+html body .school-catalog-product-card .product-img,
+html body .product-card img.product-img {
   width: 100% !important;
   aspect-ratio: 1 / 1 !important;
   height: auto !important;
   max-height: 260px !important;
   object-fit: contain !important;
-  background: #ffffff !important;
-  padding: 8px !important;
-  border-bottom: 1px solid #f8fafc !important;
+  background: #FFFFFF !important;
+  padding: 10px !important;
+  border-bottom: 1px solid var(--jk-border) !important;
 }
 
-html body:not(.dark-mode) .product-card .product-info,
-html body:not(.dark-mode) .school-catalog-product-card .product-info {
-  padding: 10px 12px 12px !important;
-  background: #ffffff !important;
+html body .product-card .product-info,
+html body .school-catalog-product-card .product-info {
+  padding: 12px 14px 14px !important;
+  background: var(--jk-surface) !important;
   display: flex !important;
   flex-direction: column !important;
   flex: 1 !important;
 }
 
-/* Clean Title (Shopify Horizon style) */
-html body:not(.dark-mode) .product-card .product-title,
-html body:not(.dark-mode) .school-catalog-product-card .product-title {
-  font-size: 13px !important;
-  font-weight: 500 !important;
-  color: #111827 !important;
+html body .product-card .product-title,
+html body .school-catalog-product-card .product-title {
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  color: var(--jk-ink) !important;
   line-height: 1.38 !important;
   margin: 2px 0 6px 0 !important;
   display: -webkit-box !important;
@@ -129,38 +380,36 @@ html body:not(.dark-mode) .school-catalog-product-card .product-title {
   overflow: hidden !important;
 }
 
-/* Clean Price Row */
-html body:not(.dark-mode) .product-card .product-price,
-html body:not(.dark-mode) .school-catalog-product-card .product-price {
-  font-size: 14px !important;
+html body .product-card .product-price,
+html body .school-catalog-product-card .product-price {
+  font-size: 15px !important;
   font-weight: 700 !important;
-  color: #111827 !important;
+  color: var(--jk-ink) !important;
 }
 
-/* Compact Action Row */
-html body:not(.dark-mode) .product-card .product-footer,
-html body:not(.dark-mode) .school-catalog-product-card .product-footer {
+html body .product-card .product-footer,
+html body .school-catalog-product-card .product-footer {
   margin-top: auto !important;
-  padding-top: 6px !important;
+  padding-top: 8px !important;
   gap: 8px !important;
   flex-wrap: wrap !important;
 }
 
-html body:not(.dark-mode) .product-card .product-actions,
-html body:not(.dark-mode) .school-catalog-product-card .product-actions {
+html body .product-card .product-actions,
+html body .school-catalog-product-card .product-actions {
   display: flex !important;
   align-items: center !important;
   gap: 6px !important;
   width: 100% !important;
 }
 
-html body:not(.dark-mode) .product-card .buy-btn,
-html body:not(.dark-mode) .school-catalog-product-card .buy-btn {
-  background: #111827 !important;
-  color: #ffffff !important;
+html body .product-card .buy-btn,
+html body .school-catalog-product-card .buy-btn {
+  background: var(--jk-brand) !important;
+  color: #FFFFFF !important;
   border: none !important;
-  border-radius: 999px !important;
-  font-size: 12px !important;
+  border-radius: var(--jk-radius-btn) !important;
+  font-size: 12.5px !important;
   font-weight: 600 !important;
   padding: 8px 12px !important;
   white-space: nowrap !important;
@@ -168,30 +417,28 @@ html body:not(.dark-mode) .school-catalog-product-card .buy-btn {
   min-width: 0 !important;
 }
 
-html body:not(.dark-mode) .product-card .buy-btn:hover,
-html body:not(.dark-mode) .school-catalog-product-card .buy-btn:hover {
-  background: #000000 !important;
+html body .product-card .buy-btn:hover,
+html body .school-catalog-product-card .buy-btn:hover {
+  background: var(--jk-brand-hover) !important;
 }
 
-html body:not(.dark-mode) .product-card .btn-icon,
-html body:not(.dark-mode) .school-catalog-product-card .btn-icon {
+html body .product-card .btn-icon,
+html body .school-catalog-product-card .btn-icon {
   flex-shrink: 0 !important;
   width: 34px !important;
   height: 34px !important;
-  border-radius: 999px !important;
-  border: 1px solid #e5e7eb !important;
-  background: #ffffff !important;
-  color: #111827 !important;
+  border-radius: var(--jk-radius-btn) !important;
+  border: 1px solid var(--jk-border) !important;
+  background: var(--jk-surface) !important;
+  color: var(--jk-ink) !important;
 }
 
-/* =========================================================
-   CLEAN SHOPIFY-STYLE PRODUCT DETAILS VIEW (#bookDetailsModal)
-   Compact, zero clutter, matches Shopify Horizon product page
-   ========================================================= */
+/* 7. Clean Product Details Modal */
 #bookDetailsModal .book-details-card {
-  background: #ffffff !important;
-  border-radius: 14px !important;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.14) !important;
+  background: var(--jk-surface) !important;
+  color: var(--jk-ink) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--jk-shadow-md) !important;
   max-width: 920px !important;
 }
 
@@ -202,16 +449,10 @@ html body:not(.dark-mode) .school-catalog-product-card .btn-icon {
   display: none !important;
 }
 
-#bookDetailsModal .modal-main-img-box {
-  background: #ffffff !important;
-  border: none !important;
-  border-radius: 10px !important;
-}
-
 #bookDetailsModal #modalBookTitle {
   font-size: 22px !important;
   font-weight: 800 !important;
-  color: #111827 !important;
+  color: var(--jk-ink) !important;
   line-height: 1.25 !important;
   margin-bottom: 8px !important;
 }
@@ -219,7 +460,7 @@ html body:not(.dark-mode) .school-catalog-product-card .btn-icon {
 #bookDetailsModal .product-price-panel {
   background: transparent !important;
   border: none !important;
-  border-bottom: 1px solid #e5e7eb !important;
+  border-bottom: 1px solid var(--jk-border) !important;
   border-radius: 0 !important;
   padding: 4px 0 12px 0 !important;
   margin-bottom: 14px !important;
@@ -228,13 +469,32 @@ html body:not(.dark-mode) .school-catalog-product-card .btn-icon {
 #bookDetailsModal #modalBookPrice {
   font-size: 20px !important;
   font-weight: 700 !important;
-  color: #111827 !important;
+  color: var(--jk-ink) !important;
 }
 
 #bookDetailsModal .buy-btn,
 #bookDetailsModal button[onclick*="openCheckout"] {
-  background: #111827 !important;
-  color: #ffffff !important;
-  border-radius: 999px !important;
+  background: var(--jk-brand) !important;
+  color: #FFFFFF !important;
+  border-radius: var(--jk-radius-btn) !important;
   font-weight: 600 !important;
+}
+
+/* 8. Floating WhatsApp Widget — Bottom-Right, Never Overlaps Content */
+html body .floating-whatsapp-widget {
+  display: flex !important;
+  position: fixed !important;
+  right: 18px !important;
+  bottom: 18px !important;
+  left: auto !important;
+  top: auto !important;
+  z-index: 9990 !important;
+}
+
+@media (max-width: 768px) {
+  html body .floating-whatsapp-widget {
+    display: flex !important;
+    right: 14px !important;
+    bottom: 76px !important;
+  }
 }
