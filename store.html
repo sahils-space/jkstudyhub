@@ -4808,7 +4808,7 @@
       font-weight: 800 !important;
     }
   </style>
-  <link rel="stylesheet" href="shopify-horizon.css?v=5">
+  <link rel="stylesheet" href="shopify-horizon.css?v=6">
 </head>
 <body>
 
@@ -4820,13 +4820,22 @@
     <i class="fa-solid fa-sparkles" style="color: #fbbf24; font-size: 11px;"></i>
   </div>
 
-  <!-- 2. Zapvi Store Navigation Bar -->
+  <!-- 2. Zapvi Store Navigation Bar (Shopify Admin Graphite Top Bar) -->
   <nav class="zapvi-store-nav">
     <div class="zapvi-nav-left">
+      <button type="button" class="sp-sidebar-toggle" onclick="toggleSpSidebar()" aria-label="Open collections menu">
+        <i class="fa-solid fa-bars"></i>
+      </button>
       <a href="index.html" class="zapvi-logo">
         <span>JK STUDY HUB</span>
         <span class="zapvi-logo-bolt"><i class="fa-solid fa-bolt"></i></span>
       </a>
+    </div>
+
+    <!-- Integrated Top-Bar Search -->
+    <div class="sp-topbar-search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" id="spTopbarSearchInput" placeholder="Search books, stationery and study supplies..." oninput="syncTopbarSearch(this.value)" autocomplete="off">
     </div>
 
     <!-- Center Navigation Links -->
@@ -4931,6 +4940,48 @@
 
 
 
+  <div class="sp-admin-shell">
+    <div id="spSidebarBackdrop" class="sp-sidebar-backdrop" onclick="closeSpSidebar()"></div>
+    <aside id="spAdminSidebar" class="sp-sidebar" aria-label="Store Collections">
+      <div class="sp-sidebar-group-title">Collections</div>
+      <button type="button" class="sp-nav-item active" onclick="navigateSpSection(this, 'hubStoreCatalog', true)">
+        <span class="sp-nav-item-left"><i class="fa-solid fa-border-all"></i><span>All Products</span></span>
+        <span class="sp-nav-count">70+</span>
+      </button>
+      <button type="button" class="sp-nav-item" onclick="navigateSpSection(this, 'section-novels')">
+        <span class="sp-nav-item-left"><i class="fa-solid fa-book-open"></i><span>Bestselling Novels</span></span>
+        <span class="sp-nav-count">10</span>
+      </button>
+      <button type="button" class="sp-nav-item" onclick="navigateSpSection(this, 'school-books-header')">
+        <span class="sp-nav-item-left"><i class="fa-solid fa-graduation-cap"></i><span>School Books &amp; Combos</span></span>
+      </button>
+      <button type="button" class="sp-nav-item" onclick="navigateSpSection(this, 'school-copies-header')">
+        <span class="sp-nav-item-left"><i class="fa-solid fa-book"></i><span>Copies &amp; Registers</span></span>
+      </button>
+      <button type="button" class="sp-nav-item" onclick="navigateSpSection(this, 'section-academic')">
+        <span class="sp-nav-item-left"><i class="fa-solid fa-pen-ruler"></i><span>Stationery &amp; Supplies</span></span>
+      </button>
+      <button type="button" class="sp-nav-item" onclick="navigateSpSection(this, 'section-exam-kits')">
+        <span class="sp-nav-item-left"><i class="fa-solid fa-tags"></i><span>Offers &amp; Exam Kits</span></span>
+      </button>
+
+      <div class="sp-sidebar-divider"></div>
+      <div class="sp-sidebar-group-title">Quick Links</div>
+      <a href="hub.html" class="sp-nav-item">
+        <span class="sp-nav-item-left"><i class="fa-solid fa-book-open-reader"></i><span>Free Study Hub</span></span>
+      </a>
+      <a href="account.html#orders" class="sp-nav-item">
+        <span class="sp-nav-item-left"><i class="fa-solid fa-truck-fast"></i><span>Track Order</span></span>
+      </a>
+      <a href="https://wa.me/919622605714" target="_blank" rel="noopener" class="sp-nav-item">
+        <span class="sp-nav-item-left"><i class="fa-brands fa-whatsapp"></i><span>WhatsApp Order</span></span>
+      </a>
+      <a href="index.html" class="sp-nav-item">
+        <span class="sp-nav-item-left"><i class="fa-solid fa-arrow-left"></i><span>Back to Hub</span></span>
+      </a>
+    </aside>
+
+    <div class="sp-main-workspace">
   <div id="hubStoreCatalog" class="container" style="max-width: 1200px; margin: 0 auto; padding: 16px 20px 24px;">
     <div class="hub-store-catalog-layout">
       <div class="hub-store-catalog-main">
@@ -7034,6 +7085,46 @@
       </div>
     </div>
   </div>
+    </div> <!-- /.sp-main-workspace -->
+  </div> <!-- /.sp-admin-shell -->
+
+  <script>
+    function toggleSpSidebar() {
+      var sb = document.getElementById('spAdminSidebar');
+      var bd = document.getElementById('spSidebarBackdrop');
+      if (sb) sb.classList.toggle('open');
+      if (bd) bd.classList.toggle('active');
+    }
+    function closeSpSidebar() {
+      var sb = document.getElementById('spAdminSidebar');
+      var bd = document.getElementById('spSidebarBackdrop');
+      if (sb) sb.classList.remove('open');
+      if (bd) bd.classList.remove('active');
+    }
+    function navigateSpSection(btn, targetId, clearSearch) {
+      document.querySelectorAll('.sp-sidebar .sp-nav-item').forEach(function(item) {
+        item.classList.remove('active');
+      });
+      if (btn) btn.classList.add('active');
+      if (clearSearch && typeof clearStoreSearch === 'function') {
+        clearStoreSearch();
+      }
+      var el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      closeSpSidebar();
+    }
+    function syncTopbarSearch(val) {
+      var mainInput = document.getElementById('storeSearchInput');
+      if (mainInput && mainInput.value !== val) {
+        mainInput.value = val;
+      }
+      if (typeof handleStoreLiveSearch === 'function') {
+        handleStoreLiveSearch(val);
+      }
+    }
+  </script>
 
   <!-- CHECKOUT MODAL (3-STEP CHECKOUT WIZARD) -->
   <div class="checkout-modal" id="checkoutModal">
