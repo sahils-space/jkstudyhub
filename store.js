@@ -29,13 +29,20 @@ const PERMANENTLY_HIDDEN_CATALOG_NAMES = new Set([
   'special 12th medical all in one session starter combo bundle',
   'special 12th all in one session starter combo bundle',
   'special 12th all in one session starter combo',
-  'special 11th all in one session starter combo'
+  'special 11th all in one session starter combo',
+  'spiral bundle for class 10th',
+  'class 11th med note making copies',
+  'class 12th med spiral bundle',
+  'class 12th med spiral bundle 500 pages'
 ]);
 
 const PERMANENTLY_HIDDEN_CATALOG_IDS = new Set([
   'PRD-1794728727207', // Test ₹2 Physical Education listing
   'PRD-1795546548217', // Duplicate Glue Gun entry in exam-kits (replaced by PRD-1795546693982 in stationery)
-  'OD1792945161265833' // Legacy cancelled order mis-tagged as CATALOG_PRODUCT
+  'OD1792945161265833', // Legacy cancelled order mis-tagged as CATALOG_PRODUCT
+  'PRD-1795537224571', // Permanently removed SPIRAL BUNDLE FOR CLASS 10TH
+  'PRD-1795539734398', // Permanently removed CLASS 11TH-MED NOTE MAKING COPIES
+  'PRD-1795541254949'  // Permanently removed CLASS 12TH-MED SPIRAL BUNDLE
 ]);
 
 // One-time unhide of all previously added products and stale price cache reset
@@ -12749,10 +12756,11 @@ try {
     if (!p || (!p.name && !p.title) || isDeletedCatalogProduct(p)) return;
     const productId = String(p.id || p.productId || '').trim();
     const normName = normalizeCatalogIdentity(p.name || p.title);
-    if (CANONICAL_PRODUCT_IDS.has(productId) || CANONICAL_PRODUCT_NAMES.has(normName)) {
+    const isCanonicalMatch = CANONICAL_PRODUCT_IDS.has(productId) || (!productId && CANONICAL_PRODUCT_NAMES.has(normName));
+    if (isCanonicalMatch) {
       const idx = initialProducts.findIndex(item =>
         (productId && String(item.id || item.productId || '') === productId) ||
-        normalizeCatalogIdentity(item.name || item.title) === normName
+        (!productId && normalizeCatalogIdentity(item.name || item.title) === normName)
       );
       if (idx >= 0) {
         initialProducts[idx] = mergeProductPreservingCanonical(initialProducts[idx], p);
@@ -12761,7 +12769,7 @@ try {
     }
     const existingIndex = initialProducts.findIndex(item =>
       (productId && String(item.id || item.productId || '') === productId) ||
-      normalizeCatalogIdentity(item.name || item.title) === normName
+      (!productId && normalizeCatalogIdentity(item.name || item.title) === normName)
     );
     if (existingIndex >= 0) {
       initialProducts[existingIndex] = mergeProductPreservingCanonical(initialProducts[existingIndex], p);
@@ -13399,9 +13407,9 @@ async function syncCustomProductsWithSheet() {
         const spId = String(sp.id || sp.productId || '');
         const spNormName = normalizeCatalogIdentity(sp.name || sp.title);
         // Never duplicate or overwrite canonical verified local products
-        if (CANONICAL_PRODUCT_IDS.has(spId) || CANONICAL_PRODUCT_NAMES.has(spNormName)) return;
+        if (CANONICAL_PRODUCT_IDS.has(spId) || (!spId && CANONICAL_PRODUCT_NAMES.has(spNormName))) return;
 
-        const matchedKey = mergedMap.has(spId) ? spId : nameToKey.get(spNormName);
+        const matchedKey = mergedMap.has(spId) ? spId : (!spId ? nameToKey.get(spNormName) : null);
         if (!matchedKey) {
           mergedMap.set(spId, sp);
           nameToKey.set(spNormName, spId);
@@ -13537,9 +13545,9 @@ function mergeAndRenderLiveProducts(incoming) {
     if (!spId && !spNormName) return;
 
     const key = spId || spNormName;
-    const matchedKey = mergedMap.has(key) ? key : nameToKey.get(spNormName);
+    const matchedKey = mergedMap.has(key) ? key : (!spId ? nameToKey.get(spNormName) : null);
     if (!matchedKey) {
-      if (CANONICAL_PRODUCT_IDS.has(spId) || CANONICAL_PRODUCT_NAMES.has(spNormName)) return;
+      if (CANONICAL_PRODUCT_IDS.has(spId) || (!spId && CANONICAL_PRODUCT_NAMES.has(spNormName))) return;
       mergedMap.set(key, sp);
       nameToKey.set(spNormName, key);
       hasGenuinelyNewProduct = true;
@@ -13806,7 +13814,7 @@ function renderSchoolCatalogProductCard(product, sectionType) {
       <img src="${image}" alt="${safeEscape(productName)}" class="product-img" onerror="this.src='images/logo-app.png'" loading="eager" decoding="async" onclick="${detailsHandler}" style="cursor:pointer;">
       <div class="product-info">
         <div style="font-size:11px; color:#2563eb; font-weight:700; margin-bottom:4px; text-transform:uppercase; letter-spacing:.4px;">
-          ${sectionType === 'books' ? 'School Books' : 'School Copies & Registers'}${classMeta ? safeEscape(classMeta) : ''}
+          ${sectionType === 'books' ? 'School Books' : 'School Copies'}${classMeta ? safeEscape(classMeta) : ''}
         </div>
         <h3 class="product-title" style="cursor:pointer;" onclick="${detailsHandler}">${safeEscape(productName)}</h3>
         <p class="product-desc">${safeEscape(product.desc || product.description || '')}</p>
