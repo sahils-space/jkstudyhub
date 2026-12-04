@@ -6870,7 +6870,7 @@ function generateUnifiedOrderId() {
   return `JK-${y}${m}${d}-${rand}`;
 }
 
-function processOrder(txnId, customStatus) {
+async function processOrder(txnId, customStatus) {
   const name = (document.getElementById('orderName')?.value || '').trim() || 'Student';
   const phone = (document.getElementById('orderPhone')?.value || '').trim();
 
@@ -7024,7 +7024,62 @@ function processOrder(txnId, customStatus) {
     status: orderStatus
   };
 
-  // Live stock auto-deduction
+  if (activeRepeatDiscountAmount > 0) {
+    orderRecord.discount = activeRepeatDiscountAmount;
+    orderRecord.repeatCoupon = activeRedeemedCouponCode || 'STUDENT20';
+    orderRecord.redeemedPrevOrderId = activeRedeemedPrevOrderId || 'N/A';
+  }
+
+  try {
+    const orders = getOrders();
+    orders.unshift(orderRecord);
+    saveOrders(orders);
+  } catch (error) {
+    console.error('Local order cache save failed:', error);
+  }
+
+  // Save customer profile for future instant 1-Click checkout
+  try {
+    const profile = {
+      name: name,
+      phone: phone,
+      email: orderEmail,
+      city: document.getElementById('orderCity') ? document.getElementById('orderCity').value : 'Pattan',
+      pin: document.getElementById('orderPin') ? document.getElementById('orderPin').value : '193121',
+      address: document.getElementById('orderAddress') ? document.getElementById('orderAddress').value : ''
+    };
+    localStorage.setItem('jk_customer_profile', JSON.stringify(profile));
+  } catch(e) {}
+
+  try {
+    if (typeof firebase === 'undefined' || !firebase.firestore || !firebase.apps || !firebase.apps.length) {
+      throw new Error('Firebase Firestore is not available.');
+    }
+    await firebase.firestore().collection('orders').doc(orderRecord.orderId).set(orderRecord);
+  } catch (error) {
+    console.error('Firestore order save failed:', error);
+    isOrderSubmissionInProgress = false;
+    lastOrderSubmissionTimestamp = 0;
+    const btn = document.getElementById('submitOrderBtn');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Order Not Confirmed';
+    }
+    const oneClickBtn = document.querySelector('.btn-1click-cod');
+    if (oneClickBtn) {
+      oneClickBtn.disabled = true;
+      oneClickBtn.innerHTML = 'Order Not Confirmed';
+    }
+    try {
+      showOrderConfirmationModal(orderRecord, isCod, false);
+    } catch (modalError) {
+      console.error('Order failure notice could not be displayed:', modalError);
+      alert(`Your order could not be confirmed or saved. Please message JK Study Hub on WhatsApp at +91 96226 05714 with Order ID ${orderRecord.orderId}. If you already paid online, do not pay again.`);
+    }
+    return;
+  }
+
+  // Only apply order side effects after Firestore confirms the write.
   try {
     const rawStock = localStorage.getItem('jk_stock_overrides');
     if (rawStock) {
@@ -7046,62 +7101,42 @@ function processOrder(txnId, customStatus) {
         applyStockOverridesToStorefront();
       }
     }
-  } catch(e) {}
+  } catch (error) {
+    console.error('Order stock update failed:', error);
+  }
 
-  if (activeRepeatDiscountAmount > 0) {
-    orderRecord.discount = activeRepeatDiscountAmount;
-    orderRecord.repeatCoupon = activeRedeemedCouponCode || 'STUDENT20';
-    orderRecord.redeemedPrevOrderId = activeRedeemedPrevOrderId || 'N/A';
-
-    if (activeRedeemedCouponCode === 'HARISBHAT40') {
-      const c = Number(localStorage.getItem('jk_coupon_HARISBHAT40_count') || 0);
-      localStorage.setItem('jk_coupon_HARISBHAT40_count', String(c + 1));
-    } else if (activeRedeemedCouponCode === 'HUZAIFABASS@50' || activeRedeemedCouponCode === 'HUZAIFABASS50') {
-      const c = Number(localStorage.getItem('jk_coupon_HUZAIFABASS50_count') || 0);
-      localStorage.setItem('jk_coupon_HUZAIFABASS50_count', String(c + 1));
-    } else if (activeRedeemedCouponCode === 'HARIS50' || activeRedeemedCouponCode === 'HARISBHAT50') {
-      localStorage.setItem('jk_haris50_redeemed', 'true');
-    } else if (activeRedeemedPrevOrderId) {
-      try {
-        let redeemedList = JSON.parse(localStorage.getItem('jk_redeemed_repeat_coupons') || '[]');
+  try {
+    if (activeRepeatDiscountAmount > 0) {
+      if (activeRedeemedCouponCode === 'HARISBHAT40') {
+        const c = Number(localStorage.getItem('jk_coupon_HARISBHAT40_count') || 0);
+        localStorage.setItem('jk_coupon_HARISBHAT40_count', String(c + 1));
+      } else if (activeRedeemedCouponCode === 'HUZAIFABASS@50' || activeRedeemedCouponCode === 'HUZAIFABASS50') {
+        const c = Number(localStorage.getItem('jk_coupon_HUZAIFABASS50_count') || 0);
+        localStorage.setItem('jk_coupon_HUZAIFABASS50_count', String(c + 1));
+      } else if (activeRedeemedCouponCode === 'HARIS50' || activeRedeemedCouponCode === 'HARISBHAT50') {
+        localStorage.setItem('jk_haris50_redeemed', 'true');
+      } else if (activeRedeemedPrevOrderId) {
+        const redeemedList = JSON.parse(localStorage.getItem('jk_redeemed_repeat_coupons') || '[]');
         if (!redeemedList.includes(activeRedeemedPrevOrderId)) {
           redeemedList.push(activeRedeemedPrevOrderId);
           localStorage.setItem('jk_redeemed_repeat_coupons', JSON.stringify(redeemedList));
         }
-      } catch(e) {}
+      }
     }
+  } catch (error) {
+    console.error('Repeat-order coupon state update failed:', error);
   }
 
-  let orders = getOrders();
-  orders.unshift(orderRecord);
-  saveOrders(orders);
-
-  if (window.JKAnalytics) {
-    JKAnalytics.trackOrder(orderRecord.orderId, totalPaid, combinedProduct);
-  }
-
-  // 2. PRIMARY CLOUD WRITE: Save directly to Firebase Firestore (Single Source of Truth)
   resetRepeatDiscountState();
-
-  // Save customer profile for future instant 1-Click checkout
   try {
-    const profile = {
-      name: name,
-      phone: phone,
-      email: orderEmail,
-      city: document.getElementById('orderCity') ? document.getElementById('orderCity').value : 'Pattan',
-      pin: document.getElementById('orderPin') ? document.getElementById('orderPin').value : '193121',
-      address: document.getElementById('orderAddress') ? document.getElementById('orderAddress').value : ''
-    };
-    localStorage.setItem('jk_customer_profile', JSON.stringify(profile));
-  } catch(e) {}
+    if (window.JKAnalytics) {
+      JKAnalytics.trackOrder(orderRecord.orderId, totalPaid, combinedProduct);
+    }
+  } catch (error) {
+    console.error('Order analytics update failed:', error);
+  }
 
-  const firestoreWritePromise = (typeof firebase !== 'undefined' && firebase.firestore && firebase.apps && firebase.apps.length)
-    ? firebase.firestore().collection('orders').doc(orderRecord.orderId).set(orderRecord)
-        .catch(err => { console.error('Firestore order save failed:', err); })
-    : Promise.resolve();
-
-  firestoreWritePromise.then(() => {
+  try {
     if (isCartCheckoutSession) {
       localStorage.removeItem('jk_cart');
       localStorage.removeItem('cart');
@@ -7110,7 +7145,6 @@ function processOrder(txnId, customStatus) {
         renderCartPage();
       }
     }
-
     closeCheckout();
     if (typeof closeCartDrawer === 'function') {
       closeCartDrawer();
@@ -7121,22 +7155,33 @@ function processOrder(txnId, customStatus) {
       btn.disabled = false;
       btn.style.backgroundColor = '#2563eb';
     }
+  } catch (error) {
+    console.error('Order saved, but checkout cleanup failed:', error);
+  }
 
-    setTimeout(() => {
-      isOrderSubmissionInProgress = false;
-      const oneClickBtn = document.querySelector('.btn-1click-cod');
-      if (oneClickBtn) {
-        oneClickBtn.disabled = false;
-        oneClickBtn.innerHTML = '<i class="fa-solid fa-hand-holding-dollar"></i> 1-Click COD';
-      }
-    }, 2000);
+  setTimeout(() => {
+    isOrderSubmissionInProgress = false;
+    const oneClickBtn = document.querySelector('.btn-1click-cod');
+    if (oneClickBtn) {
+      oneClickBtn.disabled = false;
+      oneClickBtn.innerHTML = '<i class="fa-solid fa-hand-holding-dollar"></i> 1-Click COD';
+    }
+  }, 2000);
 
+  try {
     if (typeof renderOrdersPage === 'function' && typeof renderAccountOrders === 'function') {
       renderAccountOrders();
     }
+  } catch (error) {
+    console.error('Order saved, but local order views could not refresh:', error);
+  }
 
+  try {
     showOrderConfirmationModal(orderRecord, isCod);
-  });
+  } catch (error) {
+    console.error('Order saved, but confirmation could not be displayed:', error);
+    alert(`Order ${orderRecord.orderId} was saved. Please contact JK Study Hub on WhatsApp at +91 96226 05714 to notify us.`);
+  }
 }
 
 // Helper: Safe string escape for UI rendering
@@ -7171,7 +7216,7 @@ function injectStoreDeliveryBadges() {
 }
 
 // --- ORDER CONFIRMATION & WHATSAPP TRACKING MODAL ---
-function showOrderConfirmationModal(orderRecord, isCod) {
+function showOrderConfirmationModal(orderRecord, isCod, isSaved = true) {
   let modal = document.getElementById('orderSuccessModal');
   if (!modal) {
     modal = document.createElement('div');
@@ -7183,10 +7228,11 @@ function showOrderConfirmationModal(orderRecord, isCod) {
 
   // Send formatted order slip to JK Study Hub Dispatch (+91 9622605714)
   const waReceiptText = `*📦 NEW ORDER CONFIRMATION - JK STUDY HUB*%0A%0A` +
-    `Hello JK Study Hub! I have placed an order on your website:%0A%0A` +
+    `${isSaved ? 'Hello JK Study Hub! My website order was saved:' : 'Hello JK Study Hub! The website could not save my order; please help me complete it:'}%0A%0A` +
     `🆔 *Order ID:* ${orderRecord.orderId}%0A` +
     `📖 *Item:* ${encodeURIComponent(orderRecord.product)}%0A` +
     `💵 *Total Amount:* ₹${orderRecord.amount} (${isCod ? 'Cash on Delivery - Pay at Doorstep' : 'Prepaid Online'})%0A` +
+    (!isCod && orderRecord.txnId ? `💳 *Payment Reference:* ${encodeURIComponent(orderRecord.txnId)}%0A` : '') +
     `👤 *Student Name:* ${encodeURIComponent(orderRecord.name)}%0A` +
     `📞 *Phone Number:* ${encodeURIComponent(orderRecord.phone)}%0A` +
     `📍 *Delivery Address:* ${encodeURIComponent(orderRecord.address)}%0A` +
@@ -7199,15 +7245,20 @@ function showOrderConfirmationModal(orderRecord, isCod) {
 
   modal.innerHTML = `
     <div style="background:white; border-radius:18px; max-width:480px; width:100%; overflow:hidden; box-shadow:0 20px 40px rgba(0,0,0,0.2); animation:popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1); box-sizing:border-box;">
-      <div style="background:${isCod ? 'linear-gradient(135deg, #16a34a, #15803d)' : 'linear-gradient(135deg, #2563eb, #1d4ed8)'}; color:white; padding:22px 20px; text-align:center;">
+      <div style="background:${isSaved ? (isCod ? 'linear-gradient(135deg, #16a34a, #15803d)' : 'linear-gradient(135deg, #2563eb, #1d4ed8)') : 'linear-gradient(135deg, #b45309, #92400e)'}; color:white; padding:22px 20px; text-align:center;">
         <div style="width:54px; height:54px; background:rgba(255,255,255,0.2); border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 10px; font-size:26px;">
-          ${isCod ? '📦' : '🎉'}
+          ${isSaved ? (isCod ? '📦' : '🎉') : '⚠️'}
         </div>
-        <h3 style="margin:0; font-size:19px; font-weight:800;">${isCod ? 'Order Confirmed (Cash on Delivery)!' : 'Payment Verified & Order Confirmed!'}</h3>
+        <h3 style="margin:0; font-size:19px; font-weight:800;">${isSaved ? (isCod ? 'Order Saved (Cash on Delivery)!' : 'Payment Verified & Order Saved!') : 'Order Not Confirmed Yet'}</h3>
         <p style="margin:4px 0 0; font-size:12.5px; opacity:0.9;">Order ID: <strong>${safeEscape(orderRecord.orderId)}</strong></p>
       </div>
 
       <div style="padding:18px 20px;">
+        <p style="margin:0 0 14px; padding:11px 12px; border-radius:9px; background:${isSaved ? '#eff6ff' : '#fff7ed'}; color:${isSaved ? '#1e40af' : '#9a3412'}; font-size:12.5px; line-height:1.5;">
+          ${isSaved
+            ? 'Your order is saved in our system. Tap the WhatsApp button and press Send to notify our team; messages are not sent automatically.'
+            : 'We could not confirm that your order was saved. Tap the WhatsApp button and press Send to contact us. If you already paid online, do not pay again.'}
+        </p>
         <!-- Delivery info strip -->
         <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:10px; padding:12px; margin-bottom:14px; display:flex; align-items:center; gap:10px;">
           <div style="font-size:24px; color:#16a34a;"><i class="fa-solid fa-truck-fast"></i></div>
@@ -7234,15 +7285,15 @@ function showOrderConfirmationModal(orderRecord, isCod) {
 
         <!-- High-Reliability WhatsApp Direct Launch Button -->
         <a href="${waUrl}" target="_blank" rel="noopener" style="display:flex; align-items:center; justify-content:center; gap:10px; background:#25D366; color:white; text-decoration:none; padding:14px 16px; border-radius:12px; font-weight:900; font-size:15px; box-shadow:0 6px 20px rgba(37,211,102,0.4); margin-bottom:12px; cursor:pointer;">
-          <i class="fa-brands fa-whatsapp" style="font-size:22px;"></i> Open WhatsApp &amp; Send Order Slip
+          <i class="fa-brands fa-whatsapp" style="font-size:22px;"></i> ${isSaved ? 'Open WhatsApp &amp; Send Order Slip' : 'Message Seller About This Order'}
         </a>
 
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
           <button type="button" onclick="printOrderReceipt('${orderRecord.orderId}'); closeOrderConfirmationModal();" style="flex:1; min-width:130px; background:#f8fafc; color:#111827; border:1px solid #d1d5db; padding:11px 12px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer;">
             <i class="fa-solid fa-receipt"></i> View Invoice
           </button>
-          <button type="button" onclick="closeOrderConfirmationModal(); if(document.documentElement.classList.contains('checkout-page-active')) window.location.href='store.html';" style="flex:1; min-width:150px; background:#008060; color:white; border:none; padding:11px 12px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer;">
-            Continue Shopping
+          <button type="button" onclick="closeOrderConfirmationModal(); if(${isSaved} && document.documentElement.classList.contains('checkout-page-active')) window.location.href='store.html';" style="flex:1; min-width:150px; background:#008060; color:white; border:none; padding:11px 12px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer;">
+            ${isSaved ? 'Continue Shopping' : 'Close'}
           </button>
         </div>
       </div>
