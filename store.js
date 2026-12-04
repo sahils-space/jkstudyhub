@@ -10492,9 +10492,6 @@ function openBookDetailsModal(bookName) {
   // Render Frequently Bought Together (Bundle & Save)
   renderFrequentlyBoughtTogether(book.name);
 
-  // Render Student Reviews
-  renderBookReviews();
-
   modal.classList.add('active');
   modal.scrollTop = 0;
   const detailsCard = modal.querySelector('.book-details-card');
@@ -10580,15 +10577,6 @@ function orderDirectlyViaWhatsApp() {
   }
 }
 
-function renderBookReviews() {
-  const container = document.getElementById('modalReviewsList');
-  const avgEl = document.getElementById('modalRatingAvg');
-  if (!container) return;
-
-  if (avgEl) avgEl.textContent = 'No reviews yet';
-  container.textContent = 'No customer reviews have been published yet. We only publish feedback after confirming it with the customer.';
-}
-
 function updateModalDeliveryEstimate(district) {
   const textEl = document.getElementById('modalDeliveryEstimateText');
   const countEl = document.getElementById('modalDeliveryCountdown');
@@ -10598,14 +10586,6 @@ function updateModalDeliveryEstimate(district) {
   if (countEl) {
     countEl.textContent = 'Delivery timing is confirmed after PIN verification and order review.';
   }
-}
-
-function requestProductReview() {
-  const productName = currentModalBook?.name || 'a JK Study Hub order';
-  const message = encodeURIComponent(`Hi JK Study Hub, I would like to share feedback about ${productName}.`);
-  const reviewWindow = window.open(`https://wa.me/919622605714?text=${message}`, '_blank');
-  if (reviewWindow) reviewWindow.opener = null;
-  else window.location.href = `https://wa.me/919622605714?text=${message}`;
 }
 
 function setModalPhoto(idx) {
