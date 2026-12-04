@@ -4844,6 +4844,8 @@ function handleUrlScannedOrder() {
 
 // --- GOOGLE SHEETS LIVE SYNC BACKGROUND WORKER ---
 function syncOrdersWithGoogleSheet() {
+  // Single Source of Truth: Orders are stored and synced via Firebase Firestore.
+  return;
   if (!SCRIPT_URL) return;
 
   const user = getCurrentUser();
@@ -7330,36 +7332,6 @@ function processOrder(txnId, customStatus) {
   }
 
   // 2. PRIMARY CLOUD WRITE: Save directly to Firebase Firestore (Single Source of Truth)
-  try {
-    if (typeof firebase !== 'undefined' && firebase.firestore && firebase.apps && firebase.apps.length) {
-      firebase.firestore().collection('orders').doc(orderRecord.orderId).set(orderRecord)
-        .catch(err => console.error('Firestore order save failed:', err));
-    }
-  } catch (fbErr) {
-    console.error('Firestore order dispatch error:', fbErr);
-  }
-
-  // 3. OPTIONAL LEGACY BACKUP TO GOOGLE SHEETS WEB APP (exact legacy column keys expected by Apps Script)
-  const formData = new FormData();
-  formData.append('name', name);
-  formData.append('phone', phone);
-  if (orderEmail) {
-    formData.append('email', orderEmail);
-  }
-  formData.append('address', finalAddress);
-  formData.append('product', finalProductDesc);
-  formData.append('order_id', orderRecord.orderId);
-  formData.append('txn_id', cleanTxnId);
-  formData.append('payment_method', isCod ? 'Cash on Delivery' : 'Prepaid Online');
-  formData.append('delivery_otp', deliveryOtp);
-  formData.append('amount', String(totalPaid));
-  formData.append('status', orderStatus);
-  if (activeRepeatDiscountAmount > 0) {
-    formData.append('discount', '₹' + activeRepeatDiscountAmount);
-    formData.append('repeat_coupon', `${activeRedeemedCouponCode || 'PROMO'} (${activeRedeemedPrevOrderId || 'N/A'})`);
-  }
-
-  // Reset coupon state after successful submission
   resetRepeatDiscountState();
 
   // Save customer profile for future instant 1-Click checkout
@@ -7375,62 +7347,47 @@ function processOrder(txnId, customStatus) {
     localStorage.setItem('jk_customer_profile', JSON.stringify(profile));
   } catch(e) {}
 
-  fetch(SCRIPT_URL, { method: 'POST', body: formData, mode: 'no-cors' })
-    .catch((err) => {
-      console.error('Order Google Sheets sync failed:', err);
-    })
-    .then(() => {
-      if (isCartCheckoutSession) {
-        localStorage.removeItem('jk_cart');
-        localStorage.removeItem('cart');
-        updateNavBadges();
-        if (typeof renderCartPage === 'function') {
-          renderCartPage();
-        }
-      }
+  const firestoreWritePromise = (typeof firebase !== 'undefined' && firebase.firestore && firebase.apps && firebase.apps.length)
+    ? firebase.firestore().collection('orders').doc(orderRecord.orderId).set(orderRecord)
+        .catch(err => { console.error('Firestore order save failed:', err); })
+    : Promise.resolve();
 
-      closeCheckout();
-      if (typeof closeCartDrawer === 'function') {
-        closeCartDrawer();
+  firestoreWritePromise.then(() => {
+    if (isCartCheckoutSession) {
+      localStorage.removeItem('jk_cart');
+      localStorage.removeItem('cart');
+      updateNavBadges();
+      if (typeof renderCartPage === 'function') {
+        renderCartPage();
       }
-      const btn = document.getElementById('submitOrderBtn');
-      if (btn) {
-        btn.innerHTML = 'Pay Securely Online';
-        btn.disabled = false;
-        btn.style.backgroundColor = '#2563eb';
-      }
+    }
 
-      setTimeout(() => {
-        isOrderSubmissionInProgress = false;
-        const oneClickBtn = document.querySelector('.btn-1click-cod');
-        if (oneClickBtn) {
-          oneClickBtn.disabled = false;
-          oneClickBtn.innerHTML = '<i class="fa-solid fa-hand-holding-dollar"></i> 1-Click COD';
-        }
-      }, 2000);
+    closeCheckout();
+    if (typeof closeCartDrawer === 'function') {
+      closeCartDrawer();
+    }
+    const btn = document.getElementById('submitOrderBtn');
+    if (btn) {
+      btn.innerHTML = 'Pay Securely Online';
+      btn.disabled = false;
+      btn.style.backgroundColor = '#2563eb';
+    }
 
-      // If on orders page, re-render
-      if (typeof renderOrdersPage === 'function') {
-        if (typeof renderAccountOrders === 'function') { renderAccountOrders(); }
+    setTimeout(() => {
+      isOrderSubmissionInProgress = false;
+      const oneClickBtn = document.querySelector('.btn-1click-cod');
+      if (oneClickBtn) {
+        oneClickBtn.disabled = false;
+        oneClickBtn.innerHTML = '<i class="fa-solid fa-hand-holding-dollar"></i> 1-Click COD';
       }
+    }, 2000);
 
-      showOrderConfirmationModal(orderRecord, isCod);
-    })
-    .catch(err => {
-      closeCheckout();
-      if (typeof closeCartDrawer === 'function') {
-        closeCartDrawer();
-      }
-      setTimeout(() => {
-        isOrderSubmissionInProgress = false;
-        const oneClickBtn = document.querySelector('.btn-1click-cod');
-        if (oneClickBtn) {
-          oneClickBtn.disabled = false;
-          oneClickBtn.innerHTML = '<i class="fa-solid fa-hand-holding-dollar"></i> 1-Click COD';
-        }
-      }, 2000);
-      showOrderConfirmationModal(orderRecord, isCod);
-    });
+    if (typeof renderOrdersPage === 'function' && typeof renderAccountOrders === 'function') {
+      renderAccountOrders();
+    }
+
+    showOrderConfirmationModal(orderRecord, isCod);
+  });
 }
 
 // Helper: Safe string escape for UI rendering
@@ -13317,6 +13274,11 @@ function extractCatalogFromSheetRows(rows, sheetProducts, sheetPriceOverrides, s
 
 // Sync products from Google Sheet for all visitors
 async function syncCustomProductsWithSheet() {
+  // Single Source of Truth: Catalog, prices, stock, and delivery rates sync via Firestore.
+  return Promise.resolve();
+}
+
+async function _legacySyncCustomProductsWithSheetUnused() {
   if (window._jkCatalogSyncPromise) return window._jkCatalogSyncPromise;
   const endpoint = typeof SCRIPT_URL !== 'undefined' ? SCRIPT_URL : 'https://script.google.com/macros/s/AKfycbw2onZMdMGJ2Z3Hzgr35yZUo-fl1UYNU5X-a9RS5EeXwKg86xBc0u6Tm3bk4fsOXd5rPA/exec';
   if (!endpoint) return;

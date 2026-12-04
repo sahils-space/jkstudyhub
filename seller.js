@@ -655,6 +655,11 @@ function setSellerStatusOverride(orderId, status) {
 }
 
 function pushStatusUpdateToGoogleSheet(orderId, newStatus) {
+  // Single Source of Truth: Order status updates are saved directly to Firebase Firestore.
+  return;
+}
+
+function _legacyPushStatusUpdateToGoogleSheetUnused(orderId, newStatus) {
   if (!SELLER_SCRIPT_URL || !orderId || !newStatus) return;
   const cleanId = String(orderId).trim();
 
@@ -882,6 +887,74 @@ function saveSellerOrders(orders) {
 }
 
 function syncSellerWithGoogleSheets(showToastAlert = false) {
+  const syncPill = document.getElementById('sellerSyncPill');
+  if (syncPill) {
+    syncPill.className = 'sync-status-pill syncing';
+    syncPill.innerHTML = '<i class="fa-solid fa-rotate fa-spin"></i> <span>Syncing Firestore Cloud...</span>';
+  }
+
+  if (typeof firebase === 'undefined' || !firebase.firestore || !firebase.apps || !firebase.apps.length) {
+    if (syncPill) {
+      syncPill.className = 'sync-status-pill';
+      syncPill.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span>Local Cache Ready</span>';
+    }
+    return;
+  }
+
+  ensureSellerFirebaseOwnerAuth()
+    .then(async () => {
+      const db = firebase.firestore();
+      const snap = await db.collection('orders').get();
+      const purgedIds = JSON.parse(localStorage.getItem('jk_purged_order_ids') || '[]');
+      const resetTs = Math.max(Number(localStorage.getItem('jk_orders_reset_timestamp') || 0), SELLER_FRESH_START_EPOCH);
+      const overrides = getSellerStatusOverrides();
+
+      const cloudOrders = [];
+      snap.forEach(doc => {
+        const raw = doc.data();
+        if (!raw) return;
+        const o = normalizeSellerOrder({ ...raw, orderId: raw.orderId || doc.id });
+        const up = String(o.orderId || '').trim().toUpperCase();
+        if (!up || purgedIds.includes(up)) return;
+        const epoch = getOrderEpoch(o);
+        if (resetTs > 0 && (epoch === 0 || epoch <= resetTs)) return;
+        const ov = overrides[up];
+        if (ov && ov.status) o.status = ov.status;
+        cloudOrders.push(o);
+      });
+
+      const localOrders = getSellerOrders();
+      const mergedMap = new Map();
+      localOrders.forEach(lo => mergedMap.set(String(lo.orderId).trim().toUpperCase(), lo));
+      cloudOrders.forEach(co => {
+        const key = String(co.orderId).trim().toUpperCase();
+        const existing = mergedMap.get(key);
+        mergedMap.set(key, existing ? normalizeSellerOrder({ ...existing, ...co }) : co);
+      });
+
+      const mergedList = Array.from(mergedMap.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      saveSellerOrders(mergedList);
+      renderSellerOrdersTable();
+      if (typeof renderSellerHomeCommandCenter === 'function') renderSellerHomeCommandCenter();
+      calculateBusinessMetrics();
+      calculatePaymentsSummary();
+
+      if (syncPill) {
+        syncPill.className = 'sync-status-pill';
+        syncPill.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span>Firestore Cloud Synced</span>';
+      }
+      if (showToastAlert) alert('✅ Firestore Cloud synchronized successfully!');
+    })
+    .catch(err => {
+      console.error('Firestore sync failed:', err);
+      if (syncPill) {
+        syncPill.className = 'sync-status-pill syncing';
+        syncPill.innerHTML = '<i class="fa-solid fa-wifi"></i> <span>Cloud Offline · Local Cache</span>';
+      }
+    });
+}
+
+function _legacySyncSellerWithGoogleSheetsUnused(showToastAlert = false) {
   const syncPill = document.getElementById('sellerSyncPill');
   if (syncPill) {
     syncPill.className = 'sync-status-pill syncing';
@@ -2459,39 +2532,7 @@ function saveManualWhatsAppOrder(e, openLabelImmediately = false) {
     }
   } catch(e) {}
 
-  // Sync to Google Sheets in background
-  try {
-    const endpoint = typeof SELLER_SCRIPT_URL !== 'undefined' ? SELLER_SCRIPT_URL : '';
-    if (endpoint) {
-      fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          action: 'create_order',
-          orderId: orderId,
-          order_id: orderId,
-          name: name,
-          customerName: name,
-          phone: phone,
-          address: address,
-          fullAddress: address,
-          product: product,
-          items: JSON.stringify(items),
-          amount: String(amount),
-          totalAmount: String(amount),
-          paymentMode: paymentMode,
-          payment_method: isCod ? 'Cash on Delivery' : 'Prepaid Online',
-          status: status,
-          date: date,
-          timestamp: String(nowEpoch),
-          source: 'Manual WhatsApp',
-          notes: 'Direct WhatsApp Customer Order with Full Address'
-        })
-      }).catch(err => console.error("Manual order Google Sheet sync failed:", err));
-    }
-  } catch(err) {
-    console.error("Manual order Google Sheet sync error:", err);
-  }
+  // Single Source of Truth: Manual WhatsApp order is saved to Firestore above.
 
   closeManualWhatsAppOrderModal();
 
@@ -4619,46 +4660,7 @@ async function handleSellerCatalogSubmit(e) {
       localStorage.setItem('jk_stock_overrides', JSON.stringify(stockMap));
     } catch(e) {}
 
-    // 3. Dispatch to Google Apps Script (Standard add_product action ONLY, never a fake order!)
-    try {
-      const endpoint = typeof SELLER_SCRIPT_URL !== 'undefined' ? SELLER_SCRIPT_URL : 'https://script.google.com/macros/s/AKfycbw2onZMdMGJ2Z3Hzgr35yZUo-fl1UYNU5X-a9RS5EeXwKg86xBc0u6Tm3bk4fsOXd5rPA/exec';
-
-      // Call A: action=add_product
-      const postData = new URLSearchParams();
-      postData.append('action', 'add_product');
-      postData.append('product_id', prodId);
-      postData.append('title', title);
-      postData.append('category', category);
-      postData.append('price', String(price));
-      postData.append('mrp', String(mrp));
-      postData.append('payment_mode', paymentMode);
-      postData.append('delivery_mode', deliverySettings.deliveryMode);
-      postData.append('free_delivery', deliverySettings.freeDelivery ? 'true' : 'false');
-      postData.append('delivery_charge', deliverySettings.deliveryCharge === null ? '' : String(deliverySettings.deliveryCharge));
-      postData.append('badge', badge);
-      postData.append('description', desc);
-      postData.append('class_level', classLevel);
-      postData.append('board', board);
-      postData.append('subject', subject);
-      postData.append('edition', edition);
-      postData.append('contents', contents);
-      postData.append('photo1', finalPhotos[0] || '');
-      postData.append('photo2', finalPhotos[1] || '');
-      postData.append('photo3', finalPhotos[2] || '');
-      postData.append('stock', String(stock));
-      postData.append('status', 'Active');
-      postData.append('uploader', isAmbassador ? `ambassador:${uploaderEmail}` : 'seller');
-      postData.append('is_ambassador', isAmbassador ? 'true' : 'false');
-      postData.append('ambassador_email', isAmbassador ? uploaderEmail : '');
-
-      fetch(endpoint, {
-        method: 'POST',
-        body: postData,
-        mode: 'no-cors'
-      }).catch(err => console.warn("Seller add_product sync:", err));
-    } catch (err) {
-      console.warn("Sheet post error:", err);
-    }
+    // 3. Single Source of Truth: Catalog item is published directly to Firebase Firestore above.
 
     // 4. Reset form & photo slots
     const form = document.getElementById('sellerCatalogForm');
