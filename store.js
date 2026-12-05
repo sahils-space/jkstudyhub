@@ -10878,8 +10878,13 @@ function applyStoreAdvancedFilters() {
 
 function updateStoreCatalogCount(count) {
   const countEl = document.getElementById('storeCatalogCount');
-  if (!countEl) return;
-  countEl.textContent = `${count} product${count === 1 ? '' : 's'}`;
+  if (countEl) {
+    countEl.textContent = `${count} product${count === 1 ? '' : 's'}`;
+  }
+  const spAllEl = document.getElementById('spAllProductsCount');
+  if (spAllEl && typeof count === 'number' && currentStoreCategory === 'all' && !hasActiveStoreAdvancedFilters()) {
+    spAllEl.textContent = String(count);
+  }
 }
 
 function clearStoreAdvancedFilters() {
@@ -11050,7 +11055,9 @@ function handleStoreLiveSearch(query) {
       const catMatch = (currentStoreCategory === 'all' || currentStoreCategory === cardCat);
       if (catMatch && matchesStoreAdvancedFilters(card) && matchesSchoolBooksClass(card)) {
         card.style.display = 'flex';
-        matchCount++;
+        if (!card.closest('#novelsCollectionModal')) {
+          matchCount++;
+        }
       } else {
         card.style.display = 'none';
       }
@@ -12093,14 +12100,21 @@ function renderDynamicStationeryProducts() {
     'school-books', 'school', 'textbooks',
     'school-copies', 'copies', 'copy', 'registers',
     'exam-kits', 'exam-kit', 'master-kits', 'master-kit',
-    'novels', 'novel',
+    'novels', 'novel', 'books', 'book', 'bestselling-novels',
     'coming-soon', 'comingsoon', 'pre-order',
     'resin'
   ]);
+  const novelBookNames = new Set(
+    (typeof BOOK_CATALOG_DATA !== 'undefined' && Array.isArray(BOOK_CATALOG_DATA) ? BOOK_CATALOG_DATA : [])
+      .map(b => normalizeCatalogIdentity(b && (b.name || b.title)))
+      .filter(Boolean)
+  );
 
   const stationeryProducts = (Array.isArray(CUSTOM_PRODUCTS) ? CUSTOM_PRODUCTS : []).filter(p => {
     if (!p || isDeletedCatalogProduct(p) || isGeneralAcademicPhysicalEducationProduct(p)) return false;
     const cat = String(p.category || '').trim().toLowerCase();
+    const normName = normalizeCatalogIdentity(p.name || p.title);
+    if (novelBookNames.has(normName)) return false;
     return !nonStationeryCats.has(cat);
   });
 
