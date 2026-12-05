@@ -11529,7 +11529,7 @@ try {
   registerAllCustomProducts(CUSTOM_PRODUCTS);
   renderDynamicStoreProducts();
 } catch (e) {
-  console.warn("Could not parse cached custom products:", e);
+  console.error("Could not parse cached custom products:", e);
 }
 
 function registerAllCustomProducts(products) {
@@ -12080,8 +12080,8 @@ function mergeAndRenderLiveProducts(incoming) {
 
 // Render dynamic products on Storefront (School catalogs & dynamic stationery)
 function renderDynamicStoreProducts() {
-  renderSchoolCatalogSections();
-  renderDynamicStationeryProducts();
+  try { renderSchoolCatalogSections(); } catch (e) { console.error('renderSchoolCatalogSections error:', e); }
+  try { renderDynamicStationeryProducts(); } catch (e) { console.error('renderDynamicStationeryProducts error:', e); }
 }
 
 function renderDynamicStationeryProducts() {
@@ -12104,9 +12104,18 @@ function renderDynamicStationeryProducts() {
     'coming-soon', 'comingsoon', 'pre-order',
     'resin'
   ]);
+  const novelCategories = new Set(['books', 'book', 'novels', 'novel', 'bestselling-novels', 'bestseller', 'bestsellers']);
   const novelBookNames = new Set(
     (typeof BOOK_CATALOG_DATA !== 'undefined' && Array.isArray(BOOK_CATALOG_DATA) ? BOOK_CATALOG_DATA : [])
+      .filter(b => novelCategories.has(String(b?.category || '').trim().toLowerCase()))
       .map(b => normalizeCatalogIdentity(b && (b.name || b.title)))
+      .filter(Boolean)
+  );
+
+  const staticOutsideNames = new Set(
+    Array.from(stationeryGrid.children)
+      .filter(el => el !== dynamicWrap && el.classList && el.classList.contains('product-card'))
+      .map(el => normalizeCatalogIdentity(el.querySelector('.product-title')?.textContent || ''))
       .filter(Boolean)
   );
 
@@ -12114,10 +12123,11 @@ function renderDynamicStationeryProducts() {
     if (!p || isDeletedCatalogProduct(p) || isGeneralAcademicPhysicalEducationProduct(p)) return false;
     const cat = String(p.category || '').trim().toLowerCase();
     const normName = normalizeCatalogIdentity(p.name || p.title);
-    if (novelBookNames.has(normName)) return false;
+    if (novelBookNames.has(normName) || staticOutsideNames.has(normName)) return false;
     return !nonStationeryCats.has(cat);
   });
 
+  dynamicWrap.dataset.stationeryCount = String(stationeryProducts.length);
   if (stationeryProducts.length === 0) {
     if (dynamicWrap.childElementCount) dynamicWrap.replaceChildren();
     return;
@@ -12185,37 +12195,7 @@ function renderDynamicStationeryProducts() {
     `;
   }).join('');
 
-  const template = document.createElement('template');
-  template.innerHTML = html;
-  const existingById = new Map(
-    Array.from(dynamicWrap.children, card => [card.dataset.productId, card])
-  );
-
-  Array.from(template.content.children).forEach((nextCard, index) => {
-    let card = nextCard;
-    const existing = existingById.get(card.dataset.productId);
-    if (existing) {
-      existingById.delete(card.dataset.productId);
-      const exImgSrc = existing.querySelector('img')?.getAttribute('src') || '';
-      const nextImgSrc = nextCard.querySelector('img')?.getAttribute('src') || '';
-      const sigChanged = existing.dataset.renderSignature && nextCard.dataset.renderSignature && existing.dataset.renderSignature !== nextCard.dataset.renderSignature;
-      const upgradedFromPlaceholder = isPlaceholderProductImage(exImgSrc) && !isPlaceholderProductImage(nextImgSrc);
-      if (sigChanged || upgradedFromPlaceholder) {
-        existing.replaceWith(nextCard);
-        card = nextCard;
-      } else {
-        // Preserve pre-rendered static card intact to avoid DOM destruction & image flash
-        card = existing;
-      }
-    }
-
-    const currentAtIndex = dynamicWrap.children[index];
-    if (currentAtIndex !== card) {
-      dynamicWrap.insertBefore(card, currentAtIndex || null);
-    }
-  });
-
-  existingById.forEach(card => card.remove());
+  dynamicWrap.innerHTML = html;
 }
 
 function getSchoolCatalogClassLevel(value) {
