@@ -16,13 +16,16 @@
   <script>
     const checkoutRoute = new URLSearchParams(window.location.search).get('checkout') === '1';
     const productRoute = new URLSearchParams(window.location.search).has('product');
-    if (checkoutRoute || productRoute) {
-      document.documentElement.classList.add(checkoutRoute ? 'checkout-page-active' : 'product-page-active');
+    const categoryRoute = new URLSearchParams(window.location.search).has('category');
+    if (checkoutRoute || productRoute || categoryRoute) {
+      document.documentElement.classList.add(checkoutRoute ? 'checkout-page-active' : productRoute ? 'product-page-active' : 'category-page-active');
     }
     if (checkoutRoute) {
       document.title = 'Checkout | JK Study Hub';
     } else if (productRoute) {
       document.title = 'Product | JK Study Hub';
+    } else if (categoryRoute) {
+      document.title = 'Store Collection | JK Study Hub';
     }
   </script>
   <!-- Warm the connection for checkout when payment is requested -->
@@ -156,6 +159,7 @@
   <!-- Extra theme CSS moved to head for no layout thrash -->
   <link rel="stylesheet" href="premium-theme.css?v=202612051228">
   <link rel="stylesheet" href="brand-theme.css?v=202612051228">
+  <link rel="stylesheet" href="product-navigation.css?v=202612051350">
   <!-- Font Awesome: load non-blocking, swap in after page paints -->
   <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
@@ -427,28 +431,34 @@
     }
     .product-page-active #bookDetailsModal {
       display: flex !important;
-      position: static;
+      position: fixed;
+      inset: 0;
       width: 100%;
+      height: 100vh;
+      height: 100dvh;
       min-height: 100vh;
-      height: auto;
-      padding: 32px 20px;
+      padding: 0;
       box-sizing: border-box;
-      align-items: flex-start;
-      justify-content: center;
-      background: #f5f5f0;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      background: #F1F3F6;
       backdrop-filter: none;
     }
     .product-page-active #bookDetailsModal.active {
       display: flex !important;
     }
     .product-page-active .book-details-card {
-      width: min(1120px, 100%);
-      max-width: 1120px;
+      width: 100%;
+      max-width: none;
+      min-height: 100vh;
       max-height: none;
+      margin: 0;
       overflow: visible;
-      border: 1px solid #e3e5dc;
-      border-radius: 20px;
-      box-shadow: 0 18px 55px rgba(31, 48, 39, 0.12);
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      background: #F1F3F6;
     }
     .product-page-active .modal-close-btn {
       display: none;
@@ -459,8 +469,8 @@
       padding: 34px;
     }
     .product-page-active .modal-gallery {
-      position: sticky;
-      top: 22px;
+      position: static;
+      top: auto;
       align-self: start;
     }
     .product-page-active .modal-main-img-box {
@@ -5784,6 +5794,7 @@
           <i class="fa-solid fa-book" style="color:#008060;"></i> School Copies
         </h2>
       </div>
+      <button type="button" class="store-collection-link" onclick="navigateToStoreCategory('school-copies')">View All School Copies &rarr;</button>
     </div>
 
     <div class="product-grid" id="copiesGrid">
@@ -5823,6 +5834,7 @@
           <i class="fa-solid fa-graduation-cap" style="color:#2563eb;"></i> School Books (Class 1st to 12th)
         </h2>
       </div>
+      <button type="button" class="store-collection-link" onclick="navigateToStoreCategory('school-books')">View All School Books &rarr;</button>
       <div style="display:none; background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; font-size:12px; font-weight:700; padding:5px 12px; border-radius:6px;">
         ⏳ Coming Soon &middot; Pre-Book via WhatsApp at Less Than Retail Price
       </div>
@@ -6227,7 +6239,10 @@
       </div>
     </div>
 
-    <h2 class="category-title" id="section-academic"><i class="fa-solid fa-box"></i> Physical Study Materials &amp; Stationery</h2>
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+      <h2 class="category-title" id="section-academic"><i class="fa-solid fa-box"></i> Physical Study Materials &amp; Stationery</h2>
+      <button type="button" class="store-collection-link" onclick="navigateToStoreCategory('stationery')">View All Stationery &rarr;</button>
+    </div>
     <div class="product-grid" id="academicStationeryGrid">
 <div id="dynamicStationeryContainer" style="display:contents;">
       <div class="product-card" data-product-id="PRD-1792043438782" data-render-signature="[&quot;PRD-1792043438782&quot;,&quot;Spectra paper A4&quot;,&quot;images/products/spectra-paper-a4-1.jpg&quot;,249,349,&quot;✨ Fresh Stock&quot;,&quot;stationery&quot;,&quot;Premium A4 sheets, best for printing notes and documents&quot;,0]" data-category="stationery" style="--product-load-order:0">
@@ -7009,6 +7024,18 @@
         item.classList.remove('active');
       });
       if (btn) btn.classList.add('active');
+      var routeCategory = {
+        'section-novels': 'novels',
+        'school-books-header': 'school-books',
+        'schoolBooksGrid': 'school-books',
+        'copiesGrid': 'school-copies',
+        'section-academic': 'stationery'
+      }[targetId];
+      if (routeCategory && typeof navigateToStoreCategory === 'function') {
+        navigateToStoreCategory(routeCategory);
+        closeSpSidebar();
+        return;
+      }
       if (clearSearch && typeof clearStoreSearch === 'function') {
         clearStoreSearch();
       }
@@ -7602,7 +7629,7 @@
   <script defer src="analytics.js?v=202612051228"></script>
   <script defer src="ads-media.js?v=202612051228"></script>
   <script src="products-data.js?v=202612051228"></script>
-  <script src="store.js?v=202612051228"></script>
+  <script src="store.js?v=202612051350"></script>
 
   <!-- Legal Footer for Payment Gateway -->
   <footer style="background: #0f172a; padding: 20px 0; text-align: center; font-size: 13px; color: #94a3b8; margin-top: 40px;">
@@ -7641,10 +7668,26 @@
   </div>
 
 
-  <!-- Book Quick View & Dimensions Modal (Shopping App Style) -->
+  <main id="storeCategoryPage" class="store-route-category" hidden aria-live="polite">
+    <div class="store-route-category-inner">
+      <nav id="storeCategoryBreadcrumbs" class="store-route-breadcrumbs" aria-label="Breadcrumb"></nav>
+      <header class="store-route-category-header">
+        <div>
+          <span class="hub-store-catalog-eyebrow">SHOP THE COLLECTION</span>
+          <h1 id="storeCategoryTitle"></h1>
+          <p id="storeCategoryDescription"></p>
+        </div>
+        <span id="storeCategoryCount" class="store-route-category-count"></span>
+      </header>
+      <div id="storeCategoryGrid" class="store-route-category-grid"></div>
+    </div>
+  </main>
+
+  <!-- Full-screen product detail route -->
   <div id="bookDetailsModal" class="book-details-modal">
     <div class="book-details-card">
       <button class="modal-close-btn" onclick="closeBookDetailsModal()">&times;</button>
+      <nav id="productPageBreadcrumbs" class="product-page-breadcrumbs" aria-label="Breadcrumb"></nav>
       <div class="product-page-header">
         <button type="button" class="product-page-back" onclick="closeBookDetailsModal()"><i class="fa-solid fa-arrow-left"></i> Back to store</button>
         <div class="product-page-offer-chips" aria-label="Current store offers">
@@ -7663,17 +7706,21 @@
             <div class="modal-counter-badge" id="modalImgCounter">1 / 5</div>
           </div>
           <div class="modal-thumbnails" id="modalThumbnails"></div>
+          <button type="button" id="modalLookInsideBtn" onclick="openSamplePreviewModal()" class="sp-modal-btn-secondary product-page-look-inside" style="display:none;">
+            📖 Look Inside
+          </button>
         </div>
 
         <!-- Right: Book Details, Specs & Buying Actions -->
         <div class="modal-info" style="display:flex; flex-direction:column;">
           <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
-            <span class="product-badge" style="background:#f3ecdf; color:#244638;"><i class="fa-solid fa-book"></i> Product listing</span>
+            <span class="product-badge" id="modalBookCategoryBadge" style="background:#f3ecdf; color:#244638;"><i class="fa-solid fa-book"></i> Product listing</span>
             <span style="color:#10b981; font-size:12px; font-weight:800;" id="modalBookDiscount"></span>
           </div>
 
           <h2 id="modalBookTitle" style="font-size:24px; font-weight:800; color:#1e293b; margin-bottom:4px; line-height:1.3;"></h2>
           <div id="modalBookAuthor" style="font-size:14px; font-weight:600; color:#64748b; margin-bottom:14px;"></div>
+          <div id="modalBookStock" class="product-page-stock"></div>
 
           <div class="product-price-panel" style="display:flex; align-items:baseline; gap:10px; padding:12px 16px; background:#f8fafc; border-radius:10px; border:1px solid #e2e8f0; margin-bottom:14px;">
             <span id="modalBookPrice" style="font-size:28px; font-weight:800; color:#0f172a;"></span>
@@ -7723,27 +7770,32 @@
           </div>
 
           <div class="sp-modal-actions" style="display:flex; gap:10px; margin-top:auto; flex-wrap:wrap;">
-            <button type="button" id="modalLookInsideBtn" onclick="openSamplePreviewModal()" class="sp-modal-btn-secondary" style="flex:1; min-width:120px; height:42px; padding:0 14px; font-size:13px; font-weight:600; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
-              📖 Look Inside
+            <button id="modalCartBtn" class="sp-modal-btn-secondary" style="flex:1; min-width:130px; height:46px; padding:0 14px; font-size:13px; font-weight:600; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
+              <i class="fa-solid fa-cart-plus"></i> Add to Cart
             </button>
-            <button id="modalCartBtn" class="sp-modal-btn-secondary" style="flex:1; min-width:96px; height:42px; padding:0 14px; font-size:13px; font-weight:600; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
-              <i class="fa-solid fa-cart-plus"></i> Add
+            <button type="button" onclick="orderCurrentBookViaWhatsApp()" class="btn-whatsapp-direct sp-modal-btn-wa" style="flex:1.1; min-width:140px; height:46px; padding:0 14px; font-size:13px; font-weight:600; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
+              <i class="fa-brands fa-whatsapp" style="font-size:15px;"></i> Order on WhatsApp
             </button>
-            <button type="button" onclick="orderCurrentBookViaWhatsApp()" class="btn-whatsapp-direct sp-modal-btn-wa" style="flex:1.1; min-width:120px; height:42px; padding:0 14px; font-size:13px; font-weight:600; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
-              <i class="fa-brands fa-whatsapp" style="font-size:15px;"></i> WhatsApp
-            </button>
-            <button id="modalBuyBtn" class="sp-modal-btn-primary" style="flex:1.6; min-width:140px; height:42px; padding:0 16px; font-size:14px; font-weight:700; border-radius:8px; border:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
+            <button id="modalBuyBtn" class="sp-modal-btn-primary" style="flex:1.6; min-width:140px; height:46px; padding:0 16px; font-size:14px; font-weight:700; border-radius:8px; border:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
               Buy Now
             </button>
           </div>
         </div>
 
         <!-- Related Products (Flipkart / Shopify Style) -->
-        <section id="modalRelatedProductsSection" class="jk-related-section" style="display:none;" aria-label="Related Products">
+        <section id="modalRelatedProductsSection" class="jk-related-section product-discovery-section" style="display:none;" aria-label="Related Products">
           <div class="jk-related-header">
             <h4 class="jk-related-title">Related Products</h4>
           </div>
-          <div id="modalRelatedProductsGrid" class="jk-related-grid"></div>
+          <div id="modalRelatedProductsGrid" class="product-discovery-grid"></div>
+        </section>
+        <section id="productExploreSection" class="product-discovery-section" aria-label="Explore more products">
+          <div class="jk-related-header"><h4 class="jk-related-title">Explore More Products</h4></div>
+          <div id="productExploreGrid" class="product-discovery-grid"></div>
+        </section>
+        <section id="productRecentlyViewedSection" class="product-discovery-section" aria-label="Recently viewed products">
+          <div class="jk-related-header"><h4 class="jk-related-title">Recently Viewed</h4></div>
+          <div id="productRecentlyViewedGrid" class="product-discovery-grid"></div>
         </section>
       </div>
     </div>

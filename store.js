@@ -5070,15 +5070,293 @@ function initializeCheckoutPageFromRoute() {
   setupCheckoutModal(context.name, Number(context.price), context.category || 'standard', context.paymentMode || getProductPaymentMode(context.name));
 }
 
+const STORE_ROUTE_COLLECTIONS = {
+  novels: {
+    title: 'Bestselling Books & Novels',
+    description: 'Explore popular paperbacks, self-improvement reads, finance, and literary classics.',
+    aliases: ['novel', 'book', 'books', 'bestseller', 'bestsellers']
+  },
+  'school-books': {
+    title: 'School Books & Combos',
+    description: 'Browse school books and class-wise textbook sets.',
+    aliases: ['school', 'textbooks', 'schoolbooks']
+  },
+  'school-copies': {
+    title: 'School Copies & Registers',
+    description: 'Find exercise copies, notebooks, registers, and school writing supplies.',
+    aliases: ['copies', 'copy', 'register', 'registers']
+  },
+  stationery: {
+    title: 'Stationery & Supplies',
+    description: 'Shop useful stationery and supplies for study, school, and everyday use.',
+    aliases: ['stationary', 'supplies']
+  },
+  academic: {
+    title: 'Academic Materials',
+    description: 'Browse exam preparation resources, notes, and academic study materials.',
+    aliases: ['notes', 'exam-kits', 'exam-kit']
+  }
+};
+
+function getStoreProductSlug(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || 'item';
+}
+
+function getStoreProductRouteId(product) {
+  if (!product) return '';
+  const name = product.name || product.title || '';
+  const frozen = typeof getFrozenProduct === 'function'
+    ? getFrozenProduct(product.id || product.productId || name)
+    : null;
+  return String(product.id || product.productId || (frozen && frozen.id) || `jk-${getStoreProductSlug(name)}`);
+}
+
+function getStoreRouteProducts() {
+  const byName = new Map();
+  const addProduct = (product, fallbackName) => {
+    if (!product || (typeof isDeletedCatalogProduct === 'function' && isDeletedCatalogProduct(product))) return;
+    const name = String(product.name || product.title || fallbackName || '').trim();
+    const key = normalizeCatalogIdentity(name);
+    if (!key) return;
+    const existing = byName.get(key) || {};
+    const definedFields = Object.fromEntries(Object.entries(product)
+      .filter(([, value]) => value !== undefined && value !== null && value !== ''));
+    byName.set(key, { ...existing, ...definedFields, name, title: name });
+  };
+
+  if (typeof PRODUCT_CATALOG !== 'undefined') {
+    Object.entries(PRODUCT_CATALOG).forEach(([name, product]) => addProduct(product, name));
+  }
+  if (typeof BOOK_CATALOG_DATA !== 'undefined' && Array.isArray(BOOK_CATALOG_DATA)) {
+    BOOK_CATALOG_DATA.forEach(product => addProduct(product));
+  }
+  if (Array.isArray(window.JK_FROZEN_CATALOG)) {
+    window.JK_FROZEN_CATALOG.forEach(product => addProduct(product));
+  }
+  if (typeof CUSTOM_PRODUCTS !== 'undefined' && Array.isArray(CUSTOM_PRODUCTS)) {
+    CUSTOM_PRODUCTS.forEach(product => addProduct(product));
+  }
+
+  document.querySelectorAll('.product-card, .book-product-card').forEach(card => {
+    const name = card.querySelector('.product-title')?.textContent?.trim();
+    if (!name) return;
+    const priceText = card.querySelector('.product-price')?.textContent || '';
+    const mrpText = card.querySelector('[style*="line-through"]')?.textContent || '';
+    const image = card.querySelector('.product-img, .carousel-img.active, img')?.getAttribute('src') || '';
+    addProduct({
+      id: card.getAttribute('data-product-id') || '',
+      name,
+      category: card.getAttribute('data-category') || (typeof getCardCategoryType === 'function' ? getCardCategoryType(card) : ''),
+      price: Number(priceText.replace(/[^\d.]/g, '')) || 0,
+      mrp: Number(mrpText.replace(/[^\d.]/g, '')) || 0,
+      image,
+      photos: image ? [image] : [],
+      desc: card.querySelector('.product-desc')?.textContent?.trim() || '',
+      inStock: card.getAttribute('data-stock-status') !== 'out_of_stock'
+    });
+  });
+
+  return Array.from(byName.values()).map(product => {
+    const name = product.name || product.title;
+    const frozen = typeof getFrozenProduct === 'function'
+      ? getFrozenProduct(product.id || product.productId || name)
+      : null;
+    const merged = { ...(frozen || {}), ...product };
+    const images = merged.allImages || merged.images || merged.photos || [merged.image];
+    const cleanImages = Array.isArray(images) ? images.filter(Boolean) : [merged.image].filter(Boolean);
+    const rawPrice = Number(merged.price) || 0;
+    const rawMrp = Number(merged.mrp) || rawPrice;
+    const category = String(merged.category || '').trim().toLowerCase();
+    return {
+      ...merged,
+      id: getStoreProductRouteId(merged),
+      name,
+      title: name,
+      price: getCustomPrice(name, rawPrice),
+      mrp: getCustomMrp(name, rawMrp),
+      category,
+      image: cleanImages[0] || 'images/logo-app.png',
+      photos: cleanImages.length ? cleanImages : ['images/logo-app.png'],
+      allImages: cleanImages.length ? cleanImages : ['images/logo-app.png'],
+      inStock: merged.inStock !== false && !['out_of_stock', 'sold_out', 'unavailable'].includes(String(merged.stockStatus || merged.status || '').toLowerCase())
+    };
+  });
+}
+
+function findStoreProduct(routeValue) {
+  const value = String(routeValue || '').trim();
+  if (!value) return null;
+  const products = getStoreRouteProducts();
+  const exactId = products.find(product => product.id === value);
+  if (exactId) return exactId;
+  const exactName = products.find(product => product.name.toLowerCase() === value.toLowerCase());
+  if (exactName) return exactName;
+  const slugId = value.startsWith('jk-') ? value : `jk-${getStoreProductSlug(value)}`;
+  return products.find(product => product.id === slugId) || null;
+}
+
+function getStoreProductCollection(product) {
+  const category = String(product.category || '').trim().toLowerCase();
+  const name = String(product.name || product.title || '').toLowerCase();
+  const classTagged = /\b(class\s*)?(1st|2nd|3rd|[4-9]th|1[0-2]th)\b/.test(name);
+  if (['novels', 'novel', 'books', 'book', 'bestseller', 'bestsellers'].includes(category)) return 'novels';
+  if (['school-books', 'school', 'textbooks', 'schoolbooks'].includes(category)) return 'school-books';
+  if (['school-copies', 'copies', 'copy', 'registers', 'register'].includes(category)) return 'school-copies';
+  if (['academic', 'notes', 'pyq', 'exam-kits', 'exam-kit'].includes(category)) return 'academic';
+  if (classTagged && /(book set|textbook|school book|bookset)/.test(name)) return 'school-books';
+  if (/(exercise cop|school cop|spiral cop|register|notebook|college register)/.test(name)) return 'school-copies';
+  if (category === 'books' || category === 'book') return 'novels';
+  if (category === 'stationery' || category === 'stationary') return 'stationery';
+  return 'stationery';
+}
+
+function getStoreRouteUrl(routeKey, routeValue) {
+  const params = new URLSearchParams();
+  if (routeKey && routeValue) params.set(routeKey, routeValue);
+  return `${window.location.pathname}${params.toString() ? `?${params}` : ''}`;
+}
+
+function saveStoreRouteScrollPosition() {
+  const currentState = history.state && typeof history.state === 'object' ? history.state : {};
+  history.replaceState({ ...currentState, scrollY: window.scrollY }, '', window.location.href);
+}
+
+function navigateToStoreHome() {
+  saveStoreRouteScrollPosition();
+  history.pushState({ jkStoreRoute: 'store', scrollY: 0 }, '', getStoreRouteUrl('', ''));
+  syncStoreRouteFromLocation();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function navigateToStoreCategory(category) {
+  const value = String(category || '').trim().toLowerCase();
+  const categoryId = Object.keys(STORE_ROUTE_COLLECTIONS).find(key =>
+    key === value || STORE_ROUTE_COLLECTIONS[key].aliases.includes(value)
+  );
+  if (!categoryId) return;
+  saveStoreRouteScrollPosition();
+  history.pushState({ jkStoreRoute: 'category', category: categoryId, scrollY: 0 }, '', getStoreRouteUrl('category', categoryId));
+  syncStoreRouteFromLocation();
+}
+
+function navigateToStoreProduct(productOrId) {
+  const product = typeof productOrId === 'object' && productOrId
+    ? productOrId
+    : findStoreProduct(productOrId);
+  if (!product) return;
+  const productId = getStoreProductRouteId(product);
+  if (new URLSearchParams(window.location.search).get('product') === productId) return;
+  saveStoreRouteScrollPosition();
+  history.pushState({ jkStoreRoute: 'product', productId, scrollY: 0 }, '', getStoreRouteUrl('product', productId));
+  syncStoreRouteFromLocation();
+}
+
+function createStoreProductRouteCard(product, className = 'product-discovery-card') {
+  const link = document.createElement('a');
+  link.className = className;
+  link.href = getStoreRouteUrl('product', getStoreProductRouteId(product));
+  link.setAttribute('aria-label', `View ${product.name}, ₹${product.price}`);
+  link.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigateToStoreProduct(product);
+  });
+
+  const image = document.createElement('img');
+  image.src = product.image || 'images/logo-app.png';
+  image.alt = product.name;
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  image.onerror = () => {
+    image.onerror = null;
+    image.src = 'images/logo-app.png';
+  };
+
+  const copy = document.createElement('span');
+  copy.className = className === 'store-route-product-card' ? 'store-route-product-card-copy' : 'product-discovery-card-copy';
+  const title = document.createElement('span');
+  title.className = className === 'store-route-product-card' ? 'store-route-product-card-title' : 'product-discovery-card-title';
+  title.textContent = product.name;
+
+  const price = document.createElement('span');
+  price.className = className === 'store-route-product-card' ? 'store-route-product-price' : 'product-discovery-card-price';
+  price.textContent = `₹${product.price}`;
+  if (Number(product.mrp) > Number(product.price)) {
+    const mrp = document.createElement('span');
+    mrp.className = 'product-discovery-card-mrp';
+    mrp.textContent = `₹${product.mrp}`;
+    price.appendChild(mrp);
+  }
+  copy.append(title, price);
+
+  if (className === 'store-route-product-card') {
+    const meta = document.createElement('span');
+    meta.className = 'store-route-product-meta';
+    meta.textContent = product.category ? product.category.replace(/-/g, ' ') : 'Study supplies';
+    copy.appendChild(meta);
+  }
+  link.append(image, copy);
+  return link;
+}
+
 function initializeProductPageFromRoute() {
-  if (!document.documentElement.classList.contains('product-page-active') || window._jkProductPageStarted) return;
-  window._jkProductPageStarted = true;
-  const productName = new URLSearchParams(window.location.search).get('product');
-  if (!productName) {
-    window.location.replace('store.html');
+  const productId = new URLSearchParams(window.location.search).get('product');
+  if (!productId) return;
+  const product = findStoreProduct(productId);
+  if (!product) {
+    const url = getStoreRouteUrl('', '');
+    history.replaceState({ jkStoreRoute: 'store', scrollY: 0 }, '', url);
+    syncStoreRouteFromLocation();
     return;
   }
-  openBookDetailsModal(productName);
+  openBookDetailsModal(product.id, { fromRoute: true });
+}
+
+function renderStoreCategoryPage(categoryId) {
+  const collection = STORE_ROUTE_COLLECTIONS[categoryId];
+  const page = document.getElementById('storeCategoryPage');
+  const title = document.getElementById('storeCategoryTitle');
+  const description = document.getElementById('storeCategoryDescription');
+  const count = document.getElementById('storeCategoryCount');
+  const breadcrumbs = document.getElementById('storeCategoryBreadcrumbs');
+  const grid = document.getElementById('storeCategoryGrid');
+  if (!collection || !page || !title || !description || !count || !breadcrumbs || !grid) return;
+
+  page.hidden = false;
+  title.textContent = collection.title;
+  description.textContent = collection.description;
+  breadcrumbs.replaceChildren();
+  const storeLink = document.createElement('a');
+  storeLink.href = getStoreRouteUrl('', '');
+  storeLink.textContent = 'Store';
+  storeLink.addEventListener('click', event => {
+    event.preventDefault();
+    navigateToStoreHome();
+  });
+  const separator = document.createElement('span');
+  separator.textContent = '›';
+  const current = document.createElement('span');
+  current.textContent = collection.title;
+  breadcrumbs.append(storeLink, separator, current);
+
+  const products = getStoreRouteProducts().filter(product => getStoreProductCollection(product) === categoryId);
+  count.textContent = `${products.length} product${products.length === 1 ? '' : 's'}`;
+  grid.replaceChildren();
+  page.scrollTo({ top: 0, behavior: 'smooth' });
+  if (!products.length) {
+    const empty = document.createElement('p');
+    empty.className = 'product-discovery-empty';
+    empty.textContent = 'No products are listed in this collection yet.';
+    grid.appendChild(empty);
+    return;
+  }
+  products.forEach(product => grid.appendChild(createStoreProductRouteCard(product, 'store-route-product-card')));
 }
 
 function syncStoreRouteFromLocation() {
@@ -5086,8 +5364,14 @@ function syncStoreRouteFromLocation() {
   const params = new URLSearchParams(window.location.search);
   const isCheckoutRoute = params.get('checkout') === '1';
   const isProductRoute = !isCheckoutRoute && params.has('product');
+  const categoryValue = (params.get('category') || '').toLowerCase();
+  const isCategoryRoute = !isCheckoutRoute && !isProductRoute && Boolean(STORE_ROUTE_COLLECTIONS[categoryValue]);
   document.documentElement.classList.toggle('checkout-page-active', isCheckoutRoute);
   document.documentElement.classList.toggle('product-page-active', isProductRoute);
+  document.documentElement.classList.toggle('category-page-active', isCategoryRoute);
+
+  const categoryPage = document.getElementById('storeCategoryPage');
+  if (categoryPage) categoryPage.hidden = !isCategoryRoute;
 
   if (isCheckoutRoute) {
     document.title = 'Checkout | JK Study Hub';
@@ -5096,25 +5380,35 @@ function syncStoreRouteFromLocation() {
     return;
   }
 
+  window._jkCheckoutPageStarted = false;
   if (isProductRoute) {
-    window._jkCheckoutPageStarted = false;
-    window._jkProductPageStarted = false;
     document.title = 'Product | JK Study Hub';
     initializeProductPageFromRoute();
     return;
   }
 
-  window._jkCheckoutPageStarted = false;
   window._jkProductPageStarted = false;
   const checkoutModal = document.getElementById('checkoutModal');
   const productModal = document.getElementById('bookDetailsModal');
   if (checkoutModal) checkoutModal.classList.remove('active');
   if (productModal) productModal.classList.remove('active');
+  if (isCategoryRoute) {
+    document.title = `${STORE_ROUTE_COLLECTIONS[categoryValue].title} | JK Study Hub`;
+    renderStoreCategoryPage(categoryValue);
+    return;
+  }
   document.title = 'JK Study Hub Store - Books & School Supplies (Less Than Bookshop Rates)';
 }
 
-if (location.pathname.endsWith('store.html') || location.pathname === '/' || location.pathname.endsWith('/')) {
-  window.addEventListener('popstate', syncStoreRouteFromLocation);
+if (location.pathname.endsWith('store.html') || location.pathname.endsWith('index.html') || location.pathname === '/' || location.pathname.endsWith('/')) {
+  window.addEventListener('popstate', () => {
+    syncStoreRouteFromLocation();
+    const route = new URLSearchParams(window.location.search);
+    if (!route.has('product') && route.get('checkout') !== '1' && !route.has('category')) {
+      const state = history.state && typeof history.state === 'object' ? history.state : {};
+      window.requestAnimationFrame(() => window.scrollTo({ top: Number(state.scrollY) || 0, behavior: 'instant' }));
+    }
+  });
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', syncStoreRouteFromLocation);
   } else {
@@ -10331,31 +10625,34 @@ function orderCurrentBookViaWhatsApp() {
   orderBookViaWhatsApp(currentModalBook.name, currentModalBook.price);
 }
 
-function openBookDetailsModal(bookName) {
-  const currentProduct = new URLSearchParams(window.location.search).get('product');
-  if (!document.documentElement.classList.contains('product-page-active') || currentProduct !== bookName) {
-    try {
-      if (!document.documentElement.classList.contains('product-page-active')) {
-        sessionStorage.setItem('jk_product_return_url', `${location.pathname}${location.search}${location.hash}`);
-      }
-    } catch (error) {
-      console.error('Unable to save the store location before opening product details:', error);
-    }
-    history.pushState({ jkStoreRoute: 'product' }, '', `store.html?product=${encodeURIComponent(bookName)}`);
-    document.documentElement.classList.add('product-page-active');
-    document.documentElement.classList.remove('checkout-page-active');
-    window._jkProductPageStarted = true;
-  }
-
-  const rawBook = BOOK_CATALOG_DATA.find(b => b.name === bookName) || (PRODUCT_CATALOG[bookName] ? { name: bookName, ...PRODUCT_CATALOG[bookName] } : null);
+function openBookDetailsModal(bookNameOrId, options = {}) {
+  const rawBook = findStoreProduct(bookNameOrId);
   if (!rawBook) {
-    console.error(`Unable to find product details for "${bookName}".`);
-    window.location.replace('store.html');
+    console.error(`Unable to find product details for "${bookNameOrId}".`);
     return;
   }
+  const productId = getStoreProductRouteId(rawBook);
+  const currentProduct = new URLSearchParams(window.location.search).get('product');
+  if (!options.fromRoute && currentProduct !== productId) {
+    navigateToStoreProduct(rawBook);
+    return;
+  }
+  if (options.fromRoute && currentProduct !== productId) {
+    history.replaceState({ jkStoreRoute: 'product', productId, scrollY: 0 }, '', getStoreRouteUrl('product', productId));
+  }
+  document.documentElement.classList.add('product-page-active');
+  document.documentElement.classList.remove('category-page-active', 'checkout-page-active');
+  const categoryPage = document.getElementById('storeCategoryPage');
+  if (categoryPage) categoryPage.hidden = true;
+
   const effectivePrice = getCustomPrice(rawBook.name, rawBook.price);
   const effectiveMrp = getCustomMrp(rawBook.name, rawBook.mrp || Math.round(effectivePrice * 1.8));
-  const book = { ...rawBook, price: effectivePrice, mrp: effectiveMrp };
+  const book = {
+    ...rawBook,
+    price: effectivePrice,
+    mrp: effectiveMrp,
+    allImages: rawBook.allImages || rawBook.images || rawBook.photos || [rawBook.image]
+  };
   currentModalBook = book;
   currentModalImages = book.allImages || book.images || [book.image];
   currentModalIndex = 0;
@@ -10363,11 +10660,62 @@ function openBookDetailsModal(bookName) {
   const modal = document.getElementById('bookDetailsModal');
   if (!modal) return;
 
-  document.getElementById('modalBookTitle').innerText = book.name;
+  const categoryId = getStoreProductCollection(book);
+  const category = STORE_ROUTE_COLLECTIONS[categoryId];
+  const breadcrumbs = document.getElementById('productPageBreadcrumbs');
+  if (breadcrumbs) {
+    breadcrumbs.replaceChildren();
+    const storeLink = document.createElement('a');
+    storeLink.href = getStoreRouteUrl('', '');
+    storeLink.textContent = 'Store';
+    storeLink.addEventListener('click', event => {
+      event.preventDefault();
+      navigateToStoreHome();
+    });
+    const firstSeparator = document.createElement('span');
+    firstSeparator.textContent = '›';
+    breadcrumbs.append(storeLink, firstSeparator);
+    if (category) {
+      const categoryLink = document.createElement('a');
+      categoryLink.href = getStoreRouteUrl('category', categoryId);
+      categoryLink.textContent = category.title;
+      categoryLink.addEventListener('click', event => {
+        event.preventDefault();
+        navigateToStoreCategory(categoryId);
+      });
+      breadcrumbs.append(categoryLink);
+    } else {
+      const categoryLabel = document.createElement('span');
+      categoryLabel.textContent = String(book.category || 'Products').replace(/-/g, ' ');
+      breadcrumbs.append(categoryLabel);
+    }
+    const secondSeparator = document.createElement('span');
+    secondSeparator.textContent = '›';
+    const productLabel = document.createElement('span');
+    productLabel.textContent = book.name;
+    productLabel.setAttribute('aria-current', 'page');
+    breadcrumbs.append(secondSeparator, productLabel);
+  }
+
+  const titleEl = document.getElementById('modalBookTitle');
+  if (titleEl) titleEl.innerText = book.name;
   document.title = `${book.name} | JK Study Hub`;
-  document.getElementById('modalBookAuthor').innerText = book.author ? 'By ' + book.author : 'Product details';
-  document.getElementById('modalBookPrice').innerText = '₹' + effectivePrice;
-  document.getElementById('modalBookMrp').innerText = '₹' + effectiveMrp;
+  const authorEl = document.getElementById('modalBookAuthor');
+  if (authorEl) authorEl.innerText = book.author ? 'By ' + book.author : 'Product details';
+  const priceEl = document.getElementById('modalBookPrice');
+  if (priceEl) priceEl.innerText = '₹' + effectivePrice;
+  const mrpEl = document.getElementById('modalBookMrp');
+  if (mrpEl) mrpEl.innerText = effectiveMrp > effectivePrice ? '₹' + effectiveMrp : '';
+  const categoryBadge = document.getElementById('modalBookCategoryBadge');
+  if (categoryBadge) {
+    categoryBadge.innerHTML = `<i class="fa-solid fa-book"></i> ${safeEscape(book.classLevel || category?.title || 'Product listing')}`;
+  }
+  const stockEl = document.getElementById('modalBookStock');
+  if (stockEl) {
+    const inStock = book.inStock !== false && !(typeof isProductOutOfStock === 'function' && isProductOutOfStock(book.name));
+    stockEl.textContent = inStock ? '● In stock' : '● Currently unavailable';
+    stockEl.className = `product-page-stock ${inStock ? 'is-available' : 'is-unavailable'}`;
+  }
   const descEl = document.getElementById('modalBookDesc');
   const descWrap = document.getElementById('modalBookDescWrap');
   const cleanDesc = (book.desc || book.description || '').trim();
@@ -10383,8 +10731,11 @@ function openBookDetailsModal(bookName) {
   if (editionEl) editionEl.textContent = book.edition || book.condition || 'Not specified in the listing. Contact us to confirm before ordering.';
   if (contentsEl) contentsEl.textContent = book.contents || book.includedItems || 'Not specified in the listing. Contact us to confirm before ordering.';
   
-  const discount = Math.max(0, Math.round(((effectiveMrp - effectivePrice) / effectiveMrp) * 100));
-  document.getElementById('modalBookDiscount').innerText = discount + '% OFF';
+  const discount = effectiveMrp > 0 && effectiveMrp > effectivePrice
+    ? Math.round(((effectiveMrp - effectivePrice) / effectiveMrp) * 100)
+    : 0;
+  const discountEl = document.getElementById('modalBookDiscount');
+  if (discountEl) discountEl.innerText = discount ? `Save ${discount}%` : '';
 
   // Render Specs
   const specs = book.specs || {
@@ -10443,10 +10794,8 @@ function openBookDetailsModal(bookName) {
   // Render Frequently Bought Together (Bundle & Save)
   renderFrequentlyBoughtTogether(book.name);
 
-  // Render Related Products (same category/class)
-  if (typeof renderRelatedProducts === 'function') {
-    renderRelatedProducts(book);
-  }
+  rememberRecentlyViewedProduct(productId);
+  renderProductDiscoverySections(book);
 
   modal.classList.add('active');
   modal.scrollTop = 0;
@@ -10457,17 +10806,7 @@ function openBookDetailsModal(bookName) {
 
 function closeBookDetailsModal() {
   if (document.documentElement.classList.contains('product-page-active')) {
-    try {
-      sessionStorage.removeItem('jk_product_return_url');
-    } catch (error) {
-      console.error('Unable to clear the product page state:', error);
-    }
-    if (history.state && history.state.jkStoreRoute === 'product') {
-      history.back();
-    } else {
-      history.replaceState({}, '', 'store.html');
-      syncStoreRouteFromLocation();
-    }
+    navigateToStoreHome();
     return;
   }
 
@@ -10538,114 +10877,92 @@ function renderRelatedProducts(currentBook) {
   const grid = document.getElementById('modalRelatedProductsGrid');
   if (!section || !grid || !currentBook) return;
 
-  const currentName = String(currentBook.name || '').trim().toLowerCase();
-  const currentCat = String(currentBook.category || '').trim().toLowerCase();
-  const classMatch = currentName.match(/\b(10th|11th|12th|9th|8th)\b/i);
-  const currentClass = classMatch ? classMatch[1].toLowerCase() : '';
-
-  const pool = [];
-  const seen = new Set();
-
-  if (typeof PRODUCT_CATALOG !== 'undefined') {
-    Object.keys(PRODUCT_CATALOG).forEach(key => {
-      const item = PRODUCT_CATALOG[key];
-      if (!item || (typeof isDeletedCatalogProduct === 'function' && isDeletedCatalogProduct(item))) return;
-      const norm = String(item.name || key).trim().toLowerCase();
-      if (!norm || norm === currentName || seen.has(norm)) return;
-      seen.add(norm);
-      pool.push({
-        name: item.name || key,
-        price: Number(item.price) || 0,
-        mrp: Number(item.mrp) || 0,
-        category: String(item.category || '').toLowerCase(),
-        image: (Array.isArray(item.images) && item.images[0]) || item.image || 'images/icon.svg'
-      });
-    });
-  }
-
-  if (typeof CUSTOM_PRODUCTS !== 'undefined' && Array.isArray(CUSTOM_PRODUCTS)) {
-    CUSTOM_PRODUCTS.forEach(item => {
-      if (!item || (typeof isDeletedCatalogProduct === 'function' && isDeletedCatalogProduct(item))) return;
-      const pName = String(item.name || item.title || '').trim();
-      const norm = pName.toLowerCase();
-      if (!norm || norm === currentName || seen.has(norm)) return;
-      seen.add(norm);
-      pool.push({
-        name: pName,
-        price: Number(item.price) || 0,
-        mrp: Number(item.mrp) || 0,
-        category: String(item.category || '').toLowerCase(),
-        image: (Array.isArray(item.images) && item.images[0]) || item.image || 'images/icon.svg'
-      });
-    });
-  }
-
-  const scored = pool.map(item => {
-    let score = 0;
-    if (currentCat && item.category === currentCat) score += 10;
-    else if (currentCat && (item.category.includes(currentCat) || currentCat.includes(item.category))) score += 5;
-    if (currentClass && item.name.toLowerCase().includes(currentClass)) score += 6;
-    if (item.price > 0) score += 1;
-    return { item, score };
+  const products = getStoreRouteProducts();
+  const currentId = getStoreProductRouteId(currentBook);
+  const currentCategory = getStoreProductCollection(currentBook);
+  const currentClass = String(currentBook.classLevel || currentBook.name || '').match(/\b(?:class\s*)?(1[0-2]|[1-9])(?:st|nd|rd|th)?\b/i)?.[1] || '';
+  const candidates = products.filter(product => getStoreProductRouteId(product) !== currentId);
+  const relevant = candidates.map((product, index) => {
+    const category = getStoreProductCollection(product);
+    const productClass = String(product.classLevel || product.name || '').match(/\b(?:class\s*)?(1[0-2]|[1-9])(?:st|nd|rd|th)?\b/i)?.[1] || '';
+    const score = (category === currentCategory ? 100 : 0) +
+      (currentClass && productClass === currentClass ? 60 : 0) +
+      (Number(product.price) > 0 ? 1 : 0);
+    return { product, index, score };
   });
+  relevant.sort((a, b) => b.score - a.score || a.index - b.index);
+  const matching = relevant.filter(item => item.score >= 60).map(item => item.product);
+  const picks = [...matching, ...relevant.map(item => item.product)
+    .filter(product => !matching.includes(product))].slice(0, 8);
 
-  scored.sort((a, b) => b.score - a.score);
-  const picks = scored.slice(0, 4).map(s => s.item);
+  grid.className = 'product-discovery-grid';
+  grid.replaceChildren(...picks.map(product => createStoreProductRouteCard(product)));
+  section.hidden = picks.length === 0;
+  section.style.display = picks.length ? '' : 'none';
+}
 
-  if (!picks.length) {
-    section.style.display = 'none';
-    return;
+function getRecentlyViewedProductIds() {
+  try {
+    const stored = JSON.parse(localStorage.getItem('jk_recently_viewed_products') || '[]');
+    return Array.isArray(stored) ? stored.filter(id => typeof id === 'string') : [];
+  } catch (error) {
+    console.warn('Unable to read recently viewed products:', error);
+    return [];
+  }
+}
+
+function rememberRecentlyViewedProduct(productId) {
+  const ids = getRecentlyViewedProductIds().filter(id => id !== productId);
+  ids.unshift(productId);
+  try {
+    localStorage.setItem('jk_recently_viewed_products', JSON.stringify(ids.slice(0, 12)));
+  } catch (error) {
+    console.warn('Unable to save recently viewed products:', error);
+  }
+}
+
+function renderProductDiscoverySections(currentBook) {
+  renderRelatedProducts(currentBook);
+  const products = getStoreRouteProducts();
+  const currentId = getStoreProductRouteId(currentBook);
+  const relatedIds = new Set(
+    Array.from(document.querySelectorAll('#modalRelatedProductsGrid a'))
+      .map(card => new URL(card.href).searchParams.get('product'))
+      .filter(Boolean)
+  );
+  const exploreGrid = document.getElementById('productExploreGrid');
+  const exploreSection = document.getElementById('productExploreSection');
+  if (exploreGrid && exploreSection) {
+    const otherProducts = products.filter(product =>
+      getStoreProductRouteId(product) !== currentId &&
+      !relatedIds.has(getStoreProductRouteId(product)) &&
+      getStoreProductCollection(product) !== getStoreProductCollection(currentBook)
+    ).slice(0, 8);
+    exploreGrid.replaceChildren(...otherProducts.map(product => createStoreProductRouteCard(product)));
+    exploreSection.hidden = otherProducts.length === 0;
+    exploreSection.style.display = otherProducts.length ? '' : 'none';
   }
 
-  grid.replaceChildren();
-  picks.forEach(item => {
-    const card = document.createElement('div');
-    card.className = 'jk-related-card';
-    card.setAttribute('role', 'button');
-    card.setAttribute('tabindex', '0');
-    card.onclick = () => openBookDetailsModal(item.name);
-    card.onkeydown = (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        openBookDetailsModal(item.name);
-      }
-    };
-
-    const img = document.createElement('img');
-    img.className = 'jk-related-img';
-    img.src = item.image;
-    img.alt = item.name;
-    img.loading = 'lazy';
-
-    const title = document.createElement('div');
-    title.className = 'jk-related-name';
-    title.textContent = item.name;
-
-    const priceRow = document.createElement('div');
-    priceRow.className = 'jk-related-price-row';
-    const priceEl = document.createElement('span');
-    priceEl.className = 'jk-related-price';
-    priceEl.textContent = `₹${item.price}`;
-    priceRow.appendChild(priceEl);
-    if (item.mrp > item.price) {
-      const mrpEl = document.createElement('span');
-      mrpEl.className = 'jk-related-mrp';
-      mrpEl.textContent = `₹${item.mrp}`;
-      priceRow.appendChild(mrpEl);
-    }
-
-    card.append(img, title, priceRow);
-    grid.appendChild(card);
-  });
-
-  section.style.display = 'block';
+  const recentGrid = document.getElementById('productRecentlyViewedGrid');
+  const recentSection = document.getElementById('productRecentlyViewedSection');
+  if (recentGrid && recentSection) {
+    const byId = new Map(products.map(product => [getStoreProductRouteId(product), product]));
+    const recentlyViewed = getRecentlyViewedProductIds()
+      .filter(id => id !== currentId)
+      .map(id => byId.get(id))
+      .filter(Boolean)
+      .slice(0, 8);
+    recentGrid.replaceChildren(...recentlyViewed.map(product => createStoreProductRouteCard(product)));
+    recentSection.hidden = recentlyViewed.length === 0;
+    recentSection.style.display = recentlyViewed.length ? '' : 'none';
+  }
 }
 
 // Delegated click handler: clicking any grid product card opens its product detail view
 document.addEventListener('click', (e) => {
   const card = e.target && e.target.closest ? e.target.closest('.hub-store-catalog-main .product-card, .hub-store-catalog-main .book-product-card') : null;
   if (!card) return;
-  if (e.target.closest('button, a, input, select, .wishlist-icon, .carousel-arrow')) return;
+  if (e.target.closest('button, a, input, select, .wishlist-icon, .carousel-arrow, [onclick*="openBookDetailsModal"]')) return;
   const titleEl = card.querySelector('.product-title');
   if (titleEl && typeof openBookDetailsModal === 'function') {
     openBookDetailsModal(titleEl.textContent.trim());
@@ -12492,12 +12809,8 @@ function renderSchoolCatalogSections() {
 
 // Open & Close Novels Dedicated Modal Window
 function openNovelsModal() {
-  const modal = document.getElementById('novelsCollectionModal');
-  if (modal) {
-    modal.style.display = 'flex';
-    document.body.style.overflow = 'hidden';
-    if (typeof initCardSwipes === 'function') initCardSwipes();
-  }
+  navigateToStoreCategory('novels');
+  closeZapviDropdown();
 }
 
 function closeNovelsModal() {
@@ -12834,6 +13147,15 @@ function focusStoreSearch() {
 // Open and filter to specific category section smoothly
 function openStoreCategorySection(catName, specificQuery) {
   closeZapviDropdown();
+
+  const routeCategory = Object.keys(STORE_ROUTE_COLLECTIONS).find(key =>
+    key === String(catName || '').toLowerCase() ||
+    STORE_ROUTE_COLLECTIONS[key].aliases.includes(String(catName || '').toLowerCase())
+  );
+  if (routeCategory && !specificQuery) {
+    navigateToStoreCategory(routeCategory);
+    return;
+  }
   
   if (typeof setStoreCategoryFilter === 'function') {
     setStoreCategoryFilter(catName);
