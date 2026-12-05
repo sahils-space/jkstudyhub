@@ -2319,7 +2319,15 @@ function closeCartDrawer() {
   delete document.body.dataset.cartDrawerPreviousOverflow;
 }
 
+const MIN_ORDER_AMOUNT = 80;
 const JK_FREE_DELIVERY_THRESHOLD = 1499;
+
+function getCartItemSubtotal(cartList) {
+  return (Array.isArray(cartList) ? cartList : []).reduce(
+    (sum, item) => sum + (Number(item && item.price) || 0) * (parseInt(item && item.qty, 10) || 1),
+    0
+  );
+}
 const JK_MEGA_OFFER_THRESHOLD = 3499;
 const JK_MEGA_OFFER_DISCOUNT = 100;
 
@@ -2388,7 +2396,28 @@ function renderCartDrawer() {
   const totalEl = document.getElementById('cartDrawerTotal');
   if (totalEl) totalEl.textContent = `₹${total}`;
   const checkoutButton = drawer.querySelector('.cart-drawer-checkout');
-  if (checkoutButton) checkoutButton.disabled = cart.length === 0;
+  const belowMinimum = cart.length > 0 && subtotal < MIN_ORDER_AMOUNT;
+  let minOrderNotice = document.getElementById('cartDrawerMinOrderNotice');
+  if (!minOrderNotice && checkoutButton && checkoutButton.parentElement) {
+    minOrderNotice = document.createElement('div');
+    minOrderNotice.id = 'cartDrawerMinOrderNotice';
+    minOrderNotice.style.cssText = 'display:none;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;border-radius:8px;padding:9px 12px;font-size:12.5px;font-weight:700;margin-bottom:10px;line-height:1.4;text-align:center;';
+    checkoutButton.parentElement.insertBefore(minOrderNotice, checkoutButton);
+  }
+  if (minOrderNotice) {
+    if (belowMinimum) {
+      const remaining = Math.max(1, Math.ceil(MIN_ORDER_AMOUNT - subtotal));
+      minOrderNotice.textContent = `Minimum order is ₹${MIN_ORDER_AMOUNT} — add ₹${remaining} more to checkout`;
+      minOrderNotice.style.display = 'block';
+    } else {
+      minOrderNotice.style.display = 'none';
+    }
+  }
+  if (checkoutButton) {
+    checkoutButton.disabled = cart.length === 0 || belowMinimum;
+    checkoutButton.style.opacity = (cart.length === 0 || belowMinimum) ? '0.55' : '';
+    checkoutButton.style.cursor = (cart.length === 0 || belowMinimum) ? 'not-allowed' : '';
+  }
 
   const offerMessage = document.getElementById('cartDrawerOfferMessage');
   const progress = document.getElementById('cartDrawerOfferProgress');
@@ -2674,7 +2703,29 @@ function renderCartPage() {
   if (itemsCountText) itemsCountText.innerText = `Price (${totalQty} items)`;
 
   const checkoutBtn = document.getElementById('proceedCheckoutBtn');
-  if (checkoutBtn) checkoutBtn.innerText = `Proceed to Checkout (₹${finalCartTotal}) ➔`;
+  const belowMinimumPage = subtotal < MIN_ORDER_AMOUNT;
+  let pageMinNotice = document.getElementById('cartPageMinOrderNotice');
+  if (!pageMinNotice && checkoutBtn && checkoutBtn.parentElement) {
+    pageMinNotice = document.createElement('div');
+    pageMinNotice.id = 'cartPageMinOrderNotice';
+    pageMinNotice.style.cssText = 'display:none;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;border-radius:8px;padding:10px 12px;font-size:12.5px;font-weight:700;margin-bottom:12px;line-height:1.4;text-align:center;';
+    checkoutBtn.parentElement.insertBefore(pageMinNotice, checkoutBtn);
+  }
+  if (pageMinNotice) {
+    if (belowMinimumPage) {
+      const remaining = Math.max(1, Math.ceil(MIN_ORDER_AMOUNT - subtotal));
+      pageMinNotice.textContent = `Minimum order is ₹${MIN_ORDER_AMOUNT} — add ₹${remaining} more to checkout`;
+      pageMinNotice.style.display = 'block';
+    } else {
+      pageMinNotice.style.display = 'none';
+    }
+  }
+  if (checkoutBtn) {
+    checkoutBtn.innerText = `Proceed to Checkout (₹${finalCartTotal}) ➔`;
+    checkoutBtn.disabled = belowMinimumPage;
+    checkoutBtn.style.opacity = belowMinimumPage ? '0.55' : '';
+    checkoutBtn.style.cursor = belowMinimumPage ? 'not-allowed' : 'pointer';
+  }
 }
 
 // --- RENDER DEDICATED WISHLIST PAGE (account.html#wishlist) ---
@@ -4920,6 +4971,10 @@ function openCheckout(name, price, type, category) {
   }
   isCartCheckoutSession = false;
   const effectivePrice = getCustomPrice(name, price);
+  if (Number(effectivePrice) < MIN_ORDER_AMOUNT) {
+    alert(`Minimum order amount is ₹${MIN_ORDER_AMOUNT}. Please add more items to continue.`);
+    return;
+  }
   currentCheckoutProduct = name;
   currentCheckoutPrice = effectivePrice;
   currentCheckoutCategory = category || 'standard';
@@ -4937,6 +4992,13 @@ function openCartCheckout() {
   const cart = getCart();
   if (cart.length === 0) {
     alert("Your cart is empty!");
+    return;
+  }
+  const subtotal = getCartItemSubtotal(cart);
+  if (subtotal < MIN_ORDER_AMOUNT) {
+    alert(`Minimum order amount is ₹${MIN_ORDER_AMOUNT}. Please add more items to continue.`);
+    renderCartDrawer();
+    if (typeof renderCartPage === 'function') renderCartPage();
     return;
   }
 
@@ -6723,6 +6785,11 @@ function togglePaymentMethod(method) {
 }
 
 function handlePaymentSubmit() {
+  const itemSubtotal = isCartCheckoutSession ? getCartItemSubtotal(getCart()) : (Number(currentCheckoutPrice) || 0);
+  if (itemSubtotal < MIN_ORDER_AMOUNT) {
+    alert(`Minimum order amount is ₹${MIN_ORDER_AMOUNT}. Please add more items to continue.`);
+    return;
+  }
   const termsCheck = document.getElementById('checkoutTermsAgreementCheck');
   if (termsCheck && !termsCheck.checked) {
     alert("⚠️ Mandatory Agreement Required:\n\nPlease check the box acknowledging the Terms & Conditions and customized order policy before confirming your order.");
@@ -10237,6 +10304,10 @@ function renderSamplePreviewPage() {
 // =========================================================================
 function orderViaWhatsApp(productName, price, category) {
   const effectivePrice = getCustomPrice(productName, price);
+  if (Number(effectivePrice) < MIN_ORDER_AMOUNT) {
+    alert(`Minimum order amount is ₹${MIN_ORDER_AMOUNT}. Please add more items to continue.`);
+    return;
+  }
   const pin = localStorage.getItem('jk_delivery_pincode') || '193121';
   const info = (typeof getKashmirPincodeInfo === 'function' ? getKashmirPincodeInfo(pin) : null) || { district: 'Pattan / Baramulla, Kashmir' };
   const msg = [
