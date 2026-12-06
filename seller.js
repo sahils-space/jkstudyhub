@@ -326,24 +326,18 @@ function getSellerCloudErrorMessage(error) {
   return `${message}${code}`;
 }
 
-async function writeSellerPriceToCloud(productName, price, mrp) {
+async function writeSellerPriceToCloud(productName, price, mrp, productId) {
   await ensureSellerFirebaseOwnerAuth();
   const db = firebase.firestore();
   const safeDocId = String(productName).toLowerCase().replace(/[^a-z0-9_-]/g, '_').substring(0, 80);
 
   await db.collection('price_overrides').doc(safeDocId).set({
     name: productName,
+    productId: String(productId || getSellerProductId(productName)),
     price,
     mrp,
     updatedAt: Date.now()
   }, { merge: true });
-
-  const catalogMatches = await db.collection('published_catalog').where('name', '==', productName).get();
-  await Promise.all(catalogMatches.docs.map(doc => doc.ref.update({
-    price,
-    mrp,
-    updatedAt: Date.now()
-  })));
 }
 
 // =========================================================
@@ -587,7 +581,7 @@ if (document.readyState === 'loading') {
 }
 
 window.addEventListener('storage', function(e) {
-  if (e.key === 'jk_custom_prices' || e.key === 'jk_custom_mrps' || e.key === 'jk_uploaded_catalog' || e.key === 'jk_custom_products' || e.key === 'jk_orders') {
+  if (e.key === 'jk_price_overrides' || e.key === 'jk_custom_prices' || e.key === 'jk_custom_mrps' || e.key === 'jk_uploaded_catalog' || e.key === 'jk_custom_products' || e.key === 'jk_orders') {
     if (typeof renderSellerPricingTable === 'function') renderSellerPricingTable();
     if (typeof renderSellerPublishedCatalog === 'function') renderSellerPublishedCatalog();
     if (typeof renderSellerOrdersTable === 'function') renderSellerOrdersTable();
@@ -4367,12 +4361,7 @@ async function handleSellerCatalogSubmit(e) {
       timestamp: new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
     };
 
-    const priceOverrides = getSellerCustomPriceOverrides();
-    priceOverrides[title] = price;
-    localStorage.setItem('jk_custom_prices', JSON.stringify(priceOverrides));
-    const mrpOverrides = getSellerCustomMrpOverrides();
-    mrpOverrides[title] = mrp;
-    localStorage.setItem('jk_custom_mrps', JSON.stringify(mrpOverrides));
+    setSellerPriceOverride({ id: prodId, name: title }, price, mrp);
 
     // 0. Instant Cloud Publishing to Firebase Firestore (Real-Time for all visitors worldwide!)
     if (hasFirebaseCloud) {
@@ -4930,17 +4919,10 @@ async function handleSellerProductEditSubmit(event) {
       }
     }
 
-    const oldName = String(previous.name || previous.title || '').trim();
-    const oldPriceOverrides = getSellerCustomPriceOverrides();
-    const oldMrpOverrides = getSellerCustomMrpOverrides();
-    if (oldName && oldName !== newName) {
-      delete oldPriceOverrides[oldName];
-      delete oldMrpOverrides[oldName];
-    }
-    oldPriceOverrides[newName] = newPrice;
-    oldMrpOverrides[newName] = newMrp;
-    localStorage.setItem('jk_custom_prices', JSON.stringify(oldPriceOverrides));
-    localStorage.setItem('jk_custom_mrps', JSON.stringify(oldMrpOverrides));
+    setSellerPriceOverride({
+      id: updatedProduct.id || updatedProduct.productId || previous.id || previous.productId,
+      name: newName
+    }, newPrice, newMrp);
 
     saveSellerLocalCatalogProduct(updatedProduct, previous);
     if (typeof renderSellerPublishedCatalog === 'function') renderSellerPublishedCatalog();
@@ -5177,22 +5159,15 @@ async function quickSavePublishedProductPrice(cleanId, prodTitle) {
   if (isNaN(newMrp) || newMrp <= 0) newMrp = Math.round(newPrice * 1.35);
   if (newMrp < newPrice) newMrp = newPrice;
 
-  // 1. Update local storage
-  const priceOverrides = getSellerCustomPriceOverrides();
-  priceOverrides[prodTitle] = newPrice;
-  localStorage.setItem('jk_custom_prices', JSON.stringify(priceOverrides));
-
-  const mrpOverrides = getSellerCustomMrpOverrides();
-  mrpOverrides[prodTitle] = newMrp;
-  localStorage.setItem('jk_custom_mrps', JSON.stringify(mrpOverrides));
-  updateSellerLocalCatalogPrices(prodTitle, newPrice, newMrp);
+  const productId = getSellerProductId(prodTitle);
+  setSellerPriceOverride({ id: productId, name: prodTitle }, newPrice, newMrp);
 
   if (typeof showToast === 'function') {
     showToast('Saving price on this device and publishing to the live store…');
   }
 
   try {
-    await writeSellerPriceToCloud(prodTitle, newPrice, newMrp);
+    await writeSellerPriceToCloud(prodTitle, newPrice, newMrp, productId);
   } catch (error) {
     console.error('[Firestore] Could not publish seller catalog price:', error);
     if (typeof showToast === 'function') {
@@ -5848,20 +5823,36 @@ const SELLER_MANAGED_PRODUCTS = [
 ];
 
 function getAllSellerPricingProducts() {
-  const list = [...SELLER_MANAGED_PRODUCTS];
+  const list = SELLER_MANAGED_PRODUCTS.map(product => {
+    const frozen = typeof getFrozenProduct === 'function' ? getFrozenProduct(product.id || product.name) : null;
+    return frozen ? {
+      ...product,
+      id: frozen.id,
+      category: frozen.category || product.category,
+      mrp: frozen.mrp,
+      defaultPrice: frozen.price,
+      image: frozen.image || product.image
+    } : { ...product, id: product.id || getSellerProductId(product.name) };
+  });
   try {
     const uploaded = (typeof getSellerAllPublishedProducts === 'function') ? getSellerAllPublishedProducts() : JSON.parse(localStorage.getItem('jk_uploaded_catalog') || '[]');
     if (Array.isArray(uploaded)) {
       uploaded.forEach(u => {
         const prodName = u.title || u.name;
-        if (prodName && !list.some(p => p.name === prodName)) {
+        const normalizedName = normalizeSellerCatalogIdentity(prodName);
+        const existing = list.find(p => normalizeSellerCatalogIdentity(p.name) === normalizedName);
+        if (existing) {
+          if (!existing.id) existing.id = u.id || u.productId || getSellerProductId(u);
+        } else if (prodName) {
+          const frozen = typeof getFrozenProduct === 'function' ? getFrozenProduct(u.id || u.productId || prodName) : null;
           list.push({
+            id: u.id || u.productId || (frozen && frozen.id) || getSellerProductId(u),
             name: prodName,
-            category: u.category || 'academic',
-            categoryLabel: 'Custom Upload',
-            mrp: Number(u.mrp || u.originalPrice || Math.round((u.price || 0) * 1.3)),
-            defaultPrice: Number(u.price || 0),
-            image: (Array.isArray(u.photos) && u.photos[0]) ? u.photos[0] : (u.image || 'images/logo-app.png')
+            category: (frozen && frozen.category) || u.category || 'academic',
+            categoryLabel: 'Catalog Product',
+            mrp: Number((frozen && frozen.mrp) || u.mrp || u.originalPrice || Math.round((u.price || 0) * 1.3)),
+            defaultPrice: Number((frozen && frozen.price) || u.price || 0),
+            image: (frozen && frozen.image) || ((Array.isArray(u.photos) && u.photos[0]) ? u.photos[0] : (u.image || 'images/logo-app.png'))
           });
         }
       });
@@ -5871,13 +5862,117 @@ function getAllSellerPricingProducts() {
 }
 
 function getSellerCustomPriceOverrides() {
-  // Locked: prices are read-only from products-data.js
-  return {};
+  const overrides = readSellerLegacyPriceMap('jk_custom_prices');
+  Object.entries(getSellerPriceOverrideMap()).forEach(([productId, value]) => {
+    const product = getSellerProductById(productId);
+    if (product && value && Number(value.price) > 0) overrides[product.name] = Number(value.price);
+  });
+  return overrides;
 }
 
 function getSellerCustomMrpOverrides() {
-  // Locked: MRPs are read-only from products-data.js
-  return {};
+  const overrides = readSellerLegacyPriceMap('jk_custom_mrps');
+  Object.entries(getSellerPriceOverrideMap()).forEach(([productId, value]) => {
+    const product = getSellerProductById(productId);
+    if (product && value && Number(value.mrp) > 0) overrides[product.name] = Number(value.mrp);
+  });
+  return overrides;
+}
+
+function readSellerLegacyPriceMap(storageKey) {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(storageKey) || '{}');
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch (error) {
+    console.warn(`Seller price override data is invalid in ${storageKey}:`, error);
+    return {};
+  }
+}
+
+function getSellerPriceOverrideMap() {
+  if (typeof getFrozenProductPriceOverrides === 'function') return getFrozenProductPriceOverrides();
+  return readSellerLegacyPriceMap('jk_price_overrides');
+}
+
+function getSellerProductId(productOrName) {
+  const product = productOrName && typeof productOrName === 'object' ? productOrName : null;
+  const explicitId = String((product && (product.id || product.productId)) || '').trim();
+  if (explicitId) return explicitId;
+
+  const name = String((product && (product.name || product.title)) || productOrName || '').trim();
+  if (!name) return '';
+  const frozen = typeof getFrozenProduct === 'function' ? getFrozenProduct(name) : null;
+  if (frozen && frozen.id) return String(frozen.id);
+
+  if (typeof getSellerAllPublishedProducts === 'function') {
+    const published = getSellerAllPublishedProducts().find(item =>
+      normalizeSellerCatalogIdentity(item.name || item.title) === normalizeSellerCatalogIdentity(name)
+    );
+    if (published && (published.id || published.productId)) return String(published.id || published.productId);
+  }
+  return `seller-${normalizeSellerCatalogIdentity(name).replace(/\s+/g, '-')}`;
+}
+
+function getSellerProductById(productId) {
+  const id = String(productId || '');
+  if (typeof getFrozenProduct === 'function') {
+    const frozen = getFrozenProduct(id);
+    if (frozen) return { id: frozen.id, name: frozen.name || frozen.title };
+  }
+  if (typeof getSellerAllPublishedProducts === 'function') {
+    const published = getSellerAllPublishedProducts().find(item => String(item.id || item.productId || '') === id);
+    if (published) return { id, name: published.name || published.title };
+  }
+  const managed = SELLER_MANAGED_PRODUCTS.find(item => getSellerProductId(item) === id);
+  return managed ? { id, name: managed.name } : null;
+}
+
+function getSellerLocalPriceOverride(product) {
+  const productId = getSellerProductId(product);
+  const value = getSellerPriceOverrideMap()[productId];
+  return value && typeof value === 'object' ? value : {};
+}
+
+function setSellerPriceOverride(product, price, mrp) {
+  const productId = getSellerProductId(product);
+  if (!productId) throw new Error('Could not resolve a stable product ID for this price update.');
+  const values = {};
+  if (price !== undefined) values.price = price;
+  if (mrp !== undefined) values.mrp = mrp;
+  if (!Object.keys(values).length) throw new Error('A price or MRP value is required.');
+  if (typeof setFrozenProductPriceOverride === 'function') {
+    return setFrozenProductPriceOverride(productId, values);
+  }
+  const overrides = getSellerPriceOverrideMap();
+  overrides[productId] = { ...(overrides[productId] || {}), ...values, updatedAt: Date.now() };
+  localStorage.setItem('jk_price_overrides', JSON.stringify(overrides));
+  return overrides;
+}
+
+function clearSellerPriceOverride(product) {
+  const productId = getSellerProductId(product);
+  if (!productId) return;
+  if (typeof clearFrozenProductPriceOverride === 'function') {
+    clearFrozenProductPriceOverride(productId);
+    return;
+  }
+  const overrides = getSellerPriceOverrideMap();
+  delete overrides[productId];
+  localStorage.setItem('jk_price_overrides', JSON.stringify(overrides));
+}
+
+function getSellerEffectivePrice(product) {
+  const productId = getSellerProductId(product);
+  return typeof getFrozenProductPrice === 'function'
+    ? getFrozenProductPrice(productId || product.name, product.defaultPrice)
+    : Number(product.defaultPrice) || 0;
+}
+
+function getSellerEffectiveMrp(product, effectivePrice) {
+  const productId = getSellerProductId(product);
+  return typeof getFrozenProductMrp === 'function'
+    ? getFrozenProductMrp(productId || product.name, product.mrp || Math.round(effectivePrice * 1.3))
+    : Number(product.mrp) || Math.round(effectivePrice * 1.3);
 }
 
 function updateSellerLocalCatalogPrices(productName, price, mrp) {
@@ -5973,7 +6068,10 @@ function renderSellerPricingTable() {
   const totalCountEl = document.getElementById('pricingTotalProductsCount');
   if (totalCountEl) totalCountEl.innerText = products.length;
 
-  const activeOverridesCount = new Set([...Object.keys(overrides), ...Object.keys(mrpOverrides)]).size;
+  const activeOverridesCount = products.filter(product =>
+    resolveSellerPriceOverride(overrides, product.name) !== undefined ||
+    resolveSellerMrpOverride(mrpOverrides, product.name) !== undefined
+  ).length;
   const activeCountEl = document.getElementById('pricingCustomOverridesCount');
   if (activeCountEl) activeCountEl.innerText = activeOverridesCount;
 
@@ -5986,20 +6084,22 @@ function renderSellerPricingTable() {
     if (catFilter !== 'all' && p.category !== catFilter) return;
     if (searchQuery && !p.name.toLowerCase().includes(searchQuery)) return;
 
+    const productId = getSellerProductId(p);
     const resolvedP = resolveSellerPriceOverride(overrides, p.name);
-    const currentPrice = (resolvedP !== undefined) ? resolvedP : p.defaultPrice;
+    const currentPrice = (resolvedP !== undefined) ? resolvedP : getSellerEffectivePrice(p);
     const isCustomPrice = (resolvedP !== undefined);
 
     const resolvedM = resolveSellerMrpOverride(mrpOverrides, p.name);
-    const currentMrp = (resolvedM !== undefined) ? resolvedM : (p.mrp || Math.round(currentPrice * 1.3));
+    const currentMrp = (resolvedM !== undefined) ? resolvedM : getSellerEffectiveMrp(p, currentPrice);
     const isCustomMrp = (resolvedM !== undefined);
     const isCustom = isCustomPrice || isCustomMrp;
     const discountPct = Math.max(0, Math.round(((currentMrp - currentPrice) / currentMrp) * 100));
 
     const encodedName = encodeURIComponent(p.name);
+    const encodedProductId = encodeURIComponent(productId);
 
     html += `
-      <tr data-product-name="${encodedName}" style="${isCustom ? 'background: #f0fdf4;' : ''}">
+      <tr data-product-id="${encodedProductId}" data-product-name="${encodedName}" style="${isCustom ? 'background: #f0fdf4;' : ''}">
         <td>
           <img src="${p.image}" alt="${p.name.replace(/"/g, '&quot;')}" onerror="this.src='images/logo-app.png'" style="width: 38px; height: 38px; object-fit: cover; border-radius: 6px; border: 1px solid #e2e8f0;">
         </td>
@@ -6074,6 +6174,7 @@ async function saveSellerProductPriceFromRow(triggerEl) {
   if (!tr) return;
   const rawName = tr.getAttribute('data-product-name') || '';
   const productName = decodeURIComponent(rawName);
+  const productId = decodeURIComponent(tr.getAttribute('data-product-id') || '');
   const priceInput = tr.querySelector('.seller-price-input');
   const mrpInput = tr.querySelector('.seller-mrp-input');
   const saveBtn = tr.querySelector('.seller-save-btn') || triggerEl;
@@ -6100,15 +6201,7 @@ async function saveSellerProductPriceFromRow(triggerEl) {
   saveBtn.disabled = true;
 
   try {
-    // 1. Save locally to localStorage
-    const priceOverrides = getSellerCustomPriceOverrides();
-    priceOverrides[productName] = newPrice;
-    localStorage.setItem('jk_custom_prices', JSON.stringify(priceOverrides));
-
-    const mrpOverrides = getSellerCustomMrpOverrides();
-    mrpOverrides[productName] = newMrp;
-    localStorage.setItem('jk_custom_mrps', JSON.stringify(mrpOverrides));
-    updateSellerLocalCatalogPrices(productName, newPrice, newMrp);
+    setSellerPriceOverride({ id: productId, name: productName }, newPrice, newMrp);
 
     // Dispatch cross-tab storage event so all storefront tabs update immediately
     window.dispatchEvent(new Event('storage'));
@@ -6116,7 +6209,7 @@ async function saveSellerProductPriceFromRow(triggerEl) {
     let cloudPriceError = '';
     if (typeof firebase !== 'undefined' && firebase.firestore && firebase.apps && firebase.apps.length) {
       try {
-        await writeSellerPriceToCloud(productName, newPrice, newMrp);
+        await writeSellerPriceToCloud(productName, newPrice, newMrp, productId);
       } catch (error) {
         cloudPriceError = getSellerCloudErrorMessage(error);
         console.error("[Firestore] Price override push failed:", error);
@@ -6168,11 +6261,12 @@ async function saveSellerProductPrice(productName, index) {
   if (pInput) {
     saveSellerProductPriceFromRow(pInput);
   } else {
-    // Direct fallback if called programmatically
-    const priceOverrides = getSellerCustomPriceOverrides();
-    const mrpOverrides = getSellerCustomMrpOverrides();
-    priceOverrides[productName] = Number(priceOverrides[productName] || 199);
-    localStorage.setItem('jk_custom_prices', JSON.stringify(priceOverrides));
+    const product = getAllSellerPricingProducts().find(item =>
+      normalizeSellerCatalogIdentity(item.name) === normalizeSellerCatalogIdentity(productName)
+    ) || { name: productName, id: getSellerProductId(productName), defaultPrice: 199 };
+    const price = getSellerEffectivePrice(product);
+    const mrp = getSellerEffectiveMrp(product, price);
+    setSellerPriceOverride(product, price, mrp);
     renderSellerPricingTable();
   }
 }
@@ -6201,8 +6295,9 @@ async function resetSingleSellerProductPrice(productName) {
     }
   }
 
-  const overrides = getSellerCustomPriceOverrides();
-  const mrpOverrides = getSellerCustomMrpOverrides();
+  clearSellerPriceOverride(productName);
+  const overrides = readSellerLegacyPriceMap('jk_custom_prices');
+  const mrpOverrides = readSellerLegacyPriceMap('jk_custom_mrps');
   delete overrides[productName];
   delete mrpOverrides[productName];
   localStorage.setItem('jk_custom_prices', JSON.stringify(overrides));
@@ -6221,18 +6316,13 @@ async function resetSingleSellerProductPrice(productName) {
 
 function exportSellerPricesJson() {
   const products = getAllSellerPricingProducts();
-  const overrides = getSellerCustomPriceOverrides();
-  const mrpOverrides = getSellerCustomMrpOverrides();
 
   const pricesObj = {};
   const mrpsObj = {};
 
   products.forEach(p => {
-    const resolvedP = resolveSellerPriceOverride(overrides, p.name);
-    const price = (resolvedP !== undefined) ? resolvedP : p.defaultPrice;
-
-    const resolvedM = resolveSellerMrpOverride(mrpOverrides, p.name);
-    const mrp = (resolvedM !== undefined) ? resolvedM : (p.mrp || Math.round(price * 1.3));
+    const price = getSellerEffectivePrice(p);
+    const mrp = getSellerEffectiveMrp(p, price);
 
     pricesObj[p.name] = price;
     mrpsObj[p.name] = mrp;
@@ -6263,18 +6353,13 @@ function exportSellerPricesJson() {
 
 function copySellerPricesJson() {
   const products = getAllSellerPricingProducts();
-  const overrides = getSellerCustomPriceOverrides();
-  const mrpOverrides = getSellerCustomMrpOverrides();
 
   const pricesObj = {};
   const mrpsObj = {};
 
   products.forEach(p => {
-    const resolvedP = resolveSellerPriceOverride(overrides, p.name);
-    const price = (resolvedP !== undefined) ? resolvedP : p.defaultPrice;
-
-    const resolvedM = resolveSellerMrpOverride(mrpOverrides, p.name);
-    const mrp = (resolvedM !== undefined) ? resolvedM : (p.mrp || Math.round(price * 1.3));
+    const price = getSellerEffectivePrice(p);
+    const mrp = getSellerEffectiveMrp(p, price);
 
     pricesObj[p.name] = price;
     mrpsObj[p.name] = mrp;
@@ -6309,20 +6394,33 @@ function importSellerPricesJson(fileInput) {
         alert("Invalid prices.json format. The file must contain 'prices' and/or 'mrps' objects.");
         return;
       }
-      const existingPrices = getSellerCustomPriceOverrides();
-      const existingMrps = getSellerCustomMrpOverrides();
-      const newPrices = { ...existingPrices, ...(data.prices || {}) };
-      const newMrps = { ...existingMrps, ...(data.mrps || {}) };
-
-      localStorage.setItem('jk_custom_prices', JSON.stringify(newPrices));
-      localStorage.setItem('jk_custom_mrps', JSON.stringify(newMrps));
-      window.dispatchEvent(new Event('storage'));
+      const products = getAllSellerPricingProducts();
+      const names = new Set([
+        ...Object.keys(data.prices || {}),
+        ...Object.keys(data.mrps || {})
+      ]);
+      const unmatched = [];
+      let imported = 0;
+      names.forEach(name => {
+        const normalizedName = normalizeSellerCatalogIdentity(name);
+        const product = products.find(item => normalizeSellerCatalogIdentity(item.name) === normalizedName) ||
+          (typeof getFrozenProduct === 'function' ? getFrozenProduct(name) : null);
+        if (!product) {
+          unmatched.push(name);
+          return;
+        }
+        const values = {};
+        if (data.prices && data.prices[name] !== undefined) values.price = Number(data.prices[name]);
+        if (data.mrps && data.mrps[name] !== undefined) values.mrp = Number(data.mrps[name]);
+        setSellerPriceOverride(product, values.price, values.mrp);
+        imported += 1;
+      });
 
       renderSellerPricingTable();
       if (typeof showToast === 'function') {
-        showToast(`✅ Successfully imported prices for ${Object.keys(data.prices || {}).length} products!`);
+        showToast(`✅ Imported price overrides for ${imported} products.${unmatched.length ? ` ${unmatched.length} names did not match catalog products.` : ''}`);
       } else {
-        alert(`Successfully imported prices for ${Object.keys(data.prices || {}).length} products!`);
+        alert(`Imported price overrides for ${imported} products.${unmatched.length ? ` ${unmatched.length} names did not match catalog products: ${unmatched.join(', ')}` : ''}`);
       }
     } catch(err) {
       alert("Error reading prices.json: " + err.message);
@@ -6338,18 +6436,17 @@ async function syncSellerPricesFromJsonFile() {
     if (res.ok) {
       const data = await res.json();
       if (data && (data.prices || data.mrps)) {
-        const curPrices = getSellerCustomPriceOverrides();
-        const curMrps = getSellerCustomMrpOverrides();
-        const mergedPrices = { ...(data.prices || {}), ...curPrices };
-        const mergedMrps = { ...(data.mrps || {}), ...curMrps };
-        localStorage.setItem('jk_custom_prices', JSON.stringify(mergedPrices));
-        localStorage.setItem('jk_custom_mrps', JSON.stringify(mergedMrps));
+        if (typeof setPriceJsonOverrides === 'function') {
+          setPriceJsonOverrides(data.prices || {}, data.mrps || {});
+        }
         if (typeof renderSellerPricingTable === 'function') {
           renderSellerPricingTable();
         }
       }
     }
-  } catch(e) {}
+  } catch(error) {
+    console.warn('Seller prices.json could not be loaded:', error);
+  }
 }
 
 async function resetAllSellerPricesToDefault() {
@@ -6373,8 +6470,10 @@ async function resetAllSellerPricesToDefault() {
       }
     }
 
+    localStorage.removeItem('jk_price_overrides');
     localStorage.removeItem('jk_custom_prices');
     localStorage.removeItem('jk_custom_mrps');
+    if (typeof setLivePriceOverrides === 'function') setLivePriceOverrides({}, {});
     if (typeof showToast === 'function') {
       showToast("All product prices & MRPs have been reset to factory defaults.");
     }
@@ -6388,31 +6487,41 @@ function initSellerRealtimePriceSync() {
     try {
       const db = firebase.firestore();
       db.collection('price_overrides').onSnapshot(snapshot => {
-        if (!snapshot || snapshot.empty) return;
+        if (!snapshot) return;
         const priceMap = {};
         const mrpMap = {};
         snapshot.forEach(doc => {
           const d = doc.data();
           if (d && d.name) {
-            if (d.price !== undefined && d.price !== null) priceMap[d.name] = Number(d.price);
-            if (d.mrp !== undefined && d.mrp !== null) mrpMap[d.name] = Number(d.mrp);
+            const product = getFrozenProduct(d.productId || d.name);
+            if (product && Number(d.updatedAt || 0) <= 1796320000000) return;
+            const productId = d.productId || (product && product.id) || getSellerProductId(d.name);
+            const values = {};
+            if (d.price !== undefined && d.price !== null && Number(d.price) > 0) {
+              values.price = Number(d.price);
+              priceMap[productId] = values.price;
+            }
+            if (d.mrp !== undefined && d.mrp !== null && Number(d.mrp) > 0) {
+              values.mrp = Number(d.mrp);
+              mrpMap[productId] = values.mrp;
+            }
+            if (Object.keys(values).length) {
+              setSellerPriceOverride({ id: productId, name: d.name }, values.price, values.mrp);
+            }
           }
         });
-        if (Object.keys(priceMap).length > 0) {
-          const curPrices = getSellerCustomPriceOverrides();
-          const curMrps = getSellerCustomMrpOverrides();
-          const mergedPrices = { ...curPrices, ...priceMap };
-          const mergedMrps = { ...curMrps, ...mrpMap };
-          localStorage.setItem('jk_custom_prices', JSON.stringify(mergedPrices));
-          localStorage.setItem('jk_custom_mrps', JSON.stringify(mergedMrps));
-          if (typeof renderSellerPricingTable === 'function') {
-            renderSellerPricingTable();
-          }
+        if (typeof setLivePriceOverrides === 'function') {
+          setLivePriceOverrides(priceMap, mrpMap);
+        }
+        if (typeof renderSellerPricingTable === 'function') {
+          renderSellerPricingTable();
         }
       }, err => {
         console.warn("Seller price sync notice:", err);
       });
-    } catch(e) {}
+    } catch(error) {
+      console.error("Could not initialize seller price sync:", error);
+    }
   }
 }
 
