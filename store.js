@@ -962,23 +962,132 @@ function checkAddressForKashmirArea(addressText) {
   } catch (e) {}
 })();
 
-function getCustomPrice(productName, defaultPrice) {
-  if (typeof getFrozenProductPrice === 'function') {
-    return getFrozenProductPrice(productName, defaultPrice);
+function getStoreProductPriceLookupKey(productName) {
+  const product = productName && typeof productName === 'object' ? productName : null;
+  const productValue = product
+    ? product.id || product.productId || product.name || product.title
+    : productName;
+  let lookupKey = productValue;
+  if (typeof getFrozenProduct === 'function') {
+    const frozen = getFrozenProduct(productValue);
+    if (frozen && frozen.id) lookupKey = frozen.id;
   }
-  return Number(defaultPrice) || 0;
+  if (lookupKey === productValue && typeof CUSTOM_PRODUCTS !== 'undefined' && Array.isArray(CUSTOM_PRODUCTS)) {
+    const normalizedName = normalizeCatalogIdentity(product && (product.name || product.title) || productValue);
+    const custom = CUSTOM_PRODUCTS.find(item =>
+      String(item.id || item.productId || '') === String(productValue || '') ||
+      normalizeCatalogIdentity(item.name || item.title) === normalizedName
+    );
+    if (custom && (custom.id || custom.productId)) lookupKey = custom.id || custom.productId;
+  }
+  return lookupKey;
+}
+
+function getEffectiveStoreProduct(productOrName, fallbackProduct) {
+  const source = productOrName && typeof productOrName === 'object'
+    ? productOrName
+    : (fallbackProduct && typeof fallbackProduct === 'object' ? fallbackProduct : {});
+  const name = String(source.name || source.title || (typeof productOrName === 'string' ? productOrName : '')).trim();
+  const lookupKey = getStoreProductPriceLookupKey(productOrName || name);
+  const product = {
+    ...source,
+    ...(name ? { name, title: source.title || name } : {}),
+    ...(lookupKey ? { id: source.id || source.productId || lookupKey } : {})
+  };
+  if (typeof getEffectiveProduct === 'function') {
+    return getEffectiveProduct(lookupKey || name, product);
+  }
+  const price = typeof getFrozenProductPrice === 'function'
+    ? getFrozenProductPrice(lookupKey || name, product.price)
+    : Number(product.price) || 0;
+  const mrp = typeof getFrozenProductMrp === 'function'
+    ? getFrozenProductMrp(lookupKey || name, product.mrp || price)
+    : Number(product.mrp) || price;
+  return {
+    ...product,
+    price,
+    mrp,
+    discountPercent: mrp > price && price > 0 ? Math.round(((mrp - price) / mrp) * 100) : 0
+  };
+}
+
+function getCustomPrice(productName, defaultPrice) {
+  return getEffectiveStoreProduct(productName, { price: defaultPrice }).price;
 }
 
 function getCustomMrp(productName, defaultMrp) {
-  if (typeof getFrozenProductMrp === 'function') {
-    return getFrozenProductMrp(productName, defaultMrp);
-  }
-  return Number(defaultMrp) || 0;
+  return getEffectiveStoreProduct(productName, { mrp: defaultMrp }).mrp;
 }
 
 function applyLivePriceAndMrpOverrides() {
-  // Disabled: all product prices and MRPs are locked in products-data.js.
-  return;
+  if (typeof renderDynamicStoreProducts === 'function') {
+    renderDynamicStoreProducts();
+  }
+
+  document.querySelectorAll('.product-card, .book-product-card').forEach(card => {
+    const titleEl = card.querySelector('.product-title');
+    const priceEl = card.querySelector('.product-price');
+    if (!titleEl || !priceEl) return;
+
+    const productName = titleEl.textContent.trim();
+    const lookupKey = card.getAttribute('data-product-id') || productName;
+    const fallbackPrice = Number(priceEl.textContent.replace(/[^\d.]/g, '')) || 0;
+    const mrpEl = card.querySelector('span[style*="line-through"]');
+    const fallbackMrp = mrpEl ? Number(mrpEl.textContent.replace(/[^\d.]/g, '')) : 0;
+    const effectiveProduct = getEffectiveStoreProduct({
+      id: lookupKey,
+      name: productName,
+      price: fallbackPrice,
+      mrp: fallbackMrp
+    });
+    const price = effectiveProduct.price;
+    const mrp = effectiveProduct.mrp;
+
+    priceEl.textContent = `₹${price}`;
+    if (mrpEl && mrp > 0) mrpEl.textContent = `₹${mrp}`;
+
+    if (mrpEl && mrp > price && price > 0) {
+      const discount = effectiveProduct.discountPercent;
+      const badge = card.querySelector('span[style*="10b981"]');
+      if (badge) badge.textContent = `Save ${discount}% Today`;
+    }
+
+    card.querySelectorAll('.buy-btn, .btn-icon[title="Add to Cart"], .btn-whatsapp-direct').forEach(button => {
+      const onclick = button.getAttribute('onclick') || '';
+      button.setAttribute('onclick', onclick.replace(/,\s*\d+(?:\.\d+)?\s*(,|\))/,
+        (match, suffix) => `, ${price}${suffix}`));
+    });
+  });
+
+  if (document.documentElement.classList.contains('product-page-active') && currentModalBook) {
+    const scrollY = window.scrollY;
+    openBookDetailsModal(currentModalBook.id || currentModalBook.name, { fromRoute: true });
+    window.scrollTo({ top: scrollY, behavior: 'instant' });
+  }
+
+  if (document.documentElement.classList.contains('checkout-page-active') && window._jkCheckoutPageStarted) {
+    if (isCartCheckoutSession) {
+      syncCartStateIntoCheckout(getCart());
+    } else {
+      try {
+        const context = JSON.parse(sessionStorage.getItem('jk_checkout_context') || 'null');
+        if (context && context.name) {
+          const price = getCustomPrice(context.name, context.price);
+          if (price !== Number(currentCheckoutPrice)) {
+            currentCheckoutPrice = price;
+            context.price = price;
+            sessionStorage.setItem('jk_checkout_context', JSON.stringify(context));
+            const itemPrice = document.getElementById('itemPrice');
+            if (itemPrice) itemPrice.textContent = `₹${price}`;
+            updateCheckoutInvoiceTotals();
+            updateCheckoutReviewData();
+          }
+        }
+      } catch (error) {
+        console.error('Unable to refresh checkout price override:', error);
+      }
+    }
+  }
 }
 
 function _legacyApplyLivePriceAndMrpOverridesUnused(incomingPrices, incomingMrps, preferIncoming) {
@@ -1130,17 +1239,19 @@ function _legacyApplyLivePriceAndMrpOverridesUnused(incomingPrices, incomingMrps
 }
 
 async function syncPricesFromJsonFile() {
-  if (window._jkFirestorePricesLoaded) return;
   try {
     const res = await fetch('prices.json?t=' + Date.now(), { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
       if (data && (data.prices || data.mrps)) {
-        applyLivePriceAndMrpOverrides(data.prices || {}, data.mrps || {}, false);
+        if (typeof setPriceJsonOverrides === 'function') {
+          setPriceJsonOverrides(data.prices || {}, data.mrps || {});
+        }
+        applyLivePriceAndMrpOverrides();
       }
     }
-  } catch(e) {
-    // Offline or file system mode fallback
+  } catch(error) {
+    console.warn('Store prices.json could not be loaded:', error);
   }
 }
 
@@ -1159,14 +1270,7 @@ const JK_CATALOG_SYNC_VERSION = '2026-12-04-v2';
 })();
 
 function applyCustomPricesToStorefront() {
-  try {
-    const rawPrices = localStorage.getItem('jk_custom_prices');
-    const rawMrps = localStorage.getItem('jk_custom_mrps');
-    const priceMap = rawPrices ? JSON.parse(rawPrices) : {};
-    const mrpMap = rawMrps ? JSON.parse(rawMrps) : {};
-    applyLivePriceAndMrpOverrides(priceMap, mrpMap);
-  } catch(e) {}
-  // Also fetch any zero-code price modifications from prices.json
+  applyLivePriceAndMrpOverrides();
   syncPricesFromJsonFile();
 }
 
@@ -1701,16 +1805,13 @@ function getCart() {
     if (!Array.isArray(parsed)) return [];
     return parsed.map(item => {
       if (!item || typeof item !== 'object') return item;
-      const key = item.id || item.productId || item.name || item.title;
-      const lockedPrice = (typeof getFrozenProductPrice === 'function')
-        ? getFrozenProductPrice(key, item.price)
-        : Number(item.price) || 0;
-      const lockedMrp = (typeof getFrozenProductMrp === 'function')
-        ? getFrozenProductMrp(key, item.comboRegularPrice || item.mrp || lockedPrice)
-        : Number(item.comboRegularPrice || item.mrp || lockedPrice) || lockedPrice;
+      const effective = typeof getEffectiveStoreProduct === 'function'
+        ? getEffectiveStoreProduct(item)
+        : item;
+      const lockedMrp = Number(effective.mrp || item.comboRegularPrice || item.mrp || effective.price) || 0;
       return {
         ...item,
-        price: lockedPrice,
+        price: Number(effective.price) || 0,
         mrp: lockedMrp,
         comboRegularPrice: lockedMrp
       };
@@ -2225,15 +2326,27 @@ function addToCart(name, price, type, category) {
     return;
   }
   const clickEvent = typeof event !== 'undefined' ? event : null;
-  const card = clickEvent && clickEvent.target ? clickEvent.target.closest('.product-card') : null;
+  const card = clickEvent && clickEvent.target ? clickEvent.target.closest('.product-card, .book-product-card') : null;
   const catalog = PRODUCT_CATALOG[name] || {};
+  const productId = (card && card.getAttribute('data-product-id')) || getStoreProductPriceLookupKey(name);
 
-  let finalPrice = getCustomPrice(name, price || catalog.price);
+  let finalPrice = getEffectiveStoreProduct({
+    ...catalog,
+    id: productId,
+    name,
+    price: price || catalog.price
+  }).price;
   if (!finalPrice && card) {
     const pEl = card.querySelector('.product-price');
     if (pEl) finalPrice = parseInt(pEl.innerText.replace(/[^0-9]/g, ''));
   }
-  finalPrice = getCustomPrice(name, finalPrice || 99);
+  const effectiveProduct = getEffectiveStoreProduct({
+    ...catalog,
+    id: productId,
+    name,
+    price: finalPrice || 99
+  });
+  finalPrice = effectiveProduct.price;
 
   let finalImg = catalog.image;
   if (!finalImg && card) {
@@ -2249,10 +2362,17 @@ function addToCart(name, price, type, category) {
 
   if (existingIdx > -1) {
     cart[existingIdx].qty = (parseInt(cart[existingIdx].qty) || 1) + 1;
+    cart[existingIdx].price = finalPrice;
+    cart[existingIdx].mrp = effectiveProduct.mrp;
+    cart[existingIdx].comboRegularPrice = effectiveProduct.mrp;
+    if (productId) cart[existingIdx].id = productId;
   } else {
     cart.push({
+      ...(productId ? { id: productId } : {}),
       name: name,
       price: finalPrice,
+      mrp: effectiveProduct.mrp,
+      comboRegularPrice: effectiveProduct.mrp,
       category: finalCat,
       image: finalImg,
       qty: 1
@@ -4970,7 +5090,7 @@ function openCheckout(name, price, type, category) {
     return;
   }
   isCartCheckoutSession = false;
-  const effectivePrice = getCustomPrice(name, price);
+  const effectivePrice = getEffectiveStoreProduct(name, { price }).price;
   if (Number(effectivePrice) < MIN_ORDER_AMOUNT) {
     alert(`Minimum order amount is ₹${MIN_ORDER_AMOUNT}. Please add more items to continue.`);
     return;
@@ -5170,16 +5290,13 @@ function getStoreRouteProducts() {
     const merged = { ...(frozen || {}), ...product };
     const images = merged.allImages || merged.images || merged.photos || [merged.image];
     const cleanImages = Array.isArray(images) ? images.filter(Boolean) : [merged.image].filter(Boolean);
-    const rawPrice = Number(merged.price) || 0;
-    const rawMrp = Number(merged.mrp) || rawPrice;
     const category = String(merged.category || '').trim().toLowerCase();
+    const effective = getEffectiveStoreProduct({ ...merged, name, title: name });
     return {
-      ...merged,
-      id: getStoreProductRouteId(merged),
+      ...effective,
+      id: getStoreProductRouteId({ ...merged, ...effective }),
       name,
       title: name,
-      price: getCustomPrice(name, rawPrice),
-      mrp: getCustomMrp(name, rawMrp),
       category,
       image: cleanImages[0] || 'images/logo-app.png',
       photos: cleanImages.length ? cleanImages : ['images/logo-app.png'],
@@ -5258,19 +5375,20 @@ function navigateToStoreProduct(productOrId) {
 }
 
 function createStoreProductRouteCard(product, className = 'product-discovery-card') {
+  const effective = getEffectiveStoreProduct(product);
   const link = document.createElement('a');
   link.className = className;
-  link.href = getStoreRouteUrl('product', getStoreProductRouteId(product));
-  link.setAttribute('aria-label', `View ${product.name}, ₹${product.price}`);
+  link.href = getStoreRouteUrl('product', getStoreProductRouteId(effective));
+  link.setAttribute('aria-label', `View ${effective.name}, ₹${effective.price}`);
   link.addEventListener('click', event => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    navigateToStoreProduct(product);
+    navigateToStoreProduct(effective);
   });
 
   const image = document.createElement('img');
-  image.src = product.image || 'images/logo-app.png';
-  image.alt = product.name;
+  image.src = effective.image || 'images/logo-app.png';
+  image.alt = effective.name;
   image.loading = 'lazy';
   image.decoding = 'async';
   image.onerror = () => {
@@ -5282,15 +5400,15 @@ function createStoreProductRouteCard(product, className = 'product-discovery-car
   copy.className = className === 'store-route-product-card' ? 'store-route-product-card-copy' : 'product-discovery-card-copy';
   const title = document.createElement('span');
   title.className = className === 'store-route-product-card' ? 'store-route-product-card-title' : 'product-discovery-card-title';
-  title.textContent = product.name;
+  title.textContent = effective.name;
 
   const price = document.createElement('span');
   price.className = className === 'store-route-product-card' ? 'store-route-product-price' : 'product-discovery-card-price';
-  price.textContent = `₹${product.price}`;
-  if (Number(product.mrp) > Number(product.price)) {
+  price.textContent = `₹${effective.price}`;
+  if (effective.discountPercent > 0) {
     const mrp = document.createElement('span');
     mrp.className = 'product-discovery-card-mrp';
-    mrp.textContent = `₹${product.mrp}`;
+    mrp.textContent = `₹${effective.mrp}`;
     price.appendChild(mrp);
   }
   copy.append(title, price);
@@ -5298,7 +5416,7 @@ function createStoreProductRouteCard(product, className = 'product-discovery-car
   if (className === 'store-route-product-card') {
     const meta = document.createElement('span');
     meta.className = 'store-route-product-meta';
-    meta.textContent = product.category ? product.category.replace(/-/g, ' ') : 'Study supplies';
+    meta.textContent = effective.category ? effective.category.replace(/-/g, ' ') : 'Study supplies';
     copy.appendChild(meta);
   }
   link.append(image, copy);
@@ -5560,8 +5678,8 @@ function setupCheckoutModal(name, price, category, paymentMode) {
   const modal = document.getElementById('checkoutModal');
   if (!modal) return;
 
-  if (!isCartCheckoutSession && typeof getFrozenProductPrice === 'function') {
-    price = getFrozenProductPrice(name, price);
+  if (!isCartCheckoutSession) {
+    price = getEffectiveStoreProduct(name, { price }).price;
   }
   currentCheckoutProduct = name;
   currentCheckoutPrice = price;
@@ -7817,10 +7935,22 @@ window.addEventListener('storage', function(e) {
     return;
   }
 
-  if (['jk_custom_prices', 'jk_custom_mrps', 'jk_uploaded_catalog', 'jk_custom_products'].includes(e.key)) {
-    if (e.key === 'jk_custom_prices' || e.key === 'jk_custom_mrps') applyCustomPricesToStorefront();
+  if (['jk_price_overrides', 'jk_custom_prices', 'jk_custom_mrps', 'jk_uploaded_catalog', 'jk_custom_products'].includes(e.key)) {
+    if (['jk_price_overrides', 'jk_custom_prices', 'jk_custom_mrps'].includes(e.key)) {
+      applyLivePriceAndMrpOverrides();
+      renderCartDrawer();
+      updateNavBadges();
+      if (document.getElementById('cartItemsList')) renderCartPage();
+    }
     if (e.key === 'jk_uploaded_catalog' || e.key === 'jk_custom_products') renderDynamicStoreProducts();
   }
+});
+
+window.addEventListener('jk:price-overrides-updated', function() {
+  applyLivePriceAndMrpOverrides();
+  renderCartDrawer();
+  updateNavBadges();
+  if (document.getElementById('cartItemsList')) renderCartPage();
 });
 
 
@@ -10346,16 +10476,6 @@ const COMPREHENSIVE_BOOK_PREVIEWS = {
 };
 
 function getBookPriceByName(name) {
-  try {
-    const overrides = JSON.parse(localStorage.getItem('jk_custom_prices') || '{}');
-    if (overrides && overrides[name]) return Number(overrides[name]);
-  } catch(e) {}
-  if (typeof PRODUCT_CATALOG !== 'undefined' && PRODUCT_CATALOG[name] && PRODUCT_CATALOG[name].price) {
-    return PRODUCT_CATALOG[name].price;
-  }
-  if (typeof BOOKS_DATA !== 'undefined' && BOOKS_DATA[name] && BOOKS_DATA[name].price) {
-    return BOOKS_DATA[name].price;
-  }
   const pricingMap = {
     "Atomic Habits": 249,
     "The Psychology of Money": 220,
@@ -10369,7 +10489,10 @@ function getBookPriceByName(name) {
     "Lucent's General Knowledge": 250,
     "Wren & Martin English Grammar": 290
   };
-  return pricingMap[name] || 249;
+  const catalogProduct = (typeof PRODUCT_CATALOG !== 'undefined' && PRODUCT_CATALOG[name]) ||
+    (typeof BOOKS_DATA !== 'undefined' && BOOKS_DATA[name]) || {};
+  const fallbackPrice = Number(catalogProduct.price) || pricingMap[name] || 249;
+  return getEffectiveStoreProduct(name, { ...catalogProduct, name, price: fallbackPrice }).price;
 }
 
 function openSamplePreviewModal(bookName) {
@@ -10597,7 +10720,7 @@ function renderSamplePreviewPage() {
 // 1-CLICK "ORDER ON WHATSAPP" DIRECT ENGINE
 // =========================================================================
 function orderViaWhatsApp(productName, price, category) {
-  const effectivePrice = getCustomPrice(productName, price);
+  const effectivePrice = getEffectiveStoreProduct(productName, { price }).price;
   if (Number(effectivePrice) < MIN_ORDER_AMOUNT) {
     alert(`Minimum order amount is ₹${MIN_ORDER_AMOUNT}. Please add more items to continue.`);
     return;
@@ -10645,12 +10768,11 @@ function openBookDetailsModal(bookNameOrId, options = {}) {
   const categoryPage = document.getElementById('storeCategoryPage');
   if (categoryPage) categoryPage.hidden = true;
 
-  const effectivePrice = getCustomPrice(rawBook.name, rawBook.price);
-  const effectiveMrp = getCustomMrp(rawBook.name, rawBook.mrp || Math.round(effectivePrice * 1.8));
+  const effectiveProduct = getEffectiveStoreProduct(rawBook);
+  const effectivePrice = effectiveProduct.price;
+  const effectiveMrp = effectiveProduct.mrp;
   const book = {
-    ...rawBook,
-    price: effectivePrice,
-    mrp: effectiveMrp,
+    ...effectiveProduct,
     allImages: rawBook.allImages || rawBook.images || rawBook.photos || [rawBook.image]
   };
   currentModalBook = book;
@@ -10731,9 +10853,7 @@ function openBookDetailsModal(bookNameOrId, options = {}) {
   if (editionEl) editionEl.textContent = book.edition || book.condition || 'Not specified in the listing. Contact us to confirm before ordering.';
   if (contentsEl) contentsEl.textContent = book.contents || book.includedItems || 'Not specified in the listing. Contact us to confirm before ordering.';
   
-  const discount = effectiveMrp > 0 && effectiveMrp > effectivePrice
-    ? Math.round(((effectiveMrp - effectivePrice) / effectiveMrp) * 100)
-    : 0;
+  const discount = book.discountPercent;
   const discountEl = document.getElementById('modalBookDiscount');
   if (discountEl) discountEl.innerText = discount ? `Save ${discount}%` : '';
 
@@ -10838,7 +10958,9 @@ function orderDirectlyViaWhatsApp() {
   }
 
   const deliveryInfo = getCheckoutDeliveryInfo();
-  const itemPrice = Number(currentCheckoutPrice) || 0;
+  const itemPrice = isCartCheckoutSession
+    ? Number(currentCheckoutPrice) || 0
+    : getEffectiveStoreProduct(currentCheckoutProduct, { price: currentCheckoutPrice }).price;
   const autoDiscount = itemPrice >= JK_MEGA_OFFER_THRESHOLD ? JK_MEGA_OFFER_DISCOUNT : 0;
   const repeatDiscount = Number(activeRepeatDiscountAmount) || 0;
   const discount = autoDiscount + repeatDiscount;
@@ -12264,30 +12386,36 @@ function initRealtimeCatalogSync() {
 
       // 2. Listen for live price & MRP overrides from Seller Panel
       db.collection('price_overrides').onSnapshot(snapshot => {
-        if (!snapshot || snapshot.empty) return;
+        if (!snapshot) return;
         const priceMap = {};
         const mrpMap = {};
         snapshot.forEach(doc => {
           const item = doc.data();
           if (item && item.name) {
-            const normName = normalizeCatalogIdentity(item.name);
+            const product = typeof getFrozenProduct === 'function'
+              ? getFrozenProduct(item.productId || item.name)
+              : null;
             const updatedAt = Number(item.updatedAt || 0);
             // Never let historical stale price_overrides overwrite baked canonical product prices
-            if (CANONICAL_PRODUCT_NAMES.has(normName) && updatedAt <= 1796320000000) {
+            if (product && updatedAt <= 1796320000000) {
               return;
             }
+            const productId = item.productId || (product && product.id) || item.name;
             if (item.price !== undefined && item.price !== null) {
+              priceMap[productId] = Number(item.price);
               priceMap[item.name] = Number(item.price);
             }
             if (item.mrp !== undefined && item.mrp !== null) {
+              mrpMap[productId] = Number(item.mrp);
               mrpMap[item.name] = Number(item.mrp);
             }
           }
         });
-        if (Object.keys(priceMap).length > 0) {
-          window._jkFirestorePricesLoaded = true;
-          applyLivePriceAndMrpOverrides(priceMap, mrpMap, true);
+        window._jkFirestorePricesLoaded = true;
+        if (typeof setLivePriceOverrides === 'function') {
+          setLivePriceOverrides(priceMap, mrpMap);
         }
+        applyLivePriceAndMrpOverrides();
       }, err => {
         console.warn("Firestore real-time price overrides notice:", err);
       });

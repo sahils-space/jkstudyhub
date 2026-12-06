@@ -89,7 +89,13 @@
       try {
         var p = JSON.parse(localStorage.getItem('jk_custom_prices') || '{}');
         var m = JSON.parse(localStorage.getItem('jk_custom_mrps') || '{}');
-        if (Object.keys(p).length === 0 && Object.keys(m).length === 0) return;
+        var idOverrides = JSON.parse(localStorage.getItem('jk_price_overrides') || '{}');
+        var liveOverrides = JSON.parse(localStorage.getItem('jk_live_price_overrides') || '{}');
+        var livePrices = liveOverrides.prices || {};
+        var liveMrps = liveOverrides.mrps || {};
+        if (Object.keys(p).length === 0 && Object.keys(m).length === 0 &&
+            Object.keys(idOverrides).length === 0 && Object.keys(livePrices).length === 0 &&
+            Object.keys(liveMrps).length === 0) return;
 
         function patchCard(card) {
           var titleEl = card.querySelector('.product-title');
@@ -97,35 +103,41 @@
           var cleanTitle = titleEl.textContent.trim().toLowerCase();
           var matchP = Object.keys(p).find(function(k) { return k.trim().toLowerCase() === cleanTitle; });
           var matchM = Object.keys(m).find(function(k) { return k.trim().toLowerCase() === cleanTitle; });
+          var productId = card.getAttribute('data-product-id') || '';
+          var idOverride = idOverrides[productId] || {};
+          var priceValue = Number(idOverride.price) || (matchP ? Number(p[matchP]) : 0) ||
+            Number(livePrices[productId] || livePrices[titleEl.textContent.trim()]) || 0;
+          var mrpValue = Number(idOverride.mrp) || (matchM ? Number(m[matchM]) : 0) ||
+            Number(liveMrps[productId] || liveMrps[titleEl.textContent.trim()]) || 0;
 
-          if (matchP && p[matchP]) {
+          if (priceValue > 0) {
             var priceEl = card.querySelector('.product-price');
-            if (priceEl) priceEl.textContent = '₹' + p[matchP];
+            if (priceEl) priceEl.textContent = '₹' + priceValue;
 
             var buyBtn = card.querySelector('.buy-btn');
             if (buyBtn) {
               var oc = buyBtn.getAttribute('onclick') || '';
-              buyBtn.setAttribute('onclick', oc.replace(/,\s*\d+\s*,/, ', ' + p[matchP] + ', '));
+              buyBtn.setAttribute('onclick', oc.replace(/,\s*\d+\s*,/, ', ' + priceValue + ', '));
             }
             var cartBtn = card.querySelector('.btn-icon[title="Add to Cart"]');
             if (cartBtn) {
               var oc2 = cartBtn.getAttribute('onclick') || '';
-              cartBtn.setAttribute('onclick', oc2.replace(/,\s*\d+\s*,/, ', ' + p[matchP] + ', '));
+              cartBtn.setAttribute('onclick', oc2.replace(/,\s*\d+\s*,/, ', ' + priceValue + ', '));
             }
             var waBtn = card.querySelector('.btn-whatsapp-direct');
             if (waBtn) {
               var oc3 = waBtn.getAttribute('onclick') || '';
-              waBtn.setAttribute('onclick', oc3.replace(/,\s*\d+\s*\)/, ', ' + p[matchP] + ')'));
+              waBtn.setAttribute('onclick', oc3.replace(/,\s*\d+\s*\)/, ', ' + priceValue + ')'));
             }
           }
-          if (matchM && m[matchM]) {
+          if (mrpValue > 0) {
             var mrpEl = card.querySelector('span[style*="line-through"]');
-            if (mrpEl) mrpEl.textContent = '₹' + m[matchM];
+            if (mrpEl) mrpEl.textContent = '₹' + mrpValue;
           }
-          if (matchP && matchM && m[matchM] > p[matchP]) {
+          if (priceValue > 0 && mrpValue > priceValue) {
             var discSpan = card.querySelector('span[style*="10b981"]');
             if (discSpan) {
-              var disc = Math.round(((m[matchM] - p[matchP]) / m[matchM]) * 100);
+              var disc = Math.round(((mrpValue - priceValue) / mrpValue) * 100);
               discSpan.textContent = 'Save ' + disc + '% Today';
             }
           }
@@ -7628,8 +7640,8 @@
 
   <script defer src="analytics.js?v=202612051228"></script>
   <script defer src="ads-media.js?v=202612051228"></script>
-  <script src="products-data.js?v=202612051228"></script>
-  <script src="store.js?v=202612051350"></script>
+  <script src="products-data.js?v=202612061608"></script>
+  <script src="store.js?v=202612061608"></script>
 
   <!-- Legal Footer for Payment Gateway -->
   <footer style="background: #0f172a; padding: 20px 0; text-align: center; font-size: 13px; color: #94a3b8; margin-top: 40px;">

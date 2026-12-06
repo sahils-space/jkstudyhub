@@ -2179,8 +2179,196 @@
     return byNormName[normKey] || null;
   }
 
+  var PRICE_OVERRIDE_STORAGE_KEY = "jk_price_overrides";
+
+  function readStoredObject(key) {
+    try {
+      if (!globalScope.localStorage) return {};
+      var raw = globalScope.localStorage.getItem(key);
+      if (!raw) return {};
+      var parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch (error) {
+      if (globalScope.console && typeof globalScope.console.warn === "function") {
+        globalScope.console.warn("[Catalog] Could not read stored price data:", key, error);
+      }
+      return {};
+    }
+  }
+
+  function readCachedLivePriceOverrides() {
+    var cached = readStoredObject("jk_live_price_overrides");
+    globalScope.JK_LIVE_PRICE_OVERRIDES = {
+      prices: cached.prices && typeof cached.prices === "object" ? cached.prices : {},
+      mrps: cached.mrps && typeof cached.mrps === "object" ? cached.mrps : {}
+    };
+  }
+
+  readCachedLivePriceOverrides();
+
+  function validPrice(value) {
+    var number = Number(value);
+    return Number.isFinite(number) && number > 0 ? number : null;
+  }
+
+  function getMappedPrice(map, keys, field, allowScalar) {
+    if (!map || typeof map !== "object") return null;
+    for (var i = 0; i < keys.length; i++) {
+      var key = keys[i];
+      if (!key || !Object.prototype.hasOwnProperty.call(map, key)) continue;
+      var entry = map[key];
+      var value = entry && typeof entry === "object" ? entry[field] : (allowScalar ? entry : null);
+      var valid = validPrice(value);
+      if (valid !== null) return valid;
+    }
+    return null;
+  }
+
+  function getProductPriceOverride(idOrName, field) {
+    var input = String(idOrName || "").trim();
+    var product = getFrozenProduct(input);
+    var productId = String((product && product.id) || input);
+    var keys = [productId, input, product && product.name, product && product.title].filter(Boolean);
+
+    var localOverrides = readStoredObject(PRICE_OVERRIDE_STORAGE_KEY);
+    var localValue = getMappedPrice(localOverrides, [productId], field, false);
+    if (localValue !== null) return localValue;
+
+    var legacyMap = readStoredObject(field === "price" ? "jk_custom_prices" : "jk_custom_mrps");
+    var legacyValue = getMappedPrice(legacyMap, keys, field, true);
+    if (legacyValue !== null) return legacyValue;
+
+    var liveOverrides = globalScope.JK_LIVE_PRICE_OVERRIDES || {};
+    var liveValue = getMappedPrice(liveOverrides[field === "price" ? "prices" : "mrps"], keys, field, true);
+    if (liveValue !== null) return liveValue;
+
+    var jsonOverrides = globalScope.JK_PRICE_JSON_OVERRIDES || {};
+    var jsonValue = getMappedPrice(jsonOverrides[field === "price" ? "prices" : "mrps"], keys, field, true);
+    return jsonValue;
+  }
+
+  function migrateLegacyPriceOverrides() {
+    var legacyPrices = readStoredObject("jk_custom_prices");
+    var legacyMrps = readStoredObject("jk_custom_mrps");
+    var localOverrides = readStoredObject(PRICE_OVERRIDE_STORAGE_KEY);
+    var changed = false;
+
+    Object.keys(legacyPrices).concat(Object.keys(legacyMrps)).forEach(function (name) {
+      var product = getFrozenProduct(name);
+      if (!product || !product.id) return;
+      var entry = localOverrides[product.id] && typeof localOverrides[product.id] === "object"
+        ? Object.assign({}, localOverrides[product.id])
+        : {};
+      var price = validPrice(legacyPrices[name]);
+      var mrp = validPrice(legacyMrps[name]);
+      if (price !== null && validPrice(entry.price) === null) entry.price = price;
+      if (mrp !== null && validPrice(entry.mrp) === null) entry.mrp = mrp;
+      if (entry.price !== undefined || entry.mrp !== undefined) {
+        localOverrides[product.id] = entry;
+        changed = true;
+      }
+    });
+
+    if (changed && globalScope.localStorage) {
+      try {
+        globalScope.localStorage.setItem(PRICE_OVERRIDE_STORAGE_KEY, JSON.stringify(localOverrides));
+      } catch (error) {
+        if (globalScope.console && typeof globalScope.console.error === "function") {
+          globalScope.console.error("[Catalog] Could not migrate saved price overrides:", error);
+        }
+      }
+    }
+  }
+
+  function setFrozenProductPriceOverride(productId, values) {
+    var key = String(productId || "").trim();
+    if (!key || !values || typeof values !== "object") {
+      throw new Error("A product ID and price override object are required.");
+    }
+    if (!globalScope.localStorage) throw new Error("Local storage is unavailable.");
+
+    var overrides = readStoredObject(PRICE_OVERRIDE_STORAGE_KEY);
+    var current = overrides[key] && typeof overrides[key] === "object" ? Object.assign({}, overrides[key]) : {};
+    ["price", "mrp"].forEach(function (field) {
+      if (!Object.prototype.hasOwnProperty.call(values, field)) return;
+      if (values[field] === null) {
+        delete current[field];
+        return;
+      }
+      var valid = validPrice(values[field]);
+      if (valid === null) throw new Error("Price and MRP overrides must be positive numbers.");
+      current[field] = valid;
+    });
+
+    if (!current.price && !current.mrp) {
+      delete overrides[key];
+    } else {
+      current.updatedAt = Date.now();
+      overrides[key] = current;
+    }
+
+    globalScope.localStorage.setItem(PRICE_OVERRIDE_STORAGE_KEY, JSON.stringify(overrides));
+    if (typeof globalScope.CustomEvent === "function") {
+      globalScope.dispatchEvent(new globalScope.CustomEvent("jk:price-overrides-updated"));
+    }
+    return overrides;
+  }
+
+  function clearFrozenProductPriceOverride(productId) {
+    var key = String(productId || "").trim();
+    if (!key || !globalScope.localStorage) return;
+    var overrides = readStoredObject(PRICE_OVERRIDE_STORAGE_KEY);
+    if (!Object.prototype.hasOwnProperty.call(overrides, key)) return;
+    delete overrides[key];
+    globalScope.localStorage.setItem(PRICE_OVERRIDE_STORAGE_KEY, JSON.stringify(overrides));
+    if (typeof globalScope.CustomEvent === "function") {
+      globalScope.dispatchEvent(new globalScope.CustomEvent("jk:price-overrides-updated"));
+    }
+  }
+
+  function setPriceJsonOverrides(prices, mrps) {
+    globalScope.JK_PRICE_JSON_OVERRIDES = {
+      prices: prices && typeof prices === "object" ? prices : {},
+      mrps: mrps && typeof mrps === "object" ? mrps : {}
+    };
+  }
+
+  function setLivePriceOverrides(prices, mrps) {
+    var liveOverrides = {
+      prices: prices && typeof prices === "object" ? Object.assign({}, prices) : {},
+      mrps: mrps && typeof mrps === "object" ? Object.assign({}, mrps) : {}
+    };
+    [liveOverrides.prices, liveOverrides.mrps].forEach(function (map) {
+      Object.keys(map).forEach(function (key) {
+        var product = getFrozenProduct(key);
+        if (product && product.name && map[product.name] === undefined) {
+          map[product.name] = map[key];
+        }
+      });
+    });
+    globalScope.JK_LIVE_PRICE_OVERRIDES = liveOverrides;
+    if (!globalScope.localStorage) return;
+    try {
+      if (Object.keys(liveOverrides.prices).length || Object.keys(liveOverrides.mrps).length) {
+        globalScope.localStorage.setItem("jk_live_price_overrides", JSON.stringify(liveOverrides));
+      } else {
+        globalScope.localStorage.removeItem("jk_live_price_overrides");
+      }
+    } catch (error) {
+      if (globalScope.console && typeof globalScope.console.warn === "function") {
+        globalScope.console.warn("[Catalog] Could not cache live price overrides:", error);
+      }
+    }
+  }
+
+  function getFrozenProductPriceOverrides() {
+    return readStoredObject(PRICE_OVERRIDE_STORAGE_KEY);
+  }
+
   function getFrozenProductPrice(idOrName, fallbackPrice) {
     var prod = getFrozenProduct(idOrName);
+    var override = getProductPriceOverride(idOrName, "price");
+    if (override !== null) return override;
     if (prod && typeof prod.price === "number" && !isNaN(prod.price)) {
       return prod.price;
     }
@@ -2190,12 +2378,55 @@
 
   function getFrozenProductMrp(idOrName, fallbackMrp) {
     var prod = getFrozenProduct(idOrName);
+    var override = getProductPriceOverride(idOrName, "mrp");
+    if (override !== null) return override;
     if (prod && typeof prod.mrp === "number" && !isNaN(prod.mrp)) {
       return prod.mrp;
     }
     var fb = Number(fallbackMrp);
     return isNaN(fb) ? 0 : fb;
   }
+
+  function getEffectiveProduct(idOrName, fallbackProduct) {
+    var supplied = idOrName && typeof idOrName === "object" ? idOrName : (fallbackProduct || {});
+    var suppliedName = String(supplied.name || supplied.title || (typeof idOrName === "string" ? idOrName : "")).trim();
+    var suppliedId = String(supplied.id || supplied.productId || (typeof idOrName === "string" ? idOrName : "")).trim();
+    var frozen = getFrozenProduct(suppliedId || suppliedName);
+    if (!frozen && suppliedName) frozen = getFrozenProduct(suppliedName);
+
+    var product = Object.assign({}, frozen || {}, supplied);
+    var lookupKey = String((frozen && frozen.id) || suppliedId || suppliedName);
+    var fallbackPrice = Number(product.price) || 0;
+    var priceOverride = getProductPriceOverride(lookupKey, "price");
+    if (priceOverride === null && suppliedName && suppliedName !== lookupKey) {
+      priceOverride = getProductPriceOverride(suppliedName, "price");
+    }
+    var mrpOverride = getProductPriceOverride(lookupKey, "mrp");
+    if (mrpOverride === null && suppliedName && suppliedName !== lookupKey) {
+      mrpOverride = getProductPriceOverride(suppliedName, "mrp");
+    }
+    var price = priceOverride !== null
+      ? priceOverride
+      : (frozen && typeof frozen.price === "number" ? frozen.price : fallbackPrice);
+    var fallbackMrp = Number(product.mrp) || price;
+    var mrp = mrpOverride !== null
+      ? mrpOverride
+      : (frozen && typeof frozen.mrp === "number" ? frozen.mrp : fallbackMrp);
+    var discountPercent = mrp > price && price > 0
+      ? Math.round(((mrp - price) / mrp) * 100)
+      : 0;
+
+    return Object.assign({}, product, {
+      id: String((frozen && frozen.id) || supplied.id || supplied.productId || ""),
+      name: suppliedName || product.name || product.title || "",
+      title: suppliedName || product.title || product.name || "",
+      price: price,
+      mrp: mrp,
+      discountPercent: discountPercent
+    });
+  }
+
+  migrateLegacyPriceOverrides();
 
   Object.defineProperty(globalScope, "JK_FROZEN_CATALOG", {
     value: frozenList,
@@ -2210,4 +2441,10 @@
   globalScope.getFrozenProduct = getFrozenProduct;
   globalScope.getFrozenProductPrice = getFrozenProductPrice;
   globalScope.getFrozenProductMrp = getFrozenProductMrp;
+  globalScope.getEffectiveProduct = getEffectiveProduct;
+  globalScope.getFrozenProductPriceOverrides = getFrozenProductPriceOverrides;
+  globalScope.setFrozenProductPriceOverride = setFrozenProductPriceOverride;
+  globalScope.clearFrozenProductPriceOverride = clearFrozenProductPriceOverride;
+  globalScope.setPriceJsonOverrides = setPriceJsonOverrides;
+  globalScope.setLivePriceOverrides = setLivePriceOverrides;
 })(typeof window !== "undefined" ? window : globalThis);
