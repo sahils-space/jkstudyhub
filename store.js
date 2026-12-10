@@ -5982,7 +5982,7 @@ function isComboKitProduct(itemOrTitle) {
   if (matched && matched.isCombo === true) return true;
   const cat = String((matched && matched.category) || (itemOrTitle && itemOrTitle.category) || '').trim().toLowerCase();
   if (cat === 'books' || cat === 'novels') return false;
-  return /\b(combo|master\s*kit|survival\s*kit|session\s*starter|book\s*set|bundle)\b/i.test(title);
+  return /\b(master\s*kit|survival\s*kit|session\s*starter|combo\s*kit|kit)\b/i.test(title);
 }
 
 function checkoutHasComboKit() {
@@ -6045,7 +6045,7 @@ async function applyEarlyBird100Coupon(msgEl) {
     if (msgEl) {
       msgEl.style.display = 'block';
       msgEl.style.color = '#dc2626';
-      msgEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> <strong>EARLYBIRD100</strong> is valid only on Combo Kits &amp; Packs.';
+      msgEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> <strong>EARLYBIRD100</strong> is valid only on Kits &amp; Session Starter Kits.';
     }
     return false;
   }

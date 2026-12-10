@@ -145,7 +145,6 @@
   },
   {
     "id": "PRD-1792077729941",
-    "isCombo": true,
     "name": "NIXON DOMS PEN BUNDLE",
     "title": "NIXON DOMS PEN BUNDLE",
     "category": "stationery",
@@ -251,7 +250,6 @@
   },
   {
     "id": "PRD-1795444930762",
-    "isCombo": true,
     "name": "CLASS 10TH BOOK SET",
     "title": "CLASS 10TH BOOK SET",
     "category": "school-books",
@@ -273,7 +271,6 @@
   },
   {
     "id": "PRD-1795446625545",
-    "isCombo": true,
     "name": "CLASS 11TH-MED BOOK SET",
     "title": "CLASS 11TH-MED BOOK SET",
     "category": "school-books",
@@ -295,7 +292,6 @@
   },
   {
     "id": "PRD-1795447526751",
-    "isCombo": true,
     "name": "CLASS 12TH-MED BOOK SET",
     "title": "CLASS 12TH-MED BOOK SET",
     "category": "school-books",
@@ -317,7 +313,6 @@
   },
   {
     "id": "PRD-1795449320075",
-    "isCombo": true,
     "name": "CLASS 11TH NON-MED BOOK SET",
     "title": "CLASS 11TH NON-MED BOOK SET",
     "category": "school-books",
@@ -339,7 +334,6 @@
   },
   {
     "id": "PRD-1795449535662",
-    "isCombo": true,
     "name": "CLASS 12TH NON-MED BOOK SET",
     "title": "CLASS 12TH NON-MED BOOK SET",
     "category": "school-books",
@@ -361,7 +355,6 @@
   },
   {
     "id": "PRD-1795450473067",
-    "isCombo": true,
     "name": "CLASS 9TH BOOK SET",
     "title": "CLASS 9TH BOOK SET",
     "category": "school-books",
@@ -383,7 +376,6 @@
   },
   {
     "id": "PRD-1795450742606",
-    "isCombo": true,
     "name": "CLASS 11TH-HUMANITIES BOOK SET",
     "title": "CLASS 11TH-HUMANITIES BOOK SET",
     "category": "school-books",
@@ -405,7 +397,6 @@
   },
   {
     "id": "PRD-1795450948664",
-    "isCombo": true,
     "name": "CLASS 12TH-HUMANITIES BOOK SET",
     "title": "CLASS 12TH-HUMANITIES BOOK SET",
     "category": "school-books",
@@ -862,7 +853,6 @@
   },
   {
     "id": "PRD-1795594881775",
-    "isCombo": true,
     "name": "CLASS 11TH HUMANITIES SPIRAL COPIES BUNDLE",
     "title": "CLASS 11TH HUMANITIES SPIRAL COPIES BUNDLE",
     "category": "school-copies",
@@ -2132,7 +2122,6 @@
   },
   {
     "id": "JK-PRD-097",
-    "isCombo": true,
     "name": "Board Exam Stationery Combo",
     "title": "Board Exam Stationery Combo",
     "category": "stationery",
