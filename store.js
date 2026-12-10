@@ -5925,6 +5925,7 @@ function closeCheckout() {
 // --- REPEAT STUDENT ₹20 DISCOUNT (ONE-TIME ORDER ID VALIDATION) ---
 function resetRepeatDiscountState() {
   activeRepeatDiscountAmount = 0;
+  activeRedeemedCouponCode = null;
   activeRedeemedPrevOrderId = null;
   const check = document.getElementById('haveOrderedBeforeCheck');
   if (check) check.checked = false;
@@ -5936,6 +5937,14 @@ function resetRepeatDiscountState() {
   if (prevOrderInput) { prevOrderInput.value = ''; prevOrderInput.disabled = false; }
   const couponInput = document.getElementById('repeatCouponCode');
   if (couponInput) { couponInput.value = ''; couponInput.disabled = false; }
+  const ckCouponInput = document.getElementById('checkoutCouponCode');
+  if (ckCouponInput) { ckCouponInput.value = ''; ckCouponInput.disabled = false; }
+  const ckApplyBtn = document.getElementById('btnApplyCheckoutCoupon');
+  if (ckApplyBtn) { ckApplyBtn.style.display = 'inline-block'; ckApplyBtn.disabled = false; }
+  const ckRemoveBtn = document.getElementById('btnRemoveCheckoutCoupon');
+  if (ckRemoveBtn) ckRemoveBtn.style.display = 'none';
+  const ckMsg = document.getElementById('checkoutCouponMessage');
+  if (ckMsg) { ckMsg.style.display = 'none'; ckMsg.innerHTML = ''; }
   const applyBtn = document.getElementById('btnApplyRepeatCoupon');
   if (applyBtn) { 
     applyBtn.disabled = false; 
@@ -5944,6 +5953,212 @@ function resetRepeatDiscountState() {
   const discountRow = document.getElementById('invoiceRepeatDiscountRow');
   if (discountRow) discountRow.style.display = 'none';
   updateCheckoutInvoiceTotals();
+}
+
+const EARLYBIRD100_MAX_USES = 10;
+const EARLYBIRD100_DISCOUNT = 100;
+
+function normalizePromoCouponCode(raw) {
+  const clean = String(raw || '').trim().toUpperCase();
+  if (clean === 'EARLYBRID100') return 'EARLYBIRD100';
+  return clean;
+}
+
+function isComboKitProduct(itemOrTitle) {
+  const title = typeof itemOrTitle === 'string'
+    ? itemOrTitle
+    : (itemOrTitle && (itemOrTitle.name || itemOrTitle.title)) || '';
+  const normTitle = normalizeCatalogIdentity(title);
+  const catalogList = [
+    ...(typeof window !== 'undefined' && Array.isArray(window.JK_FROZEN_CATALOG) ? window.JK_FROZEN_CATALOG : []),
+    ...(Array.isArray(CUSTOM_PRODUCTS) ? CUSTOM_PRODUCTS : [])
+  ];
+  const matched = catalogList.find(p =>
+    p && (
+      (itemOrTitle && typeof itemOrTitle === 'object' && itemOrTitle.id && String(p.id) === String(itemOrTitle.id)) ||
+      (normTitle && normalizeCatalogIdentity(p.name || p.title) === normTitle)
+    )
+  );
+  if (matched && matched.isCombo === true) return true;
+  const cat = String((matched && matched.category) || (itemOrTitle && itemOrTitle.category) || '').trim().toLowerCase();
+  if (cat === 'books' || cat === 'novels') return false;
+  return /\b(combo|master\s*kit|survival\s*kit|session\s*starter|book\s*set|bundle)\b/i.test(title);
+}
+
+function checkoutHasComboKit() {
+  if (isCartCheckoutSession) {
+    return getCart().some(item => isComboKitProduct(item));
+  }
+  return isComboKitProduct(currentCheckoutProduct);
+}
+
+function normalizePhone10(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  return digits.length >= 10 ? digits.slice(-10) : digits;
+}
+
+async function getEarlyBirdUsageState() {
+  const localCount = Number(localStorage.getItem('jk_coupon_EARLYBIRD100_count') || 0);
+  let localPhones = [];
+  try {
+    const parsed = JSON.parse(localStorage.getItem('jk_coupon_EARLYBIRD100_phones') || '[]');
+    if (Array.isArray(parsed)) localPhones = parsed.map(normalizePhone10).filter(Boolean);
+  } catch (e) {}
+
+  let remoteCount = 0;
+  let remotePhones = [];
+  try {
+    if (typeof firebase !== 'undefined' && firebase.firestore && firebase.apps && firebase.apps.length) {
+      const snap = await Promise.race([
+        firebase.firestore().collection('coupons').doc('EARLYBIRD100').get(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500))
+      ]);
+      if (snap && snap.exists) {
+        const data = snap.data() || {};
+        remoteCount = Number(data.usedCount) || 0;
+        if (Array.isArray(data.redeemedPhones)) {
+          remotePhones = data.redeemedPhones.map(normalizePhone10).filter(Boolean);
+        }
+      }
+    }
+  } catch (e) {}
+
+  return {
+    usedCount: Math.max(localCount, remoteCount),
+    redeemedPhones: Array.from(new Set([...localPhones, ...remotePhones]))
+  };
+}
+
+async function applyEarlyBird100Coupon(msgEl) {
+  const ckInput = document.getElementById('checkoutCouponCode');
+  const ckApplyBtn = document.getElementById('btnApplyCheckoutCoupon');
+  const ckRemoveBtn = document.getElementById('btnRemoveCheckoutCoupon');
+  const repeatInput = document.getElementById('repeatCouponCode');
+  const repeatOrderInput = document.getElementById('repeatPrevOrderId');
+  const repeatApplyBtn = document.getElementById('btnApplyRepeatCoupon');
+
+  if (!checkoutHasComboKit()) {
+    activeRepeatDiscountAmount = 0;
+    activeRedeemedCouponCode = null;
+    activeRedeemedPrevOrderId = null;
+    updateCheckoutInvoiceTotals();
+    if (msgEl) {
+      msgEl.style.display = 'block';
+      msgEl.style.color = '#dc2626';
+      msgEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> <strong>EARLYBIRD100</strong> is valid only on Combo Kits &amp; Packs.';
+    }
+    return false;
+  }
+
+  const usage = await getEarlyBirdUsageState();
+  if (usage.usedCount >= EARLYBIRD100_MAX_USES) {
+    activeRepeatDiscountAmount = 0;
+    activeRedeemedCouponCode = null;
+    activeRedeemedPrevOrderId = null;
+    updateCheckoutInvoiceTotals();
+    if (msgEl) {
+      msgEl.style.display = 'block';
+      msgEl.style.color = '#dc2626';
+      msgEl.innerHTML = '<i class="fa-solid fa-ban"></i> Offer ended — <strong>EARLYBIRD100</strong> was limited to the first 10 students.';
+    }
+    return false;
+  }
+
+  const phoneVal = normalizePhone10(document.getElementById('orderPhone')?.value || '');
+  if (phoneVal && usage.redeemedPhones.includes(phoneVal)) {
+    activeRepeatDiscountAmount = 0;
+    activeRedeemedCouponCode = null;
+    activeRedeemedPrevOrderId = null;
+    updateCheckoutInvoiceTotals();
+    if (msgEl) {
+      msgEl.style.display = 'block';
+      msgEl.style.color = '#dc2626';
+      msgEl.innerHTML = '<i class="fa-solid fa-ban"></i> <strong>EARLYBIRD100</strong> has already been redeemed for this phone number.';
+    }
+    return false;
+  }
+
+  const currentVal = Number(currentCheckoutPrice) || 0;
+  if (currentVal < MIN_ORDER_AMOUNT) {
+    activeRepeatDiscountAmount = 0;
+    activeRedeemedCouponCode = null;
+    activeRedeemedPrevOrderId = null;
+    updateCheckoutInvoiceTotals();
+    if (msgEl) {
+      msgEl.style.display = 'block';
+      msgEl.style.color = '#dc2626';
+      msgEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Minimum order amount is ₹${MIN_ORDER_AMOUNT}.`;
+    }
+    return false;
+  }
+
+  activeRepeatDiscountAmount = Math.min(EARLYBIRD100_DISCOUNT, currentVal);
+  activeRedeemedCouponCode = 'EARLYBIRD100';
+  activeRedeemedPrevOrderId = `EARLYBIRD-${usage.usedCount + 1}`;
+
+  if (ckInput) { ckInput.value = 'EARLYBIRD100'; ckInput.disabled = true; }
+  if (ckApplyBtn) ckApplyBtn.style.display = 'none';
+  if (ckRemoveBtn) ckRemoveBtn.style.display = 'inline-block';
+  if (repeatInput) repeatInput.disabled = true;
+  if (repeatOrderInput) repeatOrderInput.disabled = true;
+  if (repeatApplyBtn) {
+    repeatApplyBtn.disabled = true;
+    repeatApplyBtn.innerHTML = '<i class="fa-solid fa-check"></i> ₹100 Applied';
+  }
+
+  if (msgEl) {
+    msgEl.style.display = 'block';
+    msgEl.style.color = '#16a34a';
+    msgEl.innerHTML = `🎉 <strong>EARLYBIRD100 Applied!</strong> Flat ₹${activeRepeatDiscountAmount} OFF Combo Kit (${EARLYBIRD100_MAX_USES - usage.usedCount} of ${EARLYBIRD100_MAX_USES} spots left).`;
+  }
+
+  updateCheckoutInvoiceTotals();
+  return true;
+}
+
+async function applyCheckoutCoupon() {
+  const input = document.getElementById('checkoutCouponCode');
+  const msgEl = document.getElementById('checkoutCouponMessage');
+  if (!input || !msgEl) return;
+
+  const code = normalizePromoCouponCode(input.value);
+  if (!code) {
+    activeRepeatDiscountAmount = 0;
+    activeRedeemedCouponCode = null;
+    activeRedeemedPrevOrderId = null;
+    updateCheckoutInvoiceTotals();
+    msgEl.style.display = 'block';
+    msgEl.style.color = '#dc2626';
+    msgEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Please enter a coupon code.';
+    input.focus();
+    return;
+  }
+
+  if (code === 'EARLYBIRD100') {
+    await applyEarlyBird100Coupon(msgEl);
+    return;
+  }
+
+  const repeatInput = document.getElementById('repeatCouponCode');
+  if (repeatInput) {
+    repeatInput.value = code;
+    await verifyAndApplyRepeatDiscount();
+    const repeatMsg = document.getElementById('repeatCouponMessage');
+    if (activeRepeatDiscountAmount > 0) {
+      input.disabled = true;
+      const ckApplyBtn = document.getElementById('btnApplyCheckoutCoupon');
+      const ckRemoveBtn = document.getElementById('btnRemoveCheckoutCoupon');
+      if (ckApplyBtn) ckApplyBtn.style.display = 'none';
+      if (ckRemoveBtn) ckRemoveBtn.style.display = 'inline-block';
+      msgEl.style.display = 'block';
+      msgEl.style.color = '#16a34a';
+      msgEl.innerHTML = repeatMsg ? repeatMsg.innerHTML : `🎉 Coupon <strong>${code}</strong> applied!`;
+    } else if (repeatMsg && repeatMsg.innerHTML) {
+      msgEl.style.display = 'block';
+      msgEl.style.color = '#dc2626';
+      msgEl.innerHTML = repeatMsg.innerHTML;
+    }
+  }
 }
 
 function toggleRepeatCustomerReward(isChecked) {
@@ -5964,7 +6179,12 @@ async function verifyAndApplyRepeatDiscount() {
   if (!couponInput || !msgEl) return;
 
   const rawOrderId = orderIdInput ? orderIdInput.value.trim().toUpperCase() : '';
-  const rawCoupon = couponInput.value.trim().toUpperCase();
+  const rawCoupon = normalizePromoCouponCode(couponInput.value);
+
+  if (rawCoupon === 'EARLYBIRD100') {
+    await applyEarlyBird100Coupon(msgEl);
+    return;
+  }
 
   if (!rawCoupon) {
     activeRepeatDiscountAmount = 0;
@@ -6240,15 +6460,24 @@ async function verifyAndApplyRepeatDiscount() {
 
 function removeRepeatDiscount() {
   activeRepeatDiscountAmount = 0;
+  activeRedeemedCouponCode = null;
   activeRedeemedPrevOrderId = null;
 
   const orderIdInput = document.getElementById('repeatPrevOrderId');
   const couponInput = document.getElementById('repeatCouponCode');
   const msgEl = document.getElementById('repeatCouponMessage');
   const applyBtn = document.getElementById('btnApplyRepeatCoupon');
+  const ckInput = document.getElementById('checkoutCouponCode');
+  const ckApplyBtn = document.getElementById('btnApplyCheckoutCoupon');
+  const ckRemoveBtn = document.getElementById('btnRemoveCheckoutCoupon');
+  const ckMsg = document.getElementById('checkoutCouponMessage');
 
   if (orderIdInput) { orderIdInput.disabled = false; }
   if (couponInput) { couponInput.disabled = false; }
+  if (ckInput) { ckInput.disabled = false; }
+  if (ckApplyBtn) { ckApplyBtn.style.display = 'inline-block'; ckApplyBtn.disabled = false; }
+  if (ckRemoveBtn) { ckRemoveBtn.style.display = 'none'; }
+  if (ckMsg) { ckMsg.style.display = 'none'; ckMsg.innerHTML = ''; }
   if (applyBtn) {
     applyBtn.disabled = false;
     applyBtn.innerHTML = '<i class="fa-solid fa-check-circle"></i> Verify & Apply ₹20 Off';
@@ -6510,6 +6739,7 @@ function updateCheckoutPageSummary(deliveryInfo, discount, total, codFee) {
 
   const subtotalEl = document.getElementById('checkoutPageSubtotal');
   const discountRow = document.getElementById('checkoutPageDiscountRow');
+  const discountLabelEl = document.getElementById('checkoutPageDiscountLabel');
   const discountEl = document.getElementById('checkoutPageDiscount');
   const deliveryEl = document.getElementById('checkoutPageDelivery');
   const codFeeRow = document.getElementById('checkoutPageCodFeeRow');
@@ -6521,6 +6751,15 @@ function updateCheckoutPageSummary(deliveryInfo, discount, total, codFee) {
   const mobileTotalVal = document.getElementById('jkCkMobileTotalVal');
 
   if (subtotalEl) subtotalEl.textContent = `₹${subtotal}`;
+  if (discountLabelEl) {
+    if (activeRedeemedCouponCode && activeRepeatDiscountAmount > 0) {
+      discountLabelEl.textContent = (discount > activeRepeatDiscountAmount)
+        ? `Discount + Coupon (${activeRedeemedCouponCode})`
+        : `Coupon (${activeRedeemedCouponCode})`;
+    } else {
+      discountLabelEl.textContent = 'Discount';
+    }
+  }
   if (discountRow) {
     discountRow.hidden = discount <= 0;
     discountRow.style.display = discount <= 0 ? 'none' : 'flex';
@@ -7510,8 +7749,10 @@ async function processOrder(txnId, customStatus) {
   };
 
   if (activeRepeatDiscountAmount > 0) {
-    orderRecord.discount = activeRepeatDiscountAmount;
-    orderRecord.repeatCoupon = activeRedeemedCouponCode || 'STUDENT20';
+    orderRecord.discount = totalDiscount;
+    orderRecord.couponCode = activeRedeemedCouponCode || 'STUDENT20';
+    orderRecord.couponDiscount = Number(activeRepeatDiscountAmount) || 0;
+    orderRecord.repeatCoupon = orderRecord.couponCode;
     orderRecord.redeemedPrevOrderId = activeRedeemedPrevOrderId || 'N/A';
   }
 
@@ -7580,6 +7821,10 @@ async function processOrder(txnId, customStatus) {
       notifyParams.append('delivery_otp', orderRecord.deliveryOtp || '');
       notifyParams.append('amount', String(orderRecord.totalAmount || orderRecord.amount || 0));
       notifyParams.append('status', orderRecord.status || 'PENDING');
+      if (orderRecord.couponCode) {
+        notifyParams.append('coupon_code', orderRecord.couponCode);
+        notifyParams.append('coupon_discount', String(orderRecord.couponDiscount || orderRecord.discount || 0));
+      }
       fetch(SMS_OTP_SCRIPT_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
@@ -7600,6 +7845,8 @@ async function processOrder(txnId, customStatus) {
           Phone: orderRecord.phone || '',
           Address: orderRecord.fullAddress || orderRecord.address || '',
           Products: orderRecord.product || 'Study Hub Order',
+          Coupon_Code: orderRecord.couponCode || 'None',
+          Coupon_Discount: orderRecord.couponDiscount ? `₹${orderRecord.couponDiscount}` : '₹0',
           Total_Amount: `₹${orderRecord.totalAmount || orderRecord.amount || 0}`,
           Payment_Mode: orderRecord.paymentMode || (isCod ? 'COD' : 'UPI'),
           Status: orderRecord.status || 'PENDING',
@@ -7640,7 +7887,43 @@ async function processOrder(txnId, customStatus) {
 
   try {
     if (activeRepeatDiscountAmount > 0) {
-      if (activeRedeemedCouponCode === 'HARISBHAT40') {
+      if (activeRedeemedCouponCode === 'EARLYBIRD100') {
+        const c = Number(localStorage.getItem('jk_coupon_EARLYBIRD100_count') || 0);
+        localStorage.setItem('jk_coupon_EARLYBIRD100_count', String(c + 1));
+        const normPhone = normalizePhone10(phone);
+        if (normPhone) {
+          let phones = [];
+          try {
+            const parsed = JSON.parse(localStorage.getItem('jk_coupon_EARLYBIRD100_phones') || '[]');
+            if (Array.isArray(parsed)) phones = parsed;
+          } catch (e) {}
+          if (!phones.includes(normPhone)) {
+            phones.push(normPhone);
+            localStorage.setItem('jk_coupon_EARLYBIRD100_phones', JSON.stringify(phones));
+          }
+        }
+        try {
+          if (typeof firebase !== 'undefined' && firebase.firestore && firebase.apps && firebase.apps.length) {
+            const couponRef = firebase.firestore().collection('coupons').doc('EARLYBIRD100');
+            firebase.firestore().runTransaction(async (tx) => {
+              const snap = await tx.get(couponRef);
+              const data = snap.exists ? (snap.data() || {}) : {};
+              const existingPhones = Array.isArray(data.redeemedPhones) ? data.redeemedPhones : [];
+              const nextPhones = (normPhone && !existingPhones.includes(normPhone))
+                ? [...existingPhones, normPhone]
+                : existingPhones;
+              tx.set(couponRef, {
+                code: 'EARLYBIRD100',
+                discount: EARLYBIRD100_DISCOUNT,
+                maxUses: EARLYBIRD100_MAX_USES,
+                usedCount: (Number(data.usedCount) || 0) + 1,
+                redeemedPhones: nextPhones,
+                updatedAt: Date.now()
+              }, { merge: true });
+            }).catch(err => console.warn('EARLYBIRD100 Firestore counter sync notice:', err));
+          }
+        } catch (err) {}
+      } else if (activeRedeemedCouponCode === 'HARISBHAT40') {
         const c = Number(localStorage.getItem('jk_coupon_HARISBHAT40_count') || 0);
         localStorage.setItem('jk_coupon_HARISBHAT40_count', String(c + 1));
       } else if (activeRedeemedCouponCode === 'HUZAIFABASS@50' || activeRedeemedCouponCode === 'HUZAIFABASS50') {
@@ -7764,6 +8047,7 @@ function showOrderConfirmationModal(orderRecord, isCod, isSaved = true) {
     `${isSaved ? 'Hello JK Study Hub! My website order was saved:' : 'Hello JK Study Hub! The website could not save my order; please help me complete it:'}%0A%0A` +
     `🆔 *Order ID:* ${orderRecord.orderId}%0A` +
     `📖 *Item:* ${encodeURIComponent(orderRecord.product)}%0A` +
+    (orderRecord.couponCode ? `🎟️ *Coupon:* ${encodeURIComponent(orderRecord.couponCode)} (−₹${orderRecord.couponDiscount || orderRecord.discount || 0})%0A` : '') +
     `💵 *Total Amount:* ₹${orderRecord.amount} (${isCod ? 'Cash on Delivery - Pay at Doorstep' : 'Prepaid Online'})%0A` +
     (!isCod && orderRecord.txnId ? `💳 *Payment Reference:* ${encodeURIComponent(orderRecord.txnId)}%0A` : '') +
     `👤 *Student Name:* ${encodeURIComponent(orderRecord.name)}%0A` +

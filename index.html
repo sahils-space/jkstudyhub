@@ -167,11 +167,11 @@
       } catch(e) {}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=202612051228">
+  <link rel="stylesheet" href="style.css?v=202612101132">
   <!-- Extra theme CSS moved to head for no layout thrash -->
-  <link rel="stylesheet" href="premium-theme.css?v=202612051228">
-  <link rel="stylesheet" href="brand-theme.css?v=202612051228">
-  <link rel="stylesheet" href="product-navigation.css?v=202612051350">
+  <link rel="stylesheet" href="premium-theme.css?v=202612101132">
+  <link rel="stylesheet" href="brand-theme.css?v=202612101132">
+  <link rel="stylesheet" href="product-navigation.css?v=202612101132">
   <!-- Font Awesome: load non-blocking, swap in after page paints -->
   <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
@@ -4833,9 +4833,9 @@
       font-weight: 800 !important;
     }
   </style>
-  <link rel="stylesheet" href="shopify-horizon.css?v=202612051228">
-  <link rel="stylesheet" href="welcome-3d.css?v=202612051228">
-  <link rel="stylesheet" href="checkout-redesign.css?v=202612051228">
+  <link rel="stylesheet" href="shopify-horizon.css?v=202612101132">
+  <link rel="stylesheet" href="welcome-3d.css?v=202612101132">
+  <link rel="stylesheet" href="checkout-redesign.css?v=202612101132">
 </head>
 <body>
   <!-- 3D Cartoon Welcome Experience (First Visit per Session) -->
@@ -7425,13 +7425,25 @@
         <div class="jk-ck-price-header" id="checkoutPageSummaryTitle">Price Details</div>
         <div class="jk-ck-price-body">
           <div id="checkoutPageSummaryItems" class="checkout-page-summary-items" style="display:none;"></div>
+          <div id="checkoutCouponBox" style="background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px; padding:10px 12px; margin-bottom:12px;">
+            <div style="font-size:11px; font-weight:700; color:#0f766e; background:#ccfbf1; border:1px solid #99f6e4; border-radius:5px; padding:4px 8px; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+              <i class="fa-solid fa-bolt"></i>
+              <span>Use code <strong>EARLYBIRD100</strong> for ₹100 OFF Combo Kits — First 10 students only</span>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input type="text" id="checkoutCouponCode" placeholder="Enter coupon code" class="form-input" style="flex:1; font-size:12px; padding:7px 9px; text-transform:uppercase; margin:0;" onkeydown="if(event.key==='Enter'){event.preventDefault();applyCheckoutCoupon();}">
+              <button type="button" id="btnApplyCheckoutCoupon" onclick="applyCheckoutCoupon()" class="btn-primary" style="padding:7px 12px; font-size:12px; font-weight:700; border-radius:6px; cursor:pointer; width:auto; white-space:nowrap;">Apply</button>
+              <button type="button" id="btnRemoveCheckoutCoupon" onclick="removeRepeatDiscount()" style="display:none; padding:7px 10px; font-size:12px; font-weight:700; border-radius:6px; cursor:pointer; background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; white-space:nowrap;">Remove</button>
+            </div>
+            <div id="checkoutCouponMessage" style="font-size:11.5px; font-weight:700; margin-top:6px; display:none;"></div>
+          </div>
           <div class="checkout-page-totals" aria-live="polite">
             <div class="checkout-page-total-row">
               <span id="jkCkPriceCountLabel">Price (1 item)</span>
               <strong id="checkoutPageSubtotal">₹0</strong>
             </div>
             <div class="checkout-page-total-row" id="checkoutPageDiscountRow" style="display: none;" hidden>
-              <span>Discount</span>
+              <span id="checkoutPageDiscountLabel">Discount</span>
               <strong id="checkoutPageDiscount" class="jk-ck-green-val">−₹0</strong>
             </div>
             <div class="checkout-page-total-row">
@@ -7581,11 +7593,11 @@
     </div>
   </div>
 
-  <script defer src="analytics.js?v=202612051228"></script>
-  <script defer src="ads-media.js?v=202612051228"></script>
-  <script src="products-data.js?v=202612061608"></script>
-  <script src="store.js?v=202612061608"></script>
-  <script src="welcome-3d.js?v=202612051228"></script>
+  <script defer src="analytics.js?v=202612101132"></script>
+  <script defer src="ads-media.js?v=202612101132"></script>
+  <script src="products-data.js?v=202612101132"></script>
+  <script src="store.js?v=202612101132"></script>
+  <script src="welcome-3d.js?v=202612101132"></script>
 
   <!-- Legal Footer for Payment Gateway -->
   <footer style="background: #0f172a; padding: 20px 0; text-align: center; font-size: 13px; color: #94a3b8; margin-top: 40px;">

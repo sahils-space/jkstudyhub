@@ -145,6 +145,7 @@
   },
   {
     "id": "PRD-1792077729941",
+    "isCombo": true,
     "name": "NIXON DOMS PEN BUNDLE",
     "title": "NIXON DOMS PEN BUNDLE",
     "category": "stationery",
@@ -250,6 +251,7 @@
   },
   {
     "id": "PRD-1795444930762",
+    "isCombo": true,
     "name": "CLASS 10TH BOOK SET",
     "title": "CLASS 10TH BOOK SET",
     "category": "school-books",
@@ -271,6 +273,7 @@
   },
   {
     "id": "PRD-1795446625545",
+    "isCombo": true,
     "name": "CLASS 11TH-MED BOOK SET",
     "title": "CLASS 11TH-MED BOOK SET",
     "category": "school-books",
@@ -292,6 +295,7 @@
   },
   {
     "id": "PRD-1795447526751",
+    "isCombo": true,
     "name": "CLASS 12TH-MED BOOK SET",
     "title": "CLASS 12TH-MED BOOK SET",
     "category": "school-books",
@@ -313,6 +317,7 @@
   },
   {
     "id": "PRD-1795449320075",
+    "isCombo": true,
     "name": "CLASS 11TH NON-MED BOOK SET",
     "title": "CLASS 11TH NON-MED BOOK SET",
     "category": "school-books",
@@ -334,6 +339,7 @@
   },
   {
     "id": "PRD-1795449535662",
+    "isCombo": true,
     "name": "CLASS 12TH NON-MED BOOK SET",
     "title": "CLASS 12TH NON-MED BOOK SET",
     "category": "school-books",
@@ -355,6 +361,7 @@
   },
   {
     "id": "PRD-1795450473067",
+    "isCombo": true,
     "name": "CLASS 9TH BOOK SET",
     "title": "CLASS 9TH BOOK SET",
     "category": "school-books",
@@ -376,6 +383,7 @@
   },
   {
     "id": "PRD-1795450742606",
+    "isCombo": true,
     "name": "CLASS 11TH-HUMANITIES BOOK SET",
     "title": "CLASS 11TH-HUMANITIES BOOK SET",
     "category": "school-books",
@@ -397,6 +405,7 @@
   },
   {
     "id": "PRD-1795450948664",
+    "isCombo": true,
     "name": "CLASS 12TH-HUMANITIES BOOK SET",
     "title": "CLASS 12TH-HUMANITIES BOOK SET",
     "category": "school-books",
@@ -853,6 +862,7 @@
   },
   {
     "id": "PRD-1795594881775",
+    "isCombo": true,
     "name": "CLASS 11TH HUMANITIES SPIRAL COPIES BUNDLE",
     "title": "CLASS 11TH HUMANITIES SPIRAL COPIES BUNDLE",
     "category": "school-copies",
@@ -1366,6 +1376,7 @@
   },
   {
     "id": "PRD-1795715155408",
+    "isCombo": true,
     "name": "MEDICAL-11TH ALL-IN-ONE SESSION STARTER COMBO KIT + FREE DIGITAL LIGHTNING CALLIGRAPHY FRAME",
     "title": "MEDICAL-11TH ALL-IN-ONE SESSION STARTER COMBO KIT + FREE DIGITAL LIGHTNING CALLIGRAPHY FRAME",
     "category": "school-books",
@@ -1387,6 +1398,7 @@
   },
   {
     "id": "PRD-1795717172378",
+    "isCombo": true,
     "name": "SPECIAL 11TH (HUMANITIES) ALL-IN-ONE SESSION STARTER COMBO (BUNDLE) + Free Digital Calligraphy Customised Frame",
     "title": "SPECIAL 11TH (HUMANITIES) ALL-IN-ONE SESSION STARTER COMBO (BUNDLE) + Free Digital Calligraphy Customised Frame",
     "category": "school-books",
@@ -1408,6 +1420,7 @@
   },
   {
     "id": "PRD-1795717801573",
+    "isCombo": true,
     "name": "SPECIAL 12TH (HUMANITIES) ALL-IN-ONE SESSION STARTER COMBO (BUNDLE) + Free Digital Calligraphy Customised Frame",
     "title": "SPECIAL 12TH (HUMANITIES) ALL-IN-ONE SESSION STARTER COMBO (BUNDLE) + Free Digital Calligraphy Customised Frame",
     "category": "school-books",
@@ -1429,6 +1442,7 @@
   },
   {
     "id": "PRD-1795719643222",
+    "isCombo": true,
     "name": "MEDICAL 12TH ALL-IN-ONE SESSION STARTER COMBO (BUNDLE) + Free Digital Calligraphy Customised Frame",
     "title": "MEDICAL 12TH ALL-IN-ONE SESSION STARTER COMBO (BUNDLE) + Free Digital Calligraphy Customised Frame",
     "category": "school-books",
@@ -1450,6 +1464,7 @@
   },
   {
     "id": "PRD-1795722354041",
+    "isCombo": true,
     "name": "SPECIAL 10TH ALL-IN-ONE SESSION STARTER COMBO",
     "title": "SPECIAL 10TH ALL-IN-ONE SESSION STARTER COMBO",
     "category": "school-books",
@@ -1820,6 +1835,7 @@
   },
   {
     "id": "JK-PRD-083",
+    "isCombo": true,
     "name": "Exam Survival Kit",
     "title": "Exam Survival Kit",
     "category": "standard",
@@ -2051,6 +2067,7 @@
   },
   {
     "id": "JK-PRD-094",
+    "isCombo": true,
     "name": "JKBOSE Class 10th Board Exam Master Kit (All 5 Subjects)",
     "title": "JKBOSE Class 10th Board Exam Master Kit (All 5 Subjects)",
     "category": "notes",
@@ -2072,6 +2089,7 @@
   },
   {
     "id": "JK-PRD-095",
+    "isCombo": true,
     "name": "JKBOSE Class 12th Board Exam Master Kit (PCB / PCM / Arts)",
     "title": "JKBOSE Class 12th Board Exam Master Kit (PCB / PCM / Arts)",
     "category": "notes",
@@ -2114,6 +2132,7 @@
   },
   {
     "id": "JK-PRD-097",
+    "isCombo": true,
     "name": "Board Exam Stationery Combo",
     "title": "Board Exam Stationery Combo",
     "category": "stationery",

@@ -1232,6 +1232,13 @@ function renderSellerOrdersTable() {
                 </div>
               ` : ''}
               <div style="font-size: 11.5px; color: #64748b; margin-top:2px;">Qty: ${o.quantity || o.qty || 1} &middot; ${o.source || 'Online Store'}</div>
+              ${(o.couponCode || o.repeatCoupon) ? `
+                <div style="margin-top: 3px;">
+                  <span style="background: #dcfce7; color: #166534; font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 4px; border: 1px solid #86efac; display: inline-flex; align-items: center; gap: 4px;">
+                    <i class="fa-solid fa-tag"></i> ${o.couponCode || o.repeatCoupon}${(o.couponDiscount || o.discount) ? ` (−₹${o.couponDiscount || o.discount})` : ''}
+                  </span>
+                </div>
+              ` : ''}
             </div>
           </div>
         </td>
@@ -1416,6 +1423,12 @@ function openSellerOrderDrawer(orderId) {
         <span class="fk-drawer-label">Payment Mode</span>
         <span class="fk-drawer-val">${order.paymentMode || (isCod ? 'COD' : 'UPI')}</span>
       </div>
+      ${(order.couponCode || order.repeatCoupon) ? `
+      <div class="fk-drawer-row">
+        <span class="fk-drawer-label">Coupon Applied</span>
+        <span class="fk-drawer-val" style="color: #166534; font-weight: 800;">${order.couponCode || order.repeatCoupon}${(order.couponDiscount || order.discount) ? ` (−₹${order.couponDiscount || order.discount})` : ''}</span>
+      </div>
+      ` : ''}
       <div class="fk-drawer-row">
         <span class="fk-drawer-label">Order Total</span>
         <span class="fk-drawer-val" style="font-size: 16px; font-weight: 800; color: #0F172A;">&#8377;${order.totalAmount ?? order.amount ?? 0}</span>
