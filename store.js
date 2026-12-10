@@ -5809,6 +5809,13 @@ function setupCheckoutModal(name, price, category, paymentMode) {
   goToCheckoutStep(1);
   if (typeof loadSavedCheckoutAddressCard === 'function') loadSavedCheckoutAddressCard();
 
+  const termsCheck = document.getElementById('checkoutTermsAgreementCheck');
+  if (termsCheck) termsCheck.checked = true;
+  earlyBirdAutoOptOut = false;
+  if (typeof maybeAutoApplyEarlyBird100 === 'function') {
+    maybeAutoApplyEarlyBird100();
+  }
+
   const notesFields = document.getElementById('notesSpecificFields');
   const formFields = document.getElementById('formSpecificFields');
   const addressFields = document.getElementById('addressFields');
@@ -5924,6 +5931,7 @@ function closeCheckout() {
 
 // --- REPEAT STUDENT ₹20 DISCOUNT (ONE-TIME ORDER ID VALIDATION) ---
 function resetRepeatDiscountState() {
+  earlyBirdAutoOptOut = false;
   activeRepeatDiscountAmount = 0;
   activeRedeemedCouponCode = null;
   activeRedeemedPrevOrderId = null;
@@ -6029,7 +6037,19 @@ async function getEarlyBirdUsageState() {
   };
 }
 
-async function applyEarlyBird100Coupon(msgEl) {
+let earlyBirdAutoOptOut = false;
+
+async function maybeAutoApplyEarlyBird100() {
+  if (earlyBirdAutoOptOut) return false;
+  if (activeRepeatDiscountAmount > 0 && activeRedeemedCouponCode && activeRedeemedCouponCode !== 'EARLYBIRD100') {
+    return false;
+  }
+  if (!checkoutHasComboKit()) return false;
+  const msgEl = document.getElementById('checkoutCouponMessage');
+  return await applyEarlyBird100Coupon(msgEl, true);
+}
+
+async function applyEarlyBird100Coupon(msgEl, isAuto = false) {
   const ckInput = document.getElementById('checkoutCouponCode');
   const ckApplyBtn = document.getElementById('btnApplyCheckoutCoupon');
   const ckRemoveBtn = document.getElementById('btnRemoveCheckoutCoupon');
@@ -6056,7 +6076,7 @@ async function applyEarlyBird100Coupon(msgEl) {
     activeRedeemedCouponCode = null;
     activeRedeemedPrevOrderId = null;
     updateCheckoutInvoiceTotals();
-    if (msgEl) {
+    if (msgEl && !isAuto) {
       msgEl.style.display = 'block';
       msgEl.style.color = '#dc2626';
       msgEl.innerHTML = '<i class="fa-solid fa-ban"></i> Offer ended — <strong>EARLYBIRD100</strong> was limited to the first 10 students.';
@@ -6070,7 +6090,7 @@ async function applyEarlyBird100Coupon(msgEl) {
     activeRedeemedCouponCode = null;
     activeRedeemedPrevOrderId = null;
     updateCheckoutInvoiceTotals();
-    if (msgEl) {
+    if (msgEl && !isAuto) {
       msgEl.style.display = 'block';
       msgEl.style.color = '#dc2626';
       msgEl.innerHTML = '<i class="fa-solid fa-ban"></i> <strong>EARLYBIRD100</strong> has already been redeemed for this phone number.';
@@ -6458,7 +6478,10 @@ async function verifyAndApplyRepeatDiscount() {
   updateCheckoutInvoiceTotals();
 }
 
-function removeRepeatDiscount() {
+function removeRepeatDiscount(isManualRemove = false) {
+  if (isManualRemove && activeRedeemedCouponCode === 'EARLYBIRD100') {
+    earlyBirdAutoOptOut = true;
+  }
   activeRepeatDiscountAmount = 0;
   activeRedeemedCouponCode = null;
   activeRedeemedPrevOrderId = null;
@@ -7151,6 +7174,13 @@ function validateCheckoutInputs() {
       alert("Please enter the specific subject for your notes.");
       goToCheckoutStep(1);
   if (typeof loadSavedCheckoutAddressCard === 'function') loadSavedCheckoutAddressCard();
+
+  const termsCheck = document.getElementById('checkoutTermsAgreementCheck');
+  if (termsCheck) termsCheck.checked = true;
+  earlyBirdAutoOptOut = false;
+  if (typeof maybeAutoApplyEarlyBird100 === 'function') {
+    maybeAutoApplyEarlyBird100();
+  }
       notesSub.focus();
       return false;
     }
@@ -7163,6 +7193,13 @@ function validateCheckoutInputs() {
       alert("Please select which form you want us to fill.");
       goToCheckoutStep(1);
   if (typeof loadSavedCheckoutAddressCard === 'function') loadSavedCheckoutAddressCard();
+
+  const termsCheck = document.getElementById('checkoutTermsAgreementCheck');
+  if (termsCheck) termsCheck.checked = true;
+  earlyBirdAutoOptOut = false;
+  if (typeof maybeAutoApplyEarlyBird100 === 'function') {
+    maybeAutoApplyEarlyBird100();
+  }
       formType.focus();
       return false;
     }
@@ -7186,6 +7223,9 @@ function goToCheckoutStep(step) {
   if (s1) s1.style.display = (step === 1) ? 'block' : 'none';
   if (s2) s2.style.display = (step === 2) ? 'block' : 'none';
   if (s3) s3.style.display = (step === 3) ? 'block' : 'none';
+  if (step === 3 && !earlyBirdAutoOptOut && Number(activeRepeatDiscountAmount) === 0 && typeof maybeAutoApplyEarlyBird100 === 'function') {
+    maybeAutoApplyEarlyBird100();
+  }
 
   // Flipkart / Amazon Accordion Cards
   const card1 = document.getElementById('checkoutStep1Card');
@@ -7352,6 +7392,13 @@ function goToStep2() {
 function backToStep1() {
   goToCheckoutStep(1);
   if (typeof loadSavedCheckoutAddressCard === 'function') loadSavedCheckoutAddressCard();
+
+  const termsCheck = document.getElementById('checkoutTermsAgreementCheck');
+  if (termsCheck) termsCheck.checked = true;
+  earlyBirdAutoOptOut = false;
+  if (typeof maybeAutoApplyEarlyBird100 === 'function') {
+    maybeAutoApplyEarlyBird100();
+  }
 }
 
 function goToStep3() {
