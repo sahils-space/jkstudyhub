@@ -167,11 +167,11 @@
       } catch(e) {}
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=202612101152">
+  <link rel="stylesheet" href="style.css?v=202612101202">
   <!-- Extra theme CSS moved to head for no layout thrash -->
-  <link rel="stylesheet" href="premium-theme.css?v=202612101152">
-  <link rel="stylesheet" href="brand-theme.css?v=202612101152">
-  <link rel="stylesheet" href="product-navigation.css?v=202612101152">
+  <link rel="stylesheet" href="premium-theme.css?v=202612101202">
+  <link rel="stylesheet" href="brand-theme.css?v=202612101202">
+  <link rel="stylesheet" href="product-navigation.css?v=202612101202">
   <!-- Font Awesome: load non-blocking, swap in after page paints -->
   <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
@@ -4833,8 +4833,8 @@
       font-weight: 800 !important;
     }
   </style>
-  <link rel="stylesheet" href="shopify-horizon.css?v=202612101152">
-  <link rel="stylesheet" href="checkout-redesign.css?v=202612101152">
+  <link rel="stylesheet" href="shopify-horizon.css?v=202612101202">
+  <link rel="stylesheet" href="checkout-redesign.css?v=202612101202">
 </head>
 <body>
 
@@ -7411,54 +7411,23 @@
                 <span id="step3BreakdownAmount" style="font-weight: 800; color: #166534;">FREE (₹0)</span>
               </div>
 
-              <!-- REPEAT STUDENT REWARD -->
-              <div class="repeat-student-reward-card" style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px;">
-                <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; user-select: none;">
-                  <input type="checkbox" id="haveOrderedBeforeCheck" onchange="toggleRepeatCustomerReward(this.checked)" style="width: 17px; height: 17px; accent-color: #2874f0; cursor: pointer; margin-top: 2px;">
-                  <div style="flex: 1;">
-                    <span style="font-size: 12.5px; font-weight: 700; color: #1e293b;">
-                      Have you ordered from JK Study Hub before?
-                    </span>
-                    <p style="font-size: 11px; color: #64748b; margin: 1px 0 0; line-height: 1.3;">
-                      Claim your verified <strong>₹20 Repeat Student Discount</strong>.
-                    </p>
-                  </div>
-                </label>
-
-                <div id="repeatCustomerFormFields" style="display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1;">
-                  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <div style="flex: 1; min-width: 120px;">
-                      <label style="font-size: 10.5px; font-weight: 700; color: #475569; display: block; margin-bottom: 2px;">Previous Order ID *</label>
-                      <input type="text" id="repeatPrevOrderId" placeholder="e.g. OD179163" class="form-input" style="font-size: 12px; padding: 6px 8px; text-transform: uppercase;">
-                    </div>
-                    <div style="flex: 1; min-width: 120px;">
-                      <label style="font-size: 10.5px; font-weight: 700; color: #475569; display: block; margin-bottom: 2px;">Coupon Code *</label>
-                      <input type="text" id="repeatCouponCode" placeholder="e.g. STUDENT20" class="form-input" style="font-size: 12px; padding: 6px 8px; text-transform: uppercase;">
-                    </div>
-                  </div>
-                  <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
-                    <button type="button" id="btnApplyRepeatCoupon" onclick="verifyAndApplyRepeatDiscount()" class="btn-primary" style="padding: 6px 12px; font-size: 11.5px; font-weight: 700; border-radius: 6px; cursor: pointer; width: auto;">
-                      <i class="fa-solid fa-check-circle"></i> Verify &amp; Apply ₹20 Off
-                    </button>
-                    <div id="repeatCouponMessage" style="font-size: 11px; font-weight: 700; display: none;"></div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- PROMO / EARLYBIRD100 COUPON BOX (Below ₹20 Repeat Student Discount) -->
-              <div id="checkoutCouponBox" style="background:#f0fdfa; border:1.5px dashed #5eead4; border-radius:10px; padding:12px 14px; margin-bottom:12px;">
+              <!-- UNIFIED COUPON CENTER -->
+              <div id="checkoutCouponBox" style="background:#f8fafc; border:1.5px dashed #cbd5e1; border-radius:10px; padding:12px; margin-bottom:12px; box-sizing:border-box;">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-                  <span style="font-size:12.5px; font-weight:800; color:#0f766e; display:inline-flex; align-items:center; gap:6px;">
-                    <i class="fa-solid fa-bolt"></i> Coupon Code (First 10 Students Only)
+                  <span style="font-size:12.5px; font-weight:800; color:#0f172a; display:inline-flex; align-items:center; gap:6px;">
+                    <i class="fa-solid fa-ticket" style="color:#0f766e;"></i> Apply Coupon Code
                   </span>
-                  <span style="font-size:11px; font-weight:700; color:#115e59; background:#ccfbf1; border:1px solid #99f6e4; padding:2px 8px; border-radius:999px;">
-                    <strong>EARLYBIRD100</strong> &bull; ₹100 OFF Kits &amp; Session Starters
+                  <span style="font-size:11px; font-weight:700; color:#0f766e; background:#ccfbf1; border:1px solid #99f6e4; padding:2px 8px; border-radius:999px;">
+                    <strong>EARLYBIRD100</strong> &bull; ₹100 OFF Session Starter Kits (First 10)
                   </span>
                 </div>
-                <div style="display:flex; gap:8px; align-items:stretch;">
-                  <input type="text" id="checkoutCouponCode" placeholder="Enter coupon code" class="form-input" style="flex:1; min-width:0; height:38px; font-size:13px; font-weight:700; padding:0 12px; text-transform:uppercase; margin:0; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff;" onkeydown="if(event.key==='Enter'){event.preventDefault();applyCheckoutCoupon();}">
-                  <button type="button" id="btnApplyCheckoutCoupon" onclick="applyCheckoutCoupon()" class="btn-primary" style="height:38px; padding:0 16px; font-size:12.5px; font-weight:800; border-radius:8px; cursor:pointer; width:auto; white-space:nowrap;">Apply</button>
-                  <button type="button" id="btnRemoveCheckoutCoupon" onclick="removeRepeatDiscount(true)" style="display:none; height:38px; padding:0 14px; font-size:12.5px; font-weight:700; border-radius:8px; cursor:pointer; background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; white-space:nowrap;">Remove</button>
+                <div style="display:flex; gap:8px; align-items:center; width:100%;">
+                  <input type="text" id="checkoutCouponCode" placeholder="Paste coupon code" style="flex:1 1 0%; min-width:0; width:100%; height:42px; font-size:13.5px; font-weight:700; padding:0 12px; text-transform:uppercase; margin:0; border-radius:8px; border:1.5px solid #cbd5e1; background:#ffffff; color:#0f172a; box-sizing:border-box;" onkeydown="if(event.key==='Enter'){event.preventDefault();applyCheckoutCoupon();}">
+                  <button type="button" id="btnApplyCheckoutCoupon" onclick="applyCheckoutCoupon()" style="flex:0 0 auto; width:auto; min-width:82px; height:42px; padding:0 16px; font-size:13px; font-weight:800; border-radius:8px; cursor:pointer; background:#0f766e; color:#ffffff; border:none; white-space:nowrap;">Apply</button>
+                  <button type="button" id="btnRemoveCheckoutCoupon" onclick="removeRepeatDiscount(true)" style="display:none; flex:0 0 auto; width:auto; height:42px; padding:0 14px; font-size:12.5px; font-weight:700; border-radius:8px; cursor:pointer; background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; white-space:nowrap;">Remove</button>
+                </div>
+                <div id="repeatOrderIdInlineWrap" style="display:none; margin-top:8px;">
+                  <input type="text" id="repeatPrevOrderId" placeholder="Enter Previous Order ID (e.g. OD179163)" style="width:100%; height:38px; font-size:12.5px; font-weight:600; padding:0 10px; text-transform:uppercase; border-radius:7px; border:1px solid #cbd5e1; background:#ffffff; box-sizing:border-box;">
                 </div>
                 <div id="checkoutCouponMessage" style="font-size:12px; font-weight:700; margin-top:7px; display:none; line-height:1.4;"></div>
               </div>
@@ -7656,10 +7625,10 @@
     </div>
   </div>
 
-  <script defer src="analytics.js?v=202612101152"></script>
-  <script defer src="ads-media.js?v=202612101152"></script>
-  <script src="products-data.js?v=202612101152"></script>
-  <script src="store.js?v=202612101152"></script>
+  <script defer src="analytics.js?v=202612101202"></script>
+  <script defer src="ads-media.js?v=202612101202"></script>
+  <script src="products-data.js?v=202612101202"></script>
+  <script src="store.js?v=202612101202"></script>
 
   <!-- Legal Footer for Payment Gateway -->
   <footer style="background: #0f172a; padding: 20px 0; text-align: center; font-size: 13px; color: #94a3b8; margin-top: 40px;">

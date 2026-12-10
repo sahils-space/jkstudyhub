@@ -5941,6 +5941,8 @@ function resetRepeatDiscountState() {
   if (formBox) formBox.style.display = 'none';
   const msg = document.getElementById('repeatCouponMessage');
   if (msg) { msg.style.display = 'none'; msg.innerHTML = ''; }
+  const repeatOrderWrap = document.getElementById('repeatOrderIdInlineWrap');
+  if (repeatOrderWrap) repeatOrderWrap.style.display = 'none';
   const prevOrderInput = document.getElementById('repeatPrevOrderId');
   if (prevOrderInput) { prevOrderInput.value = ''; prevOrderInput.disabled = false; }
   const couponInput = document.getElementById('repeatCouponCode');
@@ -5990,7 +5992,7 @@ function isComboKitProduct(itemOrTitle) {
   if (matched && matched.isCombo === true) return true;
   const cat = String((matched && matched.category) || (itemOrTitle && itemOrTitle.category) || '').trim().toLowerCase();
   if (cat === 'books' || cat === 'novels') return false;
-  return /\b(master\s*kit|survival\s*kit|session\s*starter|combo\s*kit|kit)\b/i.test(title);
+  return /\bsession\s*starter\b/i.test(title);
 }
 
 function checkoutHasComboKit() {
@@ -6065,7 +6067,7 @@ async function applyEarlyBird100Coupon(msgEl, isAuto = false) {
     if (msgEl) {
       msgEl.style.display = 'block';
       msgEl.style.color = '#dc2626';
-      msgEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> <strong>EARLYBIRD100</strong> is valid only on Kits &amp; Session Starter Kits.';
+      msgEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> <strong>EARLYBIRD100</strong> is valid only on Session Starter Combo Kits.';
     }
     return false;
   }
@@ -6159,24 +6161,34 @@ async function applyCheckoutCoupon() {
     return;
   }
 
-  const repeatInput = document.getElementById('repeatCouponCode');
-  if (repeatInput) {
-    repeatInput.value = code;
-    await verifyAndApplyRepeatDiscount();
-    const repeatMsg = document.getElementById('repeatCouponMessage');
+  // Delegate legacy promo/repeat codes through unified box
+  const repeatOrderWrap = document.getElementById('repeatOrderIdInlineWrap');
+  const legacyCouponInput = document.getElementById('repeatCouponCode') || input;
+  if (legacyCouponInput === input) {
+    // Run legacy verification directly using #checkoutCouponCode and #checkoutCouponMessage
+    const orderIdInput = document.getElementById('repeatPrevOrderId');
+    const rawOrderId = orderIdInput ? orderIdInput.value.trim().toUpperCase() : '';
+    if (code === 'HARISBHAT40' || code === 'HUZAIFABASS@50' || code === 'HUZAIFABASS50') {
+      await verifyAndApplyRepeatDiscount(input, msgEl);
+      if (activeRepeatDiscountAmount > 0) {
+        input.disabled = true;
+        const ckApplyBtn = document.getElementById('btnApplyCheckoutCoupon');
+        const ckRemoveBtn = document.getElementById('btnRemoveCheckoutCoupon');
+        if (ckApplyBtn) ckApplyBtn.style.display = 'none';
+        if (ckRemoveBtn) ckRemoveBtn.style.display = 'inline-block';
+      }
+      return;
+    }
+    if (!rawOrderId && repeatOrderWrap) {
+      repeatOrderWrap.style.display = 'block';
+    }
+    await verifyAndApplyRepeatDiscount(input, msgEl);
     if (activeRepeatDiscountAmount > 0) {
       input.disabled = true;
       const ckApplyBtn = document.getElementById('btnApplyCheckoutCoupon');
       const ckRemoveBtn = document.getElementById('btnRemoveCheckoutCoupon');
       if (ckApplyBtn) ckApplyBtn.style.display = 'none';
       if (ckRemoveBtn) ckRemoveBtn.style.display = 'inline-block';
-      msgEl.style.display = 'block';
-      msgEl.style.color = '#16a34a';
-      msgEl.innerHTML = repeatMsg ? repeatMsg.innerHTML : `🎉 Coupon <strong>${code}</strong> applied!`;
-    } else if (repeatMsg && repeatMsg.innerHTML) {
-      msgEl.style.display = 'block';
-      msgEl.style.color = '#dc2626';
-      msgEl.innerHTML = repeatMsg.innerHTML;
     }
   }
 }
@@ -6191,10 +6203,10 @@ function toggleRepeatCustomerReward(isChecked) {
   }
 }
 
-async function verifyAndApplyRepeatDiscount() {
+async function verifyAndApplyRepeatDiscount(overrideCouponInput, overrideMsgEl) {
   const orderIdInput = document.getElementById('repeatPrevOrderId');
-  const couponInput = document.getElementById('repeatCouponCode');
-  const msgEl = document.getElementById('repeatCouponMessage');
+  const couponInput = overrideCouponInput || document.getElementById('repeatCouponCode') || document.getElementById('checkoutCouponCode');
+  const msgEl = overrideMsgEl || document.getElementById('repeatCouponMessage') || document.getElementById('checkoutCouponMessage');
 
   if (!couponInput || !msgEl) return;
 
@@ -6494,8 +6506,10 @@ function removeRepeatDiscount(isManualRemove = false) {
   const ckApplyBtn = document.getElementById('btnApplyCheckoutCoupon');
   const ckRemoveBtn = document.getElementById('btnRemoveCheckoutCoupon');
   const ckMsg = document.getElementById('checkoutCouponMessage');
+  const repeatOrderWrap = document.getElementById('repeatOrderIdInlineWrap');
 
   if (orderIdInput) { orderIdInput.disabled = false; }
+  if (repeatOrderWrap) { repeatOrderWrap.style.display = 'none'; }
   if (couponInput) { couponInput.disabled = false; }
   if (ckInput) { ckInput.disabled = false; }
   if (ckApplyBtn) { ckApplyBtn.style.display = 'inline-block'; ckApplyBtn.disabled = false; }

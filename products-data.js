@@ -1825,7 +1825,6 @@
   },
   {
     "id": "JK-PRD-083",
-    "isCombo": true,
     "name": "Exam Survival Kit",
     "title": "Exam Survival Kit",
     "category": "standard",
@@ -2057,7 +2056,6 @@
   },
   {
     "id": "JK-PRD-094",
-    "isCombo": true,
     "name": "JKBOSE Class 10th Board Exam Master Kit (All 5 Subjects)",
     "title": "JKBOSE Class 10th Board Exam Master Kit (All 5 Subjects)",
     "category": "notes",
@@ -2079,7 +2077,6 @@
   },
   {
     "id": "JK-PRD-095",
-    "isCombo": true,
     "name": "JKBOSE Class 12th Board Exam Master Kit (PCB / PCM / Arts)",
     "title": "JKBOSE Class 12th Board Exam Master Kit (PCB / PCM / Arts)",
     "category": "notes",
