@@ -6678,16 +6678,6 @@ function updateCheckoutInvoiceTotals() {
   const codRadio = document.querySelector('input[name="paymentMethod"][value="cod"]');
   const onlineRadio = document.querySelector('input[name="paymentMethod"][value="online"]');
   const codLabel = document.getElementById('payMethodCodLabel');
-  if (method === 'cod' && activeRedeemedCouponCode === 'PASHU2027') {
-    removeRepeatDiscount(true);
-    const ckMsg = document.getElementById('checkoutCouponMessage');
-    if (ckMsg) {
-      ckMsg.style.display = 'block';
-      ckMsg.style.color = '#dc2626';
-      ckMsg.innerHTML = '<i class="fa-solid fa-lock"></i> <strong>PASHU2027</strong> removed — valid only on <strong>Prepaid Online</strong> payments (UPI / Cards).';
-    }
-  }
-
   const onlineLabel = document.getElementById('payMethodOnlineLabel');
   const codBadge = document.getElementById('payMethodCodBadge');
   const codDesc = document.getElementById('payMethodCodDesc');
