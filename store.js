@@ -5791,6 +5791,16 @@ function setupCheckoutModal(name, price, category, paymentMode) {
   const codRadio = document.querySelector('input[name="paymentMethod"][value="cod"]');
   const onlineRadio = document.querySelector('input[name="paymentMethod"][value="online"]');
   const codLabel = document.getElementById('payMethodCodLabel');
+  if (method === 'cod' && activeRedeemedCouponCode === 'PASHU2027') {
+    removeRepeatDiscount(true);
+    const ckMsg = document.getElementById('checkoutCouponMessage');
+    if (ckMsg) {
+      ckMsg.style.display = 'block';
+      ckMsg.style.color = '#dc2626';
+      ckMsg.innerHTML = '<i class="fa-solid fa-lock"></i> <strong>PASHU2027</strong> removed — valid only on <strong>Prepaid Online</strong> payments (UPI / Cards).';
+    }
+  }
+
   const onlineLabel = document.getElementById('payMethodOnlineLabel');
   const codAllowed = isCodAllowedForCheckout();
   const onlineAllowed = currentCheckoutPaymentMode !== 'cod';
@@ -5967,6 +5977,8 @@ function resetRepeatDiscountState() {
 
 const EARLYBIRD100_MAX_USES = 10;
 const EARLYBIRD100_DISCOUNT = 100;
+const PASHU2027_DISCOUNT = 50;
+const PASHU2027_EXPIRY_MS = new Date('2027-01-03T23:59:59+05:30').getTime();
 
 function normalizePromoCouponCode(raw) {
   const clean = String(raw || '').trim().toUpperCase();
@@ -6037,6 +6049,119 @@ async function getEarlyBirdUsageState() {
     usedCount: Math.max(localCount, remoteCount),
     redeemedPhones: Array.from(new Set([...localPhones, ...remotePhones]))
   };
+}
+
+function isBooksetProduct(itemOrTitle) {
+  const title = typeof itemOrTitle === 'string'
+    ? itemOrTitle
+    : (itemOrTitle && (itemOrTitle.name || itemOrTitle.title)) || '';
+  const normTitle = normalizeCatalogIdentity(title);
+  const catalogList = [
+    ...(typeof window !== 'undefined' && Array.isArray(window.JK_FROZEN_CATALOG) ? window.JK_FROZEN_CATALOG : []),
+    ...(Array.isArray(CUSTOM_PRODUCTS) ? CUSTOM_PRODUCTS : [])
+  ];
+  const matched = catalogList.find(p =>
+    p && (
+      (itemOrTitle && typeof itemOrTitle === 'object' && itemOrTitle.id && String(p.id) === String(itemOrTitle.id)) ||
+      (normTitle && normalizeCatalogIdentity(p.name || p.title) === normTitle)
+    )
+  );
+  const cat = String((matched && matched.category) || (itemOrTitle && itemOrTitle.category) || '').trim().toLowerCase();
+  if (cat === 'books' || cat === 'novels') return false;
+  return Boolean((matched && matched.isBookset === true) || /\bbook[\s-]*set\b/i.test(title));
+}
+
+function checkoutHasBookset() {
+  if (isCartCheckoutSession) {
+    return getCart().some(item => isBooksetProduct(item));
+  }
+  return isBooksetProduct(currentCheckoutProduct);
+}
+
+function applyPashu2027Coupon(msgEl, nowMs = Date.now()) {
+  const ckInput = document.getElementById('checkoutCouponCode');
+  const ckApplyBtn = document.getElementById('btnApplyCheckoutCoupon');
+  const ckRemoveBtn = document.getElementById('btnRemoveCheckoutCoupon');
+  const repeatInput = document.getElementById('repeatCouponCode');
+  const repeatOrderInput = document.getElementById('repeatPrevOrderId');
+  const repeatApplyBtn = document.getElementById('btnApplyRepeatCoupon');
+
+  if (nowMs > PASHU2027_EXPIRY_MS) {
+    activeRepeatDiscountAmount = 0;
+    activeRedeemedCouponCode = null;
+    activeRedeemedPrevOrderId = null;
+    updateCheckoutInvoiceTotals();
+    if (msgEl) {
+      msgEl.style.display = 'block';
+      msgEl.style.color = '#dc2626';
+      msgEl.innerHTML = '<i class="fa-solid fa-ban"></i> Offer expired — <strong>PASHU2027</strong> was a 3-day New Year offer.';
+    }
+    return false;
+  }
+
+  if (!checkoutHasBookset()) {
+    activeRepeatDiscountAmount = 0;
+    activeRedeemedCouponCode = null;
+    activeRedeemedPrevOrderId = null;
+    updateCheckoutInvoiceTotals();
+    if (msgEl) {
+      msgEl.style.display = 'block';
+      msgEl.style.color = '#dc2626';
+      msgEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> <strong>PASHU2027</strong> is valid only on Booksets.';
+    }
+    return false;
+  }
+
+  const selectedPayment = document.querySelector('input[name="paymentMethod"]:checked')?.value;
+  if (selectedPayment !== 'online') {
+    activeRepeatDiscountAmount = 0;
+    activeRedeemedCouponCode = null;
+    activeRedeemedPrevOrderId = null;
+    updateCheckoutInvoiceTotals();
+    if (msgEl) {
+      msgEl.style.display = 'block';
+      msgEl.style.color = '#dc2626';
+      msgEl.innerHTML = '<i class="fa-solid fa-lock"></i> <strong>PASHU2027</strong> is valid only on <strong>Prepaid Online</strong> payments (UPI / Cards). Please select Online Payment first.';
+    }
+    return false;
+  }
+
+  const currentVal = Number(currentCheckoutPrice) || 0;
+  if (currentVal < MIN_ORDER_AMOUNT) {
+    activeRepeatDiscountAmount = 0;
+    activeRedeemedCouponCode = null;
+    activeRedeemedPrevOrderId = null;
+    updateCheckoutInvoiceTotals();
+    if (msgEl) {
+      msgEl.style.display = 'block';
+      msgEl.style.color = '#dc2626';
+      msgEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Minimum order amount is ₹${MIN_ORDER_AMOUNT}.`;
+    }
+    return false;
+  }
+
+  activeRepeatDiscountAmount = Math.min(PASHU2027_DISCOUNT, currentVal);
+  activeRedeemedCouponCode = 'PASHU2027';
+  activeRedeemedPrevOrderId = 'NY2027-BOOKSET';
+
+  if (ckInput) { ckInput.value = 'PASHU2027'; ckInput.disabled = true; }
+  if (ckApplyBtn) ckApplyBtn.style.display = 'none';
+  if (ckRemoveBtn) ckRemoveBtn.style.display = 'inline-block';
+  if (repeatInput) repeatInput.disabled = true;
+  if (repeatOrderInput) repeatOrderInput.disabled = true;
+  if (repeatApplyBtn) {
+    repeatApplyBtn.disabled = true;
+    repeatApplyBtn.innerHTML = '<i class="fa-solid fa-check"></i> ₹50 Applied';
+  }
+
+  if (msgEl) {
+    msgEl.style.display = 'block';
+    msgEl.style.color = '#16a34a';
+    msgEl.innerHTML = `🎉 <strong>New Year Offer Applied!</strong> <strong>PASHU2027</strong> saved ₹${activeRepeatDiscountAmount} on your Bookset (Prepaid Online).`;
+  }
+
+  updateCheckoutInvoiceTotals();
+  return true;
 }
 
 let earlyBirdAutoOptOut = false;
@@ -6160,6 +6285,10 @@ async function applyCheckoutCoupon() {
     await applyEarlyBird100Coupon(msgEl);
     return;
   }
+  if (code === 'PASHU2027') {
+    applyPashu2027Coupon(msgEl);
+    return;
+  }
 
   // Delegate legacy promo/repeat codes through unified box
   const repeatOrderWrap = document.getElementById('repeatOrderIdInlineWrap');
@@ -6215,6 +6344,10 @@ async function verifyAndApplyRepeatDiscount(overrideCouponInput, overrideMsgEl) 
 
   if (rawCoupon === 'EARLYBIRD100') {
     await applyEarlyBird100Coupon(msgEl);
+    return;
+  }
+  if (rawCoupon === 'PASHU2027') {
+    applyPashu2027Coupon(msgEl);
     return;
   }
 
@@ -6546,6 +6679,16 @@ function updateCheckoutInvoiceTotals() {
   const codRadio = document.querySelector('input[name="paymentMethod"][value="cod"]');
   const onlineRadio = document.querySelector('input[name="paymentMethod"][value="online"]');
   const codLabel = document.getElementById('payMethodCodLabel');
+  if (method === 'cod' && activeRedeemedCouponCode === 'PASHU2027') {
+    removeRepeatDiscount(true);
+    const ckMsg = document.getElementById('checkoutCouponMessage');
+    if (ckMsg) {
+      ckMsg.style.display = 'block';
+      ckMsg.style.color = '#dc2626';
+      ckMsg.innerHTML = '<i class="fa-solid fa-lock"></i> <strong>PASHU2027</strong> removed — valid only on <strong>Prepaid Online</strong> payments (UPI / Cards).';
+    }
+  }
+
   const onlineLabel = document.getElementById('payMethodOnlineLabel');
   const codBadge = document.getElementById('payMethodCodBadge');
   const codDesc = document.getElementById('payMethodCodDesc');
@@ -7438,6 +7581,16 @@ function togglePaymentMethod(method) {
     const codRadio = document.querySelector('input[name="paymentMethod"][value="cod"]');
     if (codRadio) codRadio.checked = false;
     method = 'online';
+  }
+
+  if (method === 'cod' && activeRedeemedCouponCode === 'PASHU2027') {
+    removeRepeatDiscount(true);
+    const ckMsg = document.getElementById('checkoutCouponMessage');
+    if (ckMsg) {
+      ckMsg.style.display = 'block';
+      ckMsg.style.color = '#dc2626';
+      ckMsg.innerHTML = '<i class="fa-solid fa-lock"></i> <strong>PASHU2027</strong> removed — valid only on <strong>Prepaid Online</strong> payments (UPI / Cards).';
+    }
   }
 
   const onlineLabel = document.getElementById('payMethodOnlineLabel');
