@@ -7263,15 +7263,15 @@ function validateCheckoutInputs() {
   // Strict Policy: ONLY PIN 193121 (Pattan Hub) is dealt with Cash on Delivery (COD)
   const pinInput = document.getElementById('orderPin');
   const cleanPin = pinInput ? pinInput.value.trim().replace(/[^0-9]/g, '') : '';
-  if (selectedPaymentMethod === 'cod' && cleanPin !== '193121') {
-    alert(`⚠️ Cash on Delivery (COD) is available ONLY for PIN 193121 (Pattan Hub).\n\nOrders for PIN ${cleanPin || 'other locations'} cannot be placed via COD. Please choose Online Payment (UPI / QR / Cards).`);
+  if (selectedPaymentMethod === 'cod' && cleanPin && cleanPin.length === 6 && cleanPin !== '193121') {
     const onlineRadio = document.querySelector('input[name="paymentMethod"][value="online"]');
-    if (onlineRadio) {
+    if (onlineRadio && currentCheckoutPaymentMode !== 'cod') {
       onlineRadio.checked = true;
       togglePaymentMethod('online');
+    } else if (currentCheckoutPaymentMode === 'cod') {
+      alert(`⚠️ Cash on Delivery (COD) is available ONLY for PIN 193121 (Pattan Hub).\n\nOrders for PIN ${cleanPin} cannot be placed via COD.`);
+      return false;
     }
-    goToCheckoutStep(3);
-    return false;
   }
 
   const nameInput = document.getElementById('orderName');
@@ -7339,23 +7339,6 @@ function validateCheckoutInputs() {
     if (notesSub && notesSub.hasAttribute('required') && !notesSub.value.trim()) {
       alert("Please enter the specific subject for your notes.");
       goToCheckoutStep(1);
-  if (typeof loadSavedCheckoutAddressCard === 'function') loadSavedCheckoutAddressCard();
-
-  const termsCheck = document.getElementById('checkoutTermsAgreementCheck');
-  if (termsCheck) termsCheck.checked = true;
-  isOrderSubmissionInProgress = false;
-  lastOrderSubmissionTimestamp = 0;
-  const resetSubmitBtn = document.getElementById('submitOrderBtn');
-  if (resetSubmitBtn) resetSubmitBtn.disabled = false;
-  const resetOneClickBtn = document.querySelector('.btn-1click-cod');
-  if (resetOneClickBtn) {
-    resetOneClickBtn.disabled = false;
-    resetOneClickBtn.innerHTML = '<i class="fa-solid fa-hand-holding-dollar"></i> 1-Click COD';
-  }
-  earlyBirdAutoOptOut = false;
-  if (typeof maybeAutoApplyEarlyBird100 === 'function') {
-    maybeAutoApplyEarlyBird100();
-  }
       notesSub.focus();
       return false;
     }
@@ -7367,23 +7350,6 @@ function validateCheckoutInputs() {
     if (formType && formType.hasAttribute('required') && !formType.value) {
       alert("Please select which form you want us to fill.");
       goToCheckoutStep(1);
-  if (typeof loadSavedCheckoutAddressCard === 'function') loadSavedCheckoutAddressCard();
-
-  const termsCheck = document.getElementById('checkoutTermsAgreementCheck');
-  if (termsCheck) termsCheck.checked = true;
-  isOrderSubmissionInProgress = false;
-  lastOrderSubmissionTimestamp = 0;
-  const resetSubmitBtn = document.getElementById('submitOrderBtn');
-  if (resetSubmitBtn) resetSubmitBtn.disabled = false;
-  const resetOneClickBtn = document.querySelector('.btn-1click-cod');
-  if (resetOneClickBtn) {
-    resetOneClickBtn.disabled = false;
-    resetOneClickBtn.innerHTML = '<i class="fa-solid fa-hand-holding-dollar"></i> 1-Click COD';
-  }
-  earlyBirdAutoOptOut = false;
-  if (typeof maybeAutoApplyEarlyBird100 === 'function') {
-    maybeAutoApplyEarlyBird100();
-  }
       formType.focus();
       return false;
     }
@@ -7575,23 +7541,6 @@ function goToStep2() {
 
 function backToStep1() {
   goToCheckoutStep(1);
-  if (typeof loadSavedCheckoutAddressCard === 'function') loadSavedCheckoutAddressCard();
-
-  const termsCheck = document.getElementById('checkoutTermsAgreementCheck');
-  if (termsCheck) termsCheck.checked = true;
-  isOrderSubmissionInProgress = false;
-  lastOrderSubmissionTimestamp = 0;
-  const resetSubmitBtn = document.getElementById('submitOrderBtn');
-  if (resetSubmitBtn) resetSubmitBtn.disabled = false;
-  const resetOneClickBtn = document.querySelector('.btn-1click-cod');
-  if (resetOneClickBtn) {
-    resetOneClickBtn.disabled = false;
-    resetOneClickBtn.innerHTML = '<i class="fa-solid fa-hand-holding-dollar"></i> 1-Click COD';
-  }
-  earlyBirdAutoOptOut = false;
-  if (typeof maybeAutoApplyEarlyBird100 === 'function') {
-    maybeAutoApplyEarlyBird100();
-  }
 }
 
 function goToStep3() {
