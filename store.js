@@ -5821,6 +5821,15 @@ function setupCheckoutModal(name, price, category, paymentMode) {
 
   const termsCheck = document.getElementById('checkoutTermsAgreementCheck');
   if (termsCheck) termsCheck.checked = true;
+  isOrderSubmissionInProgress = false;
+  lastOrderSubmissionTimestamp = 0;
+  const resetSubmitBtn = document.getElementById('submitOrderBtn');
+  if (resetSubmitBtn) resetSubmitBtn.disabled = false;
+  const resetOneClickBtn = document.querySelector('.btn-1click-cod');
+  if (resetOneClickBtn) {
+    resetOneClickBtn.disabled = false;
+    resetOneClickBtn.innerHTML = '<i class="fa-solid fa-hand-holding-dollar"></i> 1-Click COD';
+  }
   earlyBirdAutoOptOut = false;
   if (typeof maybeAutoApplyEarlyBird100 === 'function') {
     maybeAutoApplyEarlyBird100();
@@ -7334,6 +7343,15 @@ function validateCheckoutInputs() {
 
   const termsCheck = document.getElementById('checkoutTermsAgreementCheck');
   if (termsCheck) termsCheck.checked = true;
+  isOrderSubmissionInProgress = false;
+  lastOrderSubmissionTimestamp = 0;
+  const resetSubmitBtn = document.getElementById('submitOrderBtn');
+  if (resetSubmitBtn) resetSubmitBtn.disabled = false;
+  const resetOneClickBtn = document.querySelector('.btn-1click-cod');
+  if (resetOneClickBtn) {
+    resetOneClickBtn.disabled = false;
+    resetOneClickBtn.innerHTML = '<i class="fa-solid fa-hand-holding-dollar"></i> 1-Click COD';
+  }
   earlyBirdAutoOptOut = false;
   if (typeof maybeAutoApplyEarlyBird100 === 'function') {
     maybeAutoApplyEarlyBird100();
@@ -7353,6 +7371,15 @@ function validateCheckoutInputs() {
 
   const termsCheck = document.getElementById('checkoutTermsAgreementCheck');
   if (termsCheck) termsCheck.checked = true;
+  isOrderSubmissionInProgress = false;
+  lastOrderSubmissionTimestamp = 0;
+  const resetSubmitBtn = document.getElementById('submitOrderBtn');
+  if (resetSubmitBtn) resetSubmitBtn.disabled = false;
+  const resetOneClickBtn = document.querySelector('.btn-1click-cod');
+  if (resetOneClickBtn) {
+    resetOneClickBtn.disabled = false;
+    resetOneClickBtn.innerHTML = '<i class="fa-solid fa-hand-holding-dollar"></i> 1-Click COD';
+  }
   earlyBirdAutoOptOut = false;
   if (typeof maybeAutoApplyEarlyBird100 === 'function') {
     maybeAutoApplyEarlyBird100();
@@ -7552,6 +7579,15 @@ function backToStep1() {
 
   const termsCheck = document.getElementById('checkoutTermsAgreementCheck');
   if (termsCheck) termsCheck.checked = true;
+  isOrderSubmissionInProgress = false;
+  lastOrderSubmissionTimestamp = 0;
+  const resetSubmitBtn = document.getElementById('submitOrderBtn');
+  if (resetSubmitBtn) resetSubmitBtn.disabled = false;
+  const resetOneClickBtn = document.querySelector('.btn-1click-cod');
+  if (resetOneClickBtn) {
+    resetOneClickBtn.disabled = false;
+    resetOneClickBtn.innerHTML = '<i class="fa-solid fa-hand-holding-dollar"></i> 1-Click COD';
+  }
   earlyBirdAutoOptOut = false;
   if (typeof maybeAutoApplyEarlyBird100 === 'function') {
     maybeAutoApplyEarlyBird100();
@@ -7619,6 +7655,7 @@ function togglePaymentMethod(method) {
     }
     const totalWithCod = baseOrderAmount + codFee;
     if (submitBtn) {
+      submitBtn.disabled = false;
       submitBtn.innerHTML = `<i class="fa-solid fa-hand-holding-dollar"></i> Confirm Order (Cash on Delivery) • ₹${totalWithCod}`;
       submitBtn.style.backgroundColor = '#16a34a';
     }
@@ -7637,6 +7674,7 @@ function togglePaymentMethod(method) {
       codLabel.style.background = '#ffffff';
     }
     if (submitBtn) {
+      submitBtn.disabled = false;
       submitBtn.innerHTML = `<i class="fa-solid fa-lock"></i> Proceed to Pay Online • ₹${baseOrderAmount}`;
       submitBtn.style.backgroundColor = '#2563eb';
     }
@@ -7650,6 +7688,10 @@ function togglePaymentMethod(method) {
 }
 
 function handlePaymentSubmit() {
+  const nowTs = Date.now();
+  if (isOrderSubmissionInProgress && (nowTs - lastOrderSubmissionTimestamp > 15000)) {
+    isOrderSubmissionInProgress = false;
+  }
   const itemSubtotal = isCartCheckoutSession ? getCartItemSubtotal(getCart()) : (Number(currentCheckoutPrice) || 0);
   if (itemSubtotal < MIN_ORDER_AMOUNT) {
     alert(`Minimum order amount is ₹${MIN_ORDER_AMOUNT}. Please add more items to continue.`);
@@ -8002,13 +8044,13 @@ async function processOrder(txnId, customStatus) {
     lastOrderSubmissionTimestamp = 0;
     const btn = document.getElementById('submitOrderBtn');
     if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Order Not Confirmed';
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> Retry Order';
     }
     const oneClickBtn = document.querySelector('.btn-1click-cod');
     if (oneClickBtn) {
-      oneClickBtn.disabled = true;
-      oneClickBtn.innerHTML = 'Order Not Confirmed';
+      oneClickBtn.disabled = false;
+      oneClickBtn.innerHTML = '<i class="fa-solid fa-hand-holding-dollar"></i> 1-Click COD';
     }
     try {
       showOrderConfirmationModal(orderRecord, isCod, false);
