@@ -434,11 +434,43 @@ Object.keys(JK_DISTRICT_PIN_AREAS).forEach(dist => {
   });
 });
 
+function detectDistrictFromPincode(pinVal) {
+  const cleanPin = String(pinVal || '').replace(/[^0-9]/g, '');
+  if (cleanPin.length !== 6) return '';
+  if (cleanPin === '193121') return 'Pattan';
+  if (cleanPin === '193201' || cleanPin === '193202') return 'Sopore';
+  const n = parseInt(cleanPin, 10);
+  if (n >= 190001 && n <= 190025) return 'Srinagar';
+  if (typeof JK_DISTRICT_PIN_AREAS !== 'undefined') {
+    for (const key in JK_DISTRICT_PIN_AREAS) {
+      if (JK_DISTRICT_PIN_AREAS[key].some(item => item.pin === cleanPin)) return key;
+    }
+  }
+  if (typeof DEFAULT_JK_DISTRICT_RATES !== 'undefined') {
+    for (const key in DEFAULT_JK_DISTRICT_RATES) {
+      const list = String(DEFAULT_JK_DISTRICT_RATES[key].pins || '').split(',').map(p => p.trim()).filter(Boolean);
+      if (list.includes(cleanPin)) return key;
+    }
+  }
+  if (/^1931|^1932|^1933|^1934/.test(cleanPin)) return 'Baramulla';
+  return '';
+}
+
 function handleKashmirPincodeLookup(pinVal) {
-  const pin = String(pinVal || '').trim();
+  const pin = String(pinVal || '').trim().replace(/[^0-9]/g, '');
   const badgeEl = document.getElementById('pinVerifiedBadge');
   if (badgeEl) badgeEl.style.display = 'none';
   if (pin.length !== 6) return;
+
+  const detected = detectDistrictFromPincode(pin);
+  const citySelect = document.getElementById('orderCity');
+  if (detected && citySelect) {
+    const opt = Array.from(citySelect.options).find(o => o.value.toLowerCase() === detected.toLowerCase());
+    if (opt && citySelect.value !== opt.value) {
+      citySelect.value = opt.value;
+    }
+  }
+  setCheckoutFieldError('orderPin', 'errOrderPin', false);
 }
 
 function getCleanCheckoutTownLabel(rawCity, pin) {
@@ -465,50 +497,8 @@ function getComposedCheckoutAddressLine() {
 
 function isValidPincodeForDistrict(districtVal, pin) {
   const cleanPin = String(pin || '').replace(/[^0-9]/g, '');
-  if (!/^\d{6}$/.test(cleanPin)) return false;
-
-  const raw = String(districtVal || '').split('(')[0].trim().toLowerCase();
-  if (!raw || raw.includes('other')) {
-    return cleanPin.startsWith('18') || cleanPin.startsWith('19');
-  }
-
-  // Exact Pattan & Sopore zones
-  if (raw === 'pattan') return cleanPin === '193121';
-  if (raw === 'sopore') return cleanPin === '193201' || cleanPin === '193202';
-
-  // Baramulla district includes Baramulla, Pattan (193121), and Sopore (193201/193202)
-  if (raw === 'baramulla') {
-    const baramullaPins = new Set([
-      '193101', '193103', '193108', '193109', '193121', '193122', '193123',
-      '193129', '193141', '193161', '193201', '193202', '193301', '193303',
-      '193401', '193402', '193403', '193404'
-    ]);
-    return baramullaPins.has(cleanPin);
-  }
-
-  // Srinagar range 190001-190025
-  if (raw === 'srinagar') {
-    const n = parseInt(cleanPin, 10);
-    if (n >= 190001 && n <= 190025) return true;
-  }
-
-  const rates = (typeof DEFAULT_JK_DISTRICT_RATES !== 'undefined') ? DEFAULT_JK_DISTRICT_RATES : {};
-  for (const key in rates) {
-    if (key.toLowerCase() === raw || (rates[key].name || '').toLowerCase().includes(raw)) {
-      const list = String(rates[key].pins || '').split(',').map(p => p.trim()).filter(Boolean);
-      if (list.includes(cleanPin)) return true;
-    }
-  }
-
-  if (typeof JK_DISTRICT_PIN_AREAS !== 'undefined') {
-    for (const key in JK_DISTRICT_PIN_AREAS) {
-      if (key.toLowerCase() === raw) {
-        if (JK_DISTRICT_PIN_AREAS[key].some(item => item.pin === cleanPin)) return true;
-      }
-    }
-  }
-
-  return false;
+  // Accept any valid 6-digit Indian/J&K PIN code so customers outside Pattan are never blocked.
+  return /^[1-9]\d{5}$/.test(cleanPin);
 }
 
 function validateDistrictPincodeMatch(showOnIncomplete) {
